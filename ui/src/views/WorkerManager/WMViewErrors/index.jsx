@@ -11,6 +11,7 @@ import WorkerManagerErrorsSummary from '../../../components/WMErrorsSummary';
 import Breadcrumbs from '../../../components/Breadcrumbs';
 import Link from '../../../utils/Link';
 import WorkersNavbar from '../../../components/WorkersNavbar';
+import DatePicker from '../../../components/DatePicker';
 import withPaginatedResource from '../../../hocs/withPaginatedResource';
 import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 
@@ -49,6 +50,8 @@ export default class WMViewErrors extends Component {
     stats: null,
     statsLoading: true,
     statsError: null,
+    from: null,
+    to: null,
   };
 
   componentDidMount() {
@@ -72,12 +75,15 @@ export default class WMViewErrors extends Component {
     const workerPoolId = decodeURIComponent(
       this.props.match.params.workerPoolId
     );
+    const { from, to } = this.state;
 
     this.setState({ statsLoading: true });
 
     try {
       const stats = await this.workerManagerClient.workerPoolErrorStats({
         workerPoolId,
+        ...(from ? { from } : {}),
+        ...(to ? { to } : {}),
       });
 
       this.setState({ stats, statsLoading: false, statsError: null });
@@ -88,6 +94,22 @@ export default class WMViewErrors extends Component {
 
   handleSearchSubmit = search => {
     this.setState({ search });
+  };
+
+  handleFromChange = date => {
+    const from = date ? date.toISOString() : null;
+
+    this.setState({ from }, this.loadErrorStats);
+  };
+
+  handleToChange = date => {
+    const to = date ? date.toISOString() : null;
+
+    this.setState({ to }, this.loadErrorStats);
+  };
+
+  handleClearRange = () => {
+    this.setState({ from: null, to: null }, this.loadErrorStats);
   };
 
   handleStatClick = launchConfigId => {
@@ -112,7 +134,7 @@ export default class WMViewErrors extends Component {
   };
 
   render() {
-    const { search, stats, statsLoading, statsError } = this.state;
+    const { search, stats, statsLoading, statsError, from, to } = this.state;
     const {
       loading,
       error,
@@ -134,6 +156,8 @@ export default class WMViewErrors extends Component {
     if (launchConfigId) {
       title += ` and LaunchConfigId "${decodeURIComponent(launchConfigId)}"`;
     }
+
+    const hasCustomRange = !!(from || to);
 
     return (
       <Dashboard
@@ -166,6 +190,34 @@ export default class WMViewErrors extends Component {
           </Breadcrumbs>
         </div>
 
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 2,
+            marginBottom: 2,
+            flexWrap: 'wrap',
+          }}>
+          <DatePicker
+            label="From"
+            value={from ? new Date(from) : null}
+            onChange={this.handleFromChange}
+          />
+          <DatePicker
+            label="To"
+            value={to ? new Date(to) : null}
+            onChange={this.handleToChange}
+          />
+          {hasCustomRange && (
+            <Button
+              variant="outlined"
+              size="small"
+              onClick={this.handleClearRange}>
+              Clear range
+            </Button>
+          )}
+        </Box>
+
         {initialLoad && <Spinner loading />}
 
         {!initialLoad && (
@@ -175,6 +227,7 @@ export default class WMViewErrors extends Component {
             selectedLaunchConfigId={launchConfigId}
             onStatClick={this.handleStatClick}
             includeLaunchConfig
+            customRange={hasCustomRange}
           />
         )}
 
