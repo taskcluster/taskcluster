@@ -2,10 +2,12 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"log"
+	"net"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -34,6 +36,17 @@ type CredentialsUpdate struct {
 	ClientID    string `json:"clientId"`
 	AccessToken string `json:"accessToken"`
 	Certificate string `json:"certificate"`
+}
+
+// workerConnKey is the request context key under which workerConnContext
+// records whether the connection is a workerConn.
+type workerConnKey struct{}
+
+// workerConnContext is the http.Server ConnContext hook that lets ServeHTTP
+// tell whether a request arrived on a workerConn.
+func workerConnContext(ctx context.Context, c net.Conn) context.Context {
+	_, worker := c.(*workerConn)
+	return context.WithValue(ctx, workerConnKey{}, worker)
 }
 
 var httpClient = newHTTPClient(30*time.Second, 15*time.Second)
@@ -100,6 +113,16 @@ func (routes *Routes) setHeaders(res http.ResponseWriter) {
 // URLs and sends redircts.
 func (routes *Routes) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	url := r.URL.String()
+	// The worker only connects to PUT /credentials, so reject anything else
+	// from it rather than authenticating it with this task's credentials.
+	worker, _ := r.Context().Value(workerConnKey{}).(bool)
+	credentialsUpdate := r.Method == http.MethodPut && url == "/credentials"
+	if worker && !credentialsUpdate {
+		log.Printf("Rejected worker request %q %q", r.Method, url)
+		w.WriteHeader(http.StatusForbidden)
+		fmt.Fprintln(w, "taskcluster-proxy: connections from root/SYSTEM may only PUT /credentials")
+		return
+	}
 	if strings.HasPrefix(url, "/bewit") {
 		routes.BewitHandler(w, r)
 	} else if strings.HasPrefix(url, "/credentials") {

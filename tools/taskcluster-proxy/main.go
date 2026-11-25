@@ -84,7 +84,10 @@ func main() {
 		addresses = append(addresses, net.JoinHostPort("127.0.0.1", port))
 	}
 
-	server := &http.Server{Handler: &routes}
+	server := &http.Server{
+		Handler:     &routes,
+		ConnContext: workerConnContext,
+	}
 
 	errCh := make(chan error, len(addresses))
 	for _, addr := range addresses {
