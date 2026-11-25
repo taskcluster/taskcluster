@@ -122,7 +122,12 @@ func TestVerifiedListenerSelfConnection(t *testing.T) {
 
 	conn, err := vl.Accept()
 	require.NoError(t, err)
-	conn.Close()
+	defer conn.Close()
+	// The allowed user is never restricted to /credentials. When the tests
+	// run as root, this also covers root as the allowed user (as when
+	// generic-worker runs a task as the current user).
+	_, worker := conn.(*workerConn)
+	assert.False(t, worker)
 }
 
 // TestProxyRejectsForeignUser proves the parallel-task isolation

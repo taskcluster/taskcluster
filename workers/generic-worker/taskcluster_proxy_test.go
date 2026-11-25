@@ -9,8 +9,15 @@ import (
 )
 
 func TestTaskclusterProxy(t *testing.T) {
-
 	setup(t)
+	testTaskclusterProxy(t, FeatureFlags{TaskclusterProxy: true})
+}
+
+// testTaskclusterProxy runs a task with the given features that fetches an
+// artifact through taskcluster-proxy, after the worker has refreshed the
+// proxy's credentials. Call setup(t) first.
+func testTaskclusterProxy(t *testing.T, features FeatureFlags, scopes ...string) {
+	t.Helper()
 
 	taskID := CreateArtifactFromFile(t, "SampleArtifacts/_/X.txt", "SampleArtifacts/_/X.txt")
 
@@ -39,9 +46,7 @@ func TestTaskclusterProxy(t *testing.T) {
 		),
 		MaxRunTime: 180,
 		Env:        map[string]string{},
-		Features: FeatureFlags{
-			TaskclusterProxy: true,
-		},
+		Features:   features,
 	}
 	defaults.SetDefaults(&payload)
 
@@ -59,7 +64,7 @@ func TestTaskclusterProxy(t *testing.T) {
 		}
 	}
 	td := testTask(t)
-	td.Scopes = []string{"queue:get-artifact:SampleArtifacts/_/X.txt"}
+	td.Scopes = append([]string{"queue:get-artifact:SampleArtifacts/_/X.txt"}, scopes...)
 	td.Dependencies = []string{taskID}
 	reclaimEvery5Seconds = true
 	taskID = submitAndAssert(t, td, payload, "completed", "completed")

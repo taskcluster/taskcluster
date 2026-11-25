@@ -6,9 +6,11 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	tcclient "github.com/taskcluster/taskcluster/v118/clients/client-go"
 )
 
@@ -89,4 +91,46 @@ func TestNonCanonicalUrls(t *testing.T) {
 	respBody, err := io.ReadAll(res.Body)
 	assert.NoError(t, err)
 	assert.Equal(t, "/api/queue/v1/double//slash/encode1%2F/encode2%252F/encode3%25252F", string(respBody))
+}
+
+// TestWorkerConnOnlyReachesCredentials checks that a connection the verifier
+// identifies as the worker (root/SYSTEM) can PUT /credentials but cannot
+// make authenticated requests, while other connections are unaffected.
+func TestWorkerConnOnlyReachesCredentials(t *testing.T) {
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(200)
+	}))
+	defer upstream.Close()
+
+	newProxy := func(worker bool) *httptest.Server {
+		proxy := httptest.NewUnstartedServer(testRoutes(upstream.URL))
+		proxy.Listener = &verifiedListener{Listener: proxy.Listener, verifier: &fakeUIDVerifier{worker: worker}}
+		proxy.Config.ConnContext = workerConnContext
+		proxy.Start()
+		t.Cleanup(proxy.Close)
+		return proxy
+	}
+
+	request := func(proxy *httptest.Server, method, path, body string) int {
+		req, err := http.NewRequest(method, proxy.URL+path, strings.NewReader(body))
+		require.NoError(t, err)
+		res, err := proxy.Client().Do(req)
+		require.NoError(t, err)
+		defer res.Body.Close()
+		return res.StatusCode
+	}
+
+	creds := `{"clientId":"c","accessToken":"a"}`
+
+	worker := newProxy(true)
+	assert.Equal(t, 403, request(worker, "GET", "/secrets/v1/secret/foo", ""))
+	assert.Equal(t, 403, request(worker, "GET", "/api/secrets/v1/secret/foo", ""))
+	assert.Equal(t, 403, request(worker, "POST", "/bewit", upstream.URL))
+	assert.Equal(t, 403, request(worker, "GET", "/credentials", ""))
+	assert.Equal(t, 403, request(worker, "PUT", "/credentials/../secrets/v1/secret/foo", creds))
+	assert.Equal(t, 200, request(worker, "PUT", "/credentials", creds))
+
+	task := newProxy(false)
+	assert.Equal(t, 200, request(task, "GET", "/secrets/v1/secret/foo", ""))
+	assert.Equal(t, 200, request(task, "PUT", "/credentials", creds))
 }
