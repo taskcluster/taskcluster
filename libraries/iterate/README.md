@@ -59,6 +59,11 @@ All times are in milliseconds.
   Disabled if set to 0.
 * `watchdogTime`: this is the time within which `watchdog.touch` must be called or the iteration is considered a failure.
   If this value is omitted or zero, the watchdog is disabled.
+* `allowOverlap` (optional, default true): whether a new handler call may start while a previous one is still running.
+  When an iteration exceeds `maxIterationTime` (or its watchdog expires), Iterate stops waiting for the handler, but the handler itself keeps running.
+  By default the next iteration calls the handler again anyway, so two handler calls can run at the same time.
+  With `allowOverlap: false`, the next iterations wait for the running handler instead (with the usual timeouts, so each wait that runs out still counts as a failure), and the handler is called again only once it has finished.
+  See "Avoiding overlapping handlers" below.
 
 The main function of the `Iterate` instance is to call `handler` repeatedly.
 This begins after a call to the `Iterate` instance's `start()` method, which returns a Promise that resolves once the first iteration begins (on the next tick).
@@ -82,6 +87,19 @@ iterator.on('error', () => {
   process.exit(1);
 });
 ```
+
+## Avoiding overlapping handlers
+
+With `allowOverlap: false`:
+
+* The handler is never called while a previous call is still running, even if the iteration that started it has timed out.
+  An iteration that finds the handler still running waits for it, and succeeds or fails with it, without calling the handler again.
+* The watchdog belongs to the handler call, not to the iteration.
+  A handler that keeps calling `watchdog.touch()` keeps every waiting iteration's watchdog satisfied, so a long but progressing handler only fails on `maxIterationTime`.
+* Once the watchdog of a handler call expires, it stays expired: every iteration that waits on that call fails immediately.
+  This means a stalled handler reaches `maxFailures` (and the `error` event) quickly, instead of after `maxFailures` x `maxIterationTime`.
+* `stop()` also waits for a handler call left running by a timed-out iteration.
+  If the handler can hang, callers should put their own bound on how long they wait for `stop()`.
 
 ## Events
 

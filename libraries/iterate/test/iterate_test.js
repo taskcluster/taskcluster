@@ -425,6 +425,87 @@ suite(testing.suiteName(), () => {
     })
   );
 
+  suite('allowOverlap: false', () => {
+    test(
+      'a timed-out handler is waited for and not called again, and its watchdog spans iterations',
+      runWithFakeTime(async () => {
+        monitor.manager.reset();
+        let calls = 0;
+        let running = 0;
+        let maxRunning = 0;
+        let finished = 0;
+
+        const i = new subject({
+          name: 'foo',
+          monitor,
+          maxIterationTime: 1000,
+          watchdogTime: 800,
+          waitTime: 100,
+          allowOverlap: false,
+          handler: async watchdog => {
+            calls++;
+            running++;
+            maxRunning = Math.max(maxRunning, running);
+            // 2500ms of work in total, with progress every 500ms
+            for (let n = 0; n < 5; n++) {
+              await testing.sleep(500);
+              watchdog.touch();
+            }
+            running--;
+            finished++;
+          },
+        });
+
+        i.start();
+        await testing.sleep(2000);
+        await i.stop();
+
+        assume(calls).equals(1);
+        assume(maxRunning).equals(1);
+        assume(finished).equals(1); // stop() waited for the handler left running by the timeout
+        const logged = JSON.stringify(monitor.manager.messages);
+        assume(logged).matches(/Iteration exceeded maximum time allowed/);
+        assume(logged).not.matches(/watchdog exceeded/);
+      })
+    );
+
+    test(
+      'an expired watchdog fails waiting iterations immediately',
+      runWithFakeTime(async () => {
+        const i = new subject({
+          name: 'foo',
+          monitor,
+          maxIterationTime: 10000,
+          watchdogTime: 500,
+          waitTime: 100,
+          maxFailures: 3,
+          allowOverlap: false,
+          handler: async watchdog => {
+            await testing.sleep(300);
+            watchdog.touch();
+            await testing.sleep(5000); // stalled
+          },
+        });
+
+        let err = null;
+        let errorAt = null;
+        i.on('error', e => {
+          err = e;
+          errorAt = Date.now();
+        });
+
+        i.start();
+        await testing.sleep(1500);
+        await i.stop();
+
+        assume(err).matches(/watchdog exceeded/);
+        // expired at 800ms, then the waiting iterations fail right away: well before
+        // maxIterationTime (10s) or the stalled handler finishing (5.3s)
+        assume(errorAt).atmost(2000);
+      })
+    );
+  });
+
   suite('event emission ordering', () => {
     test(
       'should be correct with maxFailures and maxIterations',
