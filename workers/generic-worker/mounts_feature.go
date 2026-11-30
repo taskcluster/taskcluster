@@ -1251,8 +1251,6 @@ func isCallerRejected(err error) bool {
 			err = e.Err
 		case httpbackoff.BadHttpResponseCode:
 			return e.HttpResponseCode == 401 || e.HttpResponseCode == 403
-		case *httpbackoff.BadHttpResponseCode:
-			return e.HttpResponseCode == 401 || e.HttpResponseCode == 403
 		default:
 			err = errors.Unwrap(err)
 		}
