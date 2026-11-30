@@ -16,8 +16,6 @@ import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 @withTaskclusterClient
 export default class WMViewErrorCenter extends Component {
   state = {
-    sort: 'errorsCount',
-    direction: 'desc',
     loading: true,
     error: null,
     stats: null,
@@ -44,42 +42,12 @@ export default class WMViewErrorCenter extends Component {
     }
   };
 
-  onHeaderClick(header) {
-    const { sort, direction } = this.state;
-    const { id } = header;
-
-    if (id === sort) {
-      this.setState({ direction: direction === 'desc' ? 'asc' : 'desc' });
-    } else {
-      this.setState({ sort: id, direction: 'desc' });
-    }
-  }
-
-  sortItems(items) {
-    const { sort, direction } = this.state;
-    const sortedItems = items.sort((a, b) => {
-      if (a[sort] < b[sort]) {
-        return direction === 'asc' ? -1 : 1;
-      }
-
-      if (a[sort] > b[sort]) {
-        return direction === 'asc' ? 1 : -1;
-      }
-
-      return 0;
-    });
-
-    return sortedItems;
-  }
-
   render() {
     const { loading, error, stats } = this.state;
     const items =
       !loading && !error
-        ? this.sortItems(
-            Object.entries(stats?.totals?.workerPool ?? {}).map(
-              ([key, value]) => ({ workerPool: key, errorsCount: value })
-            )
+        ? Object.entries(stats?.totals?.workerPool ?? {}).map(
+            ([key, value]) => ({ workerPool: key, errorsCount: value })
           )
         : [];
     const headers = [
@@ -115,7 +83,7 @@ export default class WMViewErrorCenter extends Component {
             <DataTable
               items={items}
               headers={headers}
-              onHeaderClick={header => this.onHeaderClick(header)}
+              initialSort={{ id: 'errorsCount', direction: 'desc' }}
               renderRow={row => (
                 <TableRow key={row.workerPool}>
                   <TableCell>

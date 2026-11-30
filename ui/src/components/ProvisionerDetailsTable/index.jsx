@@ -2,8 +2,8 @@ import React, { Component, Fragment } from 'react';
 import { arrayOf, object } from 'prop-types';
 import LinkIcon from 'mdi-react/LinkIcon';
 import { withRouter } from 'react-router-dom';
-import withStyles from '../../utils/withStyles';
 import { parse, stringify } from 'qs';
+import withStyles from '../../utils/withStyles';
 import TableCell from '@mui/material/TableCell';
 import TableRow from '@mui/material/TableRow';
 import IconButton from '@mui/material/IconButton';
@@ -20,7 +20,6 @@ import Link from '../../utils/Link';
 import DataTable from '../DataTable';
 import StatusLabel from '../StatusLabel';
 import DateDistance from '../DateDistance';
-import sort from '../../utils/sort';
 import Markdown from '../Markdown';
 import { provisioner } from '../../utils/prop-types';
 
@@ -61,40 +60,18 @@ export default class ProvisionerDetailsTable extends Component {
     drawerProvisioner: null,
   };
 
-  sortProvisioners = (provisioners, sortBy, sortDirection) => {
-    if (!sortBy) {
-      return provisioners;
-    }
+  // Loading and failed counts sort below real counts.
+  countSortValue = key => provisioner => {
+    const count = this.getCount(provisioner, key);
 
-    // Loading and failed counts sort below real counts. Not -Infinity,
-    // since -Infinity - -Infinity is NaN.
-    const sortValue = provisioner => {
-      if (!COUNT_COLUMNS.includes(sortBy)) {
-        return provisioner[sortBy];
-      }
-
-      const count = this.getCount(provisioner, sortBy);
-
-      return typeof count === 'number' ? count : -1;
-    };
-
-    return [...provisioners].sort((a, b) => {
-      const firstElement =
-        sortDirection === 'desc' ? sortValue(b) : sortValue(a);
-      const secondElement =
-        sortDirection === 'desc' ? sortValue(a) : sortValue(b);
-
-      return sort(firstElement, secondElement);
-    });
+    return typeof count === 'number' ? count : -1;
   };
 
-  handleHeaderClick = ({ id: sortBy }) => {
+  handleSortChange = ({ id, direction }) => {
     const query = parse(this.props.location.search.slice(1));
-    const toggled = query.sortDirection === 'desc' ? 'asc' : 'desc';
-    const sortDirection = query.sortBy === sortBy ? toggled : 'desc';
 
-    query.sortBy = sortBy;
-    query.sortDirection = sortDirection;
+    query.sortBy = id;
+    query.sortDirection = direction;
     this.props.history.replace({
       search: stringify(query, { addQueryPrefix: true }),
     });
@@ -200,34 +177,42 @@ export default class ProvisionerDetailsTable extends Component {
 
   render() {
     const { provisioners } = this.props;
-    const query = parse(this.props.location.search.slice(1));
     const { drawerOpen } = this.state;
-    const { sortBy, sortDirection } = query.sortBy
-      ? query
-      : { sortBy: null, sortDirection: null };
+    const query = parse(this.props.location.search.slice(1));
+    const sort = query.sortBy
+      ? { id: query.sortBy, direction: query.sortDirection }
+      : null;
     const headers = [
       { label: 'Provisioner', id: 'provisionerId', type: 'string' },
       { label: 'Last Active', id: 'lastDateActive', type: 'string' },
       { label: 'Expires', id: 'expires', type: 'string' },
       { label: 'Stability', id: 'stability', type: 'string' },
-      { label: 'Pending Tasks', id: 'pendingTasks', type: 'number' },
-      { label: 'Claimed Tasks', id: 'claimedTasks', type: 'number' },
-      { label: 'Worker Types', id: 'workerTypeCount', type: 'number' },
+      {
+        label: 'Pending Tasks',
+        id: 'pendingTasks',
+        type: 'number',
+        sortValue: this.countSortValue('pendingTasks'),
+      },
+      {
+        label: 'Claimed Tasks',
+        id: 'claimedTasks',
+        type: 'number',
+        sortValue: this.countSortValue('claimedTasks'),
+      },
+      {
+        label: 'Worker Types',
+        id: 'workerTypeCount',
+        type: 'number',
+        sortValue: this.countSortValue('workerTypeCount'),
+      },
     ];
-
-    const sortedProvisioners = this.sortProvisioners(
-      provisioners,
-      sortBy,
-      sortDirection
-    );
 
     return (
       <Fragment>
         <DataTable
-          items={sortedProvisioners}
-          sortByLabel={sortBy}
-          sortDirection={sortDirection}
-          onHeaderClick={this.handleHeaderClick}
+          items={provisioners}
+          sort={sort}
+          onSortChange={this.handleSortChange}
           renderRow={this.renderTableRow}
           headers={headers}
         />

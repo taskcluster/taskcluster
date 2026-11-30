@@ -164,11 +164,11 @@ exports[`should render ListHookGroupss page 1`] = `
               class="MuiTableRow-root MuiTableRow-head css-342m8i-MuiTableRow-root"
             >
               <th
-                class="MuiTableCell-root MuiTableCell-head MuiTableCell-sizeSmall css-17xs5ve-MuiTableCell-root"
+                class="MuiTableCell-root MuiTableCell-head MuiTableCell-sizeSmall css-17l5nb2-MuiTableCell-root"
                 scope="col"
               >
                 <span
-                  class="MuiButtonBase-root MuiTableSortLabel-root MuiTableSortLabel-directionDesc css-1rm4gks-MuiButtonBase-root-MuiTableSortLabel-root"
+                  class="MuiButtonBase-root MuiTableSortLabel-root MuiTableSortLabel-directionDesc css-cvmrzx-MuiButtonBase-root-MuiTableSortLabel-root"
                   role="button"
                   tabindex="0"
                 >

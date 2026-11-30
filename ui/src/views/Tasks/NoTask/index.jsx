@@ -14,7 +14,6 @@ import DataTable from '../../../components/DataTable';
 import TableCellItem from '../../../components/TableCellItem';
 import db from '../../../utils/db';
 import Link from '../../../utils/Link';
-import sort from '../../../utils/sort';
 
 @withStyles(theme => ({
   infoText: {
@@ -28,8 +27,6 @@ import sort from '../../../utils/sort';
 export default class NoTask extends Component {
   state = {
     recentTasks: [],
-    sortBy: null,
-    sortDirection: null,
   };
 
   async componentDidMount() {
@@ -45,30 +42,6 @@ export default class NoTask extends Component {
   handleTaskSearchSubmit = taskId => {
     this.props.history.push(`/tasks/${taskId}`);
   };
-
-  handleHeaderClick = ({ id: sortBy }) => {
-    const { sortBy: currentSortBy, sortDirection } = this.state;
-    const toggled = sortDirection === 'desc' ? 'asc' : 'desc';
-
-    this.setState({
-      sortBy,
-      sortDirection: currentSortBy === sortBy ? toggled : 'desc',
-    });
-  };
-
-  sortedTasks() {
-    const { recentTasks, sortBy, sortDirection } = this.state;
-
-    if (!sortBy) {
-      return recentTasks;
-    }
-
-    return [...recentTasks].sort((a, b) =>
-      sortDirection === 'desc'
-        ? sort(b[sortBy], a[sortBy])
-        : sort(a[sortBy], b[sortBy])
-    );
-  }
 
   renderTaskRow = ({ taskId, name, state, taskQueueId, created, viewedAt }) => {
     const { classes } = this.props;
@@ -108,8 +81,7 @@ export default class NoTask extends Component {
 
   render() {
     const { description, classes } = this.props;
-    const { sortBy, sortDirection } = this.state;
-    const items = this.sortedTasks();
+    const { recentTasks: items } = this.state;
 
     return (
       <Dashboard
@@ -140,9 +112,6 @@ export default class NoTask extends Component {
               ]}
               items={items}
               renderRow={this.renderTaskRow}
-              onHeaderClick={this.handleHeaderClick}
-              sortByLabel={sortBy}
-              sortDirection={sortDirection}
             />
           </React.Fragment>
         )}

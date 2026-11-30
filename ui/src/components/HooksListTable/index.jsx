@@ -1,17 +1,14 @@
 import React, { Component } from 'react';
 import { withRouter } from 'react-router-dom';
 import classNames from 'classnames';
-import { isEmpty, map, pipe, sort as rSort, path } from 'ramda';
 import { any, arrayOf, string } from 'prop-types';
 import LinkIcon from 'mdi-react/LinkIcon';
 import TableRow from '@mui/material/TableRow';
 import TableCell from '@mui/material/TableCell';
 import { Badge, Tooltip } from '@mui/material';
-import { memoize } from '../../utils/memoize';
 import DataTable from '../DataTable';
 import TableCellItem from '../TableCellItem';
 import Link from '../../utils/Link';
-import sort from '../../utils/sort';
 import StatusLabel from '../StatusLabel';
 import DateDistance from '../DateDistance';
 import { hookWithLastFire } from '../../utils/prop-types';
@@ -29,51 +26,16 @@ export default class HooksListTable extends Component {
     searchTerm: '',
   };
 
-  state = {
-    sortBy: null,
-    sortDirection: null,
-  };
+  get filteredHooks() {
+    const { hooks, searchTerm } = this.props;
 
-  sortHooks = memoize(
-    (hooks, sortBy, sortDirection, searchTerm) => {
-      const filteredHooks = searchTerm
-        ? hooks.filter(
-            ({ hookId, hookGroupId }) =>
-              hookGroupId.includes(searchTerm) || hookId.includes(searchTerm)
-          )
-        : hooks;
-      const sortByPath = sortBy ? sortBy.split('.') : [];
-      const propValue = obj => path(sortByPath, obj);
-
-      return isEmpty(filteredHooks) || !sortBy
-        ? filteredHooks
-        : [...filteredHooks].sort((a, b) => {
-            const firstElement =
-              sortDirection === 'desc' ? propValue(b) : propValue(a);
-            const secondElement =
-              sortDirection === 'desc' ? propValue(a) : propValue(b);
-
-            return sort(firstElement, secondElement);
-          });
-    },
-    {
-      serializer: ([hooks, sortBy, sortDirection, searchTerm]) => {
-        const ids = pipe(
-          rSort((a, b) => sort(a.hookId, b.hookId)),
-          map(({ hookId }) => hookId)
-        )(hooks);
-
-        return `${ids.join('-')}-${sortBy}-${sortDirection}-${searchTerm}`;
-      },
-    }
-  );
-
-  handleHeaderClick = header => {
-    const toggled = this.state.sortDirection === 'desc' ? 'asc' : 'desc';
-    const sortDirection = this.state.sortBy === header.id ? toggled : 'desc';
-
-    this.setState({ sortBy: header.id, sortDirection });
-  };
+    return searchTerm
+      ? hooks.filter(
+          ({ hookId, hookGroupId }) =>
+            hookGroupId.includes(searchTerm) || hookId.includes(searchTerm)
+        )
+      : hooks;
+  }
 
   renderTableRow = hook => {
     const { hookId, hookGroupId, schedule, bindings, lastFire } = hook;
@@ -202,14 +164,6 @@ export default class HooksListTable extends Component {
   };
 
   render() {
-    const { hooks, searchTerm } = this.props;
-    const { sortBy, sortDirection } = this.state;
-    const sortedHooks = this.sortHooks(
-      hooks,
-      sortBy,
-      sortDirection,
-      searchTerm
-    );
     const headers = [
       { label: 'Hook Group ID', id: 'hookGroupId', type: 'string' },
       { label: 'Hook ID', id: 'hookId', type: 'string' },
@@ -217,25 +171,25 @@ export default class HooksListTable extends Component {
         label: 'Schedule / Binding',
         id: 'schedule.0',
         type: 'string',
+        sortValue: hook => hook.schedule?.[0],
       },
       {
         label: 'Last Fire State',
         id: 'lastFire.taskState',
         type: 'string',
+        sortValue: hook => hook.lastFire?.taskState,
       },
       {
         label: 'Last Fire Time',
         id: 'lastFire.taskCreateTime',
         type: 'string',
+        sortValue: hook => hook.lastFire?.taskCreateTime,
       },
     ];
 
     return (
       <DataTable
-        items={sortedHooks}
-        sortByLabel={sortBy}
-        sortDirection={sortDirection}
-        onHeaderClick={this.handleHeaderClick}
+        items={this.filteredHooks}
         renderRow={this.renderTableRow}
         headers={headers}
       />

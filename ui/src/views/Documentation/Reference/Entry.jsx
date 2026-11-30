@@ -558,7 +558,12 @@ export default class Entry extends Component {
     const { expanded } = this.state;
     const exchange = `${exchangePrefix}${entry.exchange}`;
     const headers = [
-      { label: 'Index', id: 'index', type: 'number' },
+      {
+        label: 'Index',
+        id: 'index',
+        type: 'number',
+        sortValue: routingKey => entry.routingKey.indexOf(routingKey),
+      },
       {
         label: 'Name',
         id: 'name',
@@ -611,9 +616,11 @@ export default class Entry extends Component {
                 <DataTable
                   headers={headers}
                   items={entry.routingKey}
-                  renderRow={(routingKey, idx) => (
+                  renderRow={routingKey => (
                     <TableRow key={routingKey.name}>
-                      <TableCell>{idx}</TableCell>
+                      <TableCell>
+                        {entry.routingKey.indexOf(routingKey)}
+                      </TableCell>
                       <TableCell>{routingKey.name}</TableCell>
                       <TableCell className={classes.summaryCell}>
                         <Markdown>{routingKey.summary}</Markdown>

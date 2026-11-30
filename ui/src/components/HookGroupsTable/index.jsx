@@ -1,12 +1,10 @@
 import React, { Component } from 'react';
 import { withRouter } from 'react-router-dom';
-import { isEmpty } from 'ramda';
 import { any, arrayOf, string } from 'prop-types';
 import TableRow from '@mui/material/TableRow';
 import TableCell from '@mui/material/TableCell';
 import DataTable from '../DataTable';
 import Link from '../../utils/Link';
-import sort from '../../utils/sort';
 
 @withRouter
 export default class HookGroupsTable extends Component {
@@ -20,35 +18,14 @@ export default class HookGroupsTable extends Component {
     searchTerm: '',
   };
 
-  state = {
-    sortBy: null,
-    sortDirection: null,
-  };
-
-  handleHeaderClick = header => {
-    const toggled = this.state.sortDirection === 'desc' ? 'asc' : 'desc';
-    const sortDirection = this.state.sortBy === header.id ? toggled : 'desc';
-
-    this.setState({ sortBy: header.id, sortDirection });
-  };
-
-  get sortedHookGroups() {
+  get filteredHookGroups() {
     const { hookGroups, searchTerm } = this.props;
-    const { sortBy, sortDirection } = this.state;
-    const filteredGroups = searchTerm
+
+    return searchTerm
       ? hookGroups.filter(hookGroup =>
           hookGroup.toLowerCase().includes(searchTerm.toLowerCase())
         )
       : hookGroups;
-
-    return isEmpty(filteredGroups) || !sortBy
-      ? filteredGroups
-      : [...filteredGroups].sort((a, b) => {
-          const firstElement = sortDirection === 'desc' ? b : a;
-          const secondElement = sortDirection === 'desc' ? a : b;
-
-          return sort(firstElement, secondElement);
-        });
   }
 
   renderTableRow = hookGroupId => {
@@ -64,17 +41,18 @@ export default class HookGroupsTable extends Component {
   };
 
   render() {
-    const { sortBy, sortDirection } = this.state;
     const headers = [
-      { label: 'Hook Group ID', id: 'hookGroupId', type: 'string' },
+      {
+        label: 'Hook Group ID',
+        id: 'hookGroupId',
+        type: 'string',
+        sortValue: hookGroupId => hookGroupId,
+      },
     ];
 
     return (
       <DataTable
-        items={this.sortedHookGroups}
-        sortByLabel={sortBy}
-        sortDirection={sortDirection}
-        onHeaderClick={this.handleHeaderClick}
+        items={this.filteredHookGroups}
         renderRow={this.renderTableRow}
         headers={headers}
       />
