@@ -45,7 +45,7 @@ exports[`ViewTask page > should render ViewTask page 1`] = `
           Task "a task"
         </h6>
         <form
-          class="css-11ov2wd-Search-root"
+          class="css-jdebnx-Search-root"
         >
           <div
             class="MuiFormControl-root css-9l58fz-MuiFormControl-root-Search-formControl"
@@ -66,7 +66,7 @@ exports[`ViewTask page > should render ViewTask page 1`] = `
               </svg>
             </div>
             <input
-              class="css-zg20v3-Search-input css-15-Search-input-ref"
+              class="css-zg20v3-Search-input css-12-Search-input-ref"
               id="adornment-search"
               placeholder="Search"
               spellcheck="false"
@@ -716,7 +716,7 @@ exports[`ViewTask page > should render ViewTask page 1`] = `
                     </div>
                   </li>
                   <div
-                    class="css-1m37olp-tableWrapper css-ij7vqa-tableWrapperWithMaxHeight"
+                    class="MuiBox-root css-1mdtarz"
                   >
                     <table
                       class="MuiTable-root css-58iulm-MuiTable-root"
@@ -728,12 +728,11 @@ exports[`ViewTask page > should render ViewTask page 1`] = `
                           class="MuiTableRow-root MuiTableRow-head css-342m8i-MuiTableRow-root"
                         >
                           <th
-                            class="MuiTableCell-root MuiTableCell-head MuiTableCell-sizeSmall css-17xs5ve-MuiTableCell-root"
+                            class="MuiTableCell-root MuiTableCell-head MuiTableCell-sizeSmall css-17l5nb2-MuiTableCell-root"
                             scope="col"
                           >
                             <span
-                              class="MuiButtonBase-root MuiTableSortLabel-root Mui-active MuiTableSortLabel-directionAsc css-v55yl9-MuiButtonBase-root-MuiTableSortLabel-root-sortHeader"
-                              id="Name"
+                              class="MuiButtonBase-root MuiTableSortLabel-root Mui-active MuiTableSortLabel-directionAsc css-cvmrzx-MuiButtonBase-root-MuiTableSortLabel-root"
                               role="button"
                               tabindex="0"
                             >
@@ -1044,7 +1043,7 @@ exports[`ViewTask page > should render ViewTask page 1`] = `
                             class="MuiListItem-root MuiListItem-padding css-k1n63i-MuiListItem-root-TaskRunsCard-artifactsListItemContainer"
                           >
                             <div
-                              class="css-1m37olp-tableWrapper"
+                              class="MuiBox-root css-ayshjd"
                             >
                               <table
                                 class="MuiTable-root css-58iulm-MuiTable-root"

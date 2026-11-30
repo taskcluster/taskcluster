@@ -38,8 +38,6 @@ export default class ViewClientAuditHistory extends Component {
     auditHistory: null,
     loading: true,
     error: null,
-    sortBy: null,
-    sortDirection: 'desc',
   };
 
   async componentDidMount() {
@@ -71,22 +69,12 @@ export default class ViewClientAuditHistory extends Component {
     }
   };
 
-  handleHeaderClick = header => {
-    const sortBy = header.id;
-    const { sortDirection } = this.state;
-
-    this.setState({
-      sortBy,
-      sortDirection: sortDirection === 'desc' ? 'asc' : 'desc',
-    });
-  };
-
   render() {
-    const { auditHistory, loading, error, sortBy, sortDirection } = this.state;
+    const { auditHistory, loading, error } = this.state;
     const { classes, match } = this.props;
     const { clientId } = match.params;
     const headers = [
-      { id: 'serial_no', label: 'S.No.' },
+      { id: 'serialNumber', label: 'S.No.', sortValue: null },
       { id: 'actionType', label: 'Action Type' },
       { id: 'entityType', label: 'Entity Type' },
       { id: 'entityId', label: 'Entity ID' },
@@ -103,9 +91,6 @@ export default class ViewClientAuditHistory extends Component {
               <DataTable
                 items={auditHistory}
                 headers={headers}
-                sortByLabel={sortBy}
-                sortDirection={sortDirection}
-                onHeaderClick={this.handleHeaderClick}
                 renderRow={(entry, index) => (
                   <TableRow key={entry.created}>
                     <TableCell className={classes.serialNumberCell}>

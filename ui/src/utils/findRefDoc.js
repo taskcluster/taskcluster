@@ -35,6 +35,7 @@ export default ({ type, serviceName, apiVersion }) => {
   }
 
   return {
+    filename: refEntry.filename,
     ref: refEntry.content,
     version: schemaEntry.content.metadata.version,
   };

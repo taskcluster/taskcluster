@@ -8,15 +8,14 @@ import TableCell from '@mui/material/TableCell';
 import LinkIcon from 'mdi-react/LinkIcon';
 import { notificationAddress, pagination } from '../../utils/prop-types';
 import { VIEW_DENYLIST_PAGE_SIZE } from '../../utils/constants';
-import sort from '../../utils/sort';
 import { titleCase } from 'title-case';
 import PaginatedDataTable from '../PaginatedDataTable';
 
-const tableHeaders = ['Address', 'Type'];
+const tableHeaders = [
+  { id: 'notificationAddress', label: 'Address' },
+  { id: 'notificationType', label: 'Type' },
+];
 const iconSize = 16;
-// property corresponding to the column name
-const propertyFromColName = colName =>
-  colName === 'Type' ? 'notificationType' : 'notificationAddress';
 
 @withStyles(theme => ({
   tableCell: {
@@ -50,18 +49,6 @@ export default class DenylistTable extends Component {
     hasPreviousPage: false,
   };
 
-  state = {
-    sortBy: tableHeaders[0],
-    sortDirection: 'asc',
-  };
-
-  handleHeaderClick = sortBy => {
-    const toggled = this.state.sortDirection === 'desc' ? 'asc' : 'desc';
-    const sortDirection = this.state.sortBy === sortBy ? toggled : 'desc';
-
-    this.setState({ sortBy, sortDirection });
-  };
-
   render() {
     const {
       classes,
@@ -74,19 +61,10 @@ export default class DenylistTable extends Component {
       onNextPage,
       onPreviousPage,
     } = this.props;
-    const { sortBy, sortDirection } = this.state;
-    const sortByProperty = propertyFromColName(sortBy);
-    const sortedAddresses = sortBy
-      ? [...addresses].sort((a, b) =>
-          sortDirection === 'desc'
-            ? sort(b[sortByProperty], a[sortByProperty])
-            : sort(a[sortByProperty], b[sortByProperty])
-        )
-      : addresses;
 
     return (
       <PaginatedDataTable
-        items={sortedAddresses}
+        items={addresses}
         pageSize={VIEW_DENYLIST_PAGE_SIZE}
         page={page}
         loading={loading}
@@ -95,11 +73,12 @@ export default class DenylistTable extends Component {
         onNextPage={onNextPage}
         onPreviousPage={onPreviousPage}
         headers={tableHeaders}
-        sortByHeader={sortBy}
-        sortDirection={sortDirection}
-        onHeaderClick={this.handleHeaderClick}
-        searchTerm={searchTerm}
-        noItemsMessage="No denylisted addresses for this page."
+        initialSort={{ id: 'notificationAddress', direction: 'asc' }}
+        noItemsMessage={
+          searchTerm
+            ? `No items for this page with search term ${searchTerm}.`
+            : 'No denylisted addresses for this page.'
+        }
         renderRow={address => (
           <TableRow key={address.notificationAddress}>
             <TableCell>

@@ -25,10 +25,10 @@ function HookLastFiredTable({ classes, ...props }) {
   const iconSize = 16;
   const headers = [
     { label: 'Task ID', id: 'taskId', type: 'string' },
-    { label: 'Reason', id: 'reason', type: 'string' },
+    { label: 'Reason', id: 'firedBy', type: 'string' },
     {
       label: 'Fire Status',
-      id: 'fireStatus',
+      id: 'result',
       type: 'string',
     },
     {
@@ -38,7 +38,7 @@ function HookLastFiredTable({ classes, ...props }) {
     },
     {
       label: 'Attempted',
-      id: 'attempted',
+      id: 'taskCreateTime',
       type: 'string',
     },
   ];

@@ -1,10 +1,9 @@
 import React, { Component, Fragment } from 'react';
 import { string } from 'prop-types';
 import { withRouter } from 'react-router-dom';
-import MDX from './MDX';
+import descriptions from 'virtual:reference-descriptions';
 import Typography from '@mui/material/Typography';
 import Entry from './Entry';
-import components from '../components';
 import HeaderWithAnchor from '../components/HeaderWithAnchor';
 import Anchor from '../components/Anchor';
 import findRefDoc from '../../../utils/findRefDoc';
@@ -37,7 +36,7 @@ export default class ApiReference extends Component {
 
   render() {
     const { serviceName, apiVersion } = this.props;
-    const { ref, version } = findRefDoc({
+    const { filename, ref, version } = findRefDoc({
       type: 'api',
       serviceName,
       apiVersion,
@@ -46,6 +45,8 @@ export default class ApiReference extends Component {
     if (version !== 0) {
       throw new Error(`Reference document version ${version} not supported`);
     }
+
+    const Description = descriptions[filename];
 
     const functionEntries = ref.entries?.filter(
       ({ type }) => type === 'function'
@@ -57,9 +58,7 @@ export default class ApiReference extends Component {
     return (
       <div>
         {ref.title && <HeaderWithAnchor>{ref.title}</HeaderWithAnchor>}
-        {ref.description && (
-          <MDX components={components}>{ref.description}</MDX>
-        )}
+        {Description && <Description />}
         {functionEntries && Boolean(functionEntries.length) && (
           <Fragment>
             <HeaderWithAnchor type="h3">Functions</HeaderWithAnchor>

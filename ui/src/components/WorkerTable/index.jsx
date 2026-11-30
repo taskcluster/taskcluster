@@ -5,14 +5,12 @@ import TableCell from '@mui/material/TableCell';
 import TableRow from '@mui/material/TableRow';
 import LinkIcon from 'mdi-react/LinkIcon';
 import withStyles from '../../utils/withStyles';
-import { memoize } from '../../utils/memoize';
 import CopyToClipboardTableCell from '../CopyToClipboardTableCell';
 import TableCellItem from '../TableCellItem';
 import DateDistance from '../DateDistance';
 import DataTable from '../DataTable';
 import StatusLabel from '../StatusLabel';
 import { worker } from '../../utils/prop-types';
-import sort from '../../utils/sort';
 import Link from '../../utils/Link';
 
 @withRouter
@@ -48,48 +46,28 @@ export default class WorkerTable extends Component {
     worker,
   };
 
-  getTableData = memoize(
-    ({ sortBy, sortDirection, worker }) => {
-      if (!worker) {
-        return null;
-      }
+  get tasks() {
+    const { worker } = this.props;
 
-      const tasks = worker.recentTasks.reduce(
-        (tasks, recentTask, index) =>
-          tasks.concat({
-            // Sometimes a run expires so we try to get at least the taskId
-            ...(recentTask.taskId ? { taskId: recentTask.taskId } : null),
-            ...recentTask.run,
-            ...(worker.latestTasks[index]
-              ? worker.latestTasks[index].metadata
-              : null),
-          }),
-        []
-      );
-
-      if (!sortBy) {
-        return tasks;
-      }
-
-      return tasks.sort((a, b) => {
-        const firstElement = sortDirection === 'desc' ? b[sortBy] : a[sortBy];
-        const secondElement = sortDirection === 'desc' ? a[sortBy] : b[sortBy];
-
-        return sort(firstElement, secondElement);
-      });
-    },
-    {
-      serializer: ({ sortBy, sortDirection }) => `${sortBy}-${sortDirection}`,
+    if (!worker) {
+      return [];
     }
-  );
 
-  handleHeaderClick = header => {
+    return worker.recentTasks.map((recentTask, index) => ({
+      // Sometimes a run expires so we try to get at least the taskId
+      ...(recentTask.taskId ? { taskId: recentTask.taskId } : null),
+      ...recentTask.run,
+      ...(worker.latestTasks[index]
+        ? worker.latestTasks[index].metadata
+        : null),
+    }));
+  }
+
+  handleSortChange = ({ id, direction }) => {
     const query = parse(this.props.location.search.slice(1));
-    const toggled = query.sortDirection === 'desc' ? 'asc' : 'desc';
-    const sortDirection = query.sortBy === header.id ? toggled : 'desc';
 
-    query.sortBy = header.id;
-    query.sortDirection = sortDirection;
+    query.sortBy = id;
+    query.sortDirection = direction;
     this.props.history.replace({
       search: stringify(query, { addQueryPrefix: true }),
     });
@@ -111,13 +89,12 @@ export default class WorkerTable extends Component {
   }
 
   render() {
-    const { classes, worker } = this.props;
+    const { classes } = this.props;
     const query = parse(this.props.location.search.slice(1));
-    const { sortBy, sortDirection } = query.sortBy
-      ? query
-      : { sortBy: 'started', sortDirection: 'desc' };
+    const sort = query.sortBy
+      ? { id: query.sortBy, direction: query.sortDirection }
+      : { id: 'started', direction: 'desc' };
     const iconSize = 16;
-    const items = this.getTableData({ sortBy, sortDirection, worker });
     const headers = [
       { label: 'State', id: 'state', type: 'string' },
       {
@@ -145,7 +122,7 @@ export default class WorkerTable extends Component {
 
     return (
       <DataTable
-        items={items}
+        items={this.tasks}
         renderRow={task => (
           <TableRow key={`recent-task-${task.taskId}-${task.runId}`}>
             <TableCell>
@@ -194,9 +171,8 @@ export default class WorkerTable extends Component {
           </TableRow>
         )}
         headers={headers}
-        sortByLabel={sortBy}
-        sortDirection={sortDirection}
-        onHeaderClick={this.handleHeaderClick}
+        sort={sort}
+        onSortChange={this.handleSortChange}
       />
     );
   }

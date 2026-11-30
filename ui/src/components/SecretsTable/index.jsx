@@ -8,7 +8,6 @@ import Button from '../Button';
 import PaginatedDataTable from '../PaginatedDataTable';
 import { VIEW_SECRETS_PAGE_SIZE } from '../../utils/constants';
 import { pagination } from '../../utils/prop-types';
-import sort from '../../utils/sort';
 import Link from '../../utils/Link';
 
 const iconSize = 16;
@@ -50,18 +49,6 @@ export default class SecretsTable extends Component {
     hasPreviousPage: false,
   };
 
-  state = {
-    sortBy: null,
-    sortDirection: null,
-  };
-
-  handleHeaderClick = sortBy => {
-    const toggled = this.state.sortDirection === 'desc' ? 'asc' : 'desc';
-    const sortDirection = this.state.sortBy === sortBy ? toggled : 'desc';
-
-    this.setState({ sortBy, sortDirection });
-  };
-
   render() {
     const {
       classes,
@@ -75,17 +62,15 @@ export default class SecretsTable extends Component {
       onPreviousPage,
       onDialogActionOpen,
     } = this.props;
-    const { sortBy, sortDirection } = this.state;
-    const sortedSecrets = sortBy
-      ? [...secrets].sort((a, b) =>
-          sortDirection === 'desc' ? sort(b, a) : sort(a, b)
-        )
-      : secrets;
 
     return (
       <PaginatedDataTable
-        searchTerm={searchTerm}
-        items={sortedSecrets}
+        noItemsMessage={
+          searchTerm
+            ? `No items for this page with search term ${searchTerm}.`
+            : undefined
+        }
+        items={secrets}
         pageSize={VIEW_SECRETS_PAGE_SIZE}
         page={page}
         loading={loading}
@@ -93,15 +78,17 @@ export default class SecretsTable extends Component {
         hasPreviousPage={hasPreviousPage}
         onNextPage={onNextPage}
         onPreviousPage={onPreviousPage}
-        sortByHeader={sortBy}
-        sortDirection={sortDirection}
-        onHeaderClick={this.handleHeaderClick}
-        allowFilter
-        filterFunc={(name, filterValue) => name.includes(filterValue)}
-        headers={['Secret ID']}
+        filter={(name, filterValue) => name.includes(filterValue)}
+        headers={[
+          {
+            id: 'secretId',
+            label: 'Secret ID',
+            sortValue: secretId => secretId,
+          },
+        ]}
         lazyRender
-        renderRow={(name, style, key) => (
-          <TableRow key={key || name} style={style} hover>
+        renderRow={(name, _index, rowProps) => (
+          <TableRow key={name} {...rowProps} hover>
             <TableCell className={classes.secretContainer}>
               <Link
                 className={classes.nameLink}

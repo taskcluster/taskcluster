@@ -81,13 +81,9 @@ export default class WMViewClaimedTasks extends Component {
     }
   };
 
-  renderRow = (
-    { taskId, runId, claimed, task, workerGroup, workerId },
-    style,
-    key
-  ) => {
+  renderRow = ({ taskId, runId, claimed, task, workerGroup, workerId }) => {
     return (
-      <TableRow key={key ?? taskId} style={style}>
+      <TableRow key={taskId}>
         <TableCell>
           <Link to={`/tasks/${taskId}`}>
             <TableCellItem button>
@@ -181,12 +177,16 @@ export default class WMViewClaimedTasks extends Component {
             onPreviousPage={previousPage}
             renderRow={this.renderRow}
             headers={[
-              'Task ID',
-              'Run ID',
-              'Worker Group',
-              'Worker Id',
-              'Claimed',
-              'Title',
+              { id: 'taskId', label: 'Task ID' },
+              { id: 'runId', label: 'Run ID' },
+              { id: 'workerGroup', label: 'Worker Group' },
+              { id: 'workerId', label: 'Worker Id' },
+              { id: 'claimed', label: 'Claimed' },
+              {
+                id: 'title',
+                label: 'Title',
+                sortValue: ({ task }) => task.metadata?.name,
+              },
             ]}
           />
         )}

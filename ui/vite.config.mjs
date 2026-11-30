@@ -1,4 +1,6 @@
+import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { compile } from '@mdx-js/mdx';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import mdx from '@mdx-js/rollup';
@@ -62,6 +64,60 @@ const stripFrontmatter = () => ({
   },
 });
 
+const mdxOptions = {
+  providerImportSource: '@mdx-js/react',
+  remarkPlugins: [remarkGfm],
+  rehypePlugins: [[rehypePrism, { ignoreMissing: true }]],
+};
+
+// Exposes reference docs as `virtual:reference-descriptions`
+const referenceDescriptions = () => {
+  const indexId = 'virtual:reference-descriptions';
+  const prefix = '\0reference-description:';
+  const referencesPath = resolve(dir, '../generated/references.json');
+  const readDescriptions = async () =>
+    JSON.parse(await readFile(referencesPath, 'utf8'))
+      .filter(
+        ({ filename, content }) =>
+          filename.startsWith('references/') && content.description
+      )
+      .map(({ filename, content }) => [filename, content.description]);
+
+  return {
+    name: 'reference-descriptions',
+    resolveId(id) {
+      if (id === indexId) {
+        return `\0${indexId}`;
+      }
+
+      if (id.startsWith(prefix)) {
+        return id;
+      }
+    },
+    async load(id) {
+      if (id === `\0${indexId}`) {
+        this.addWatchFile(referencesPath);
+        const descriptions = await readDescriptions();
+
+        return [
+          ...descriptions.map((_, i) => `import D${i} from '${prefix}${i}';`),
+          `export default {${descriptions
+            .map(([filename], i) => `${JSON.stringify(filename)}: D${i}`)
+            .join(', ')}};`,
+        ].join('\n');
+      }
+
+      if (id.startsWith(prefix)) {
+        this.addWatchFile(referencesPath);
+        const descriptions = await readDescriptions();
+        const [, description] = descriptions[Number(id.slice(prefix.length))];
+
+        return String(await compile(description, mdxOptions));
+      }
+    },
+  };
+};
+
 const docsHtmlFallback = () => ({
   name: 'docs-html-fallback',
   configureServer(server) {
@@ -102,13 +158,9 @@ export default defineConfig(() => ({
     stripFrontmatter(),
     {
       enforce: 'pre',
-      ...mdx({
-        providerImportSource: '@mdx-js/react',
-        mdExtensions: [],
-        remarkPlugins: [remarkGfm],
-        rehypePlugins: [[rehypePrism, { ignoreMissing: true }]],
-      }),
+      ...mdx({ ...mdxOptions, mdExtensions: [] }),
     },
+    referenceDescriptions(),
     react(),
     nodePolyfills({ globals: { Buffer: true, global: true, process: true } }),
     envJs(),

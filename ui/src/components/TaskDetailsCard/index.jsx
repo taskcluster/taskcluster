@@ -29,7 +29,6 @@ import { pagination, taskDefinition, taskStatus } from '../../utils/prop-types';
 import splitTaskQueueId from '../../utils/splitTaskQueueId';
 import Link from '../../utils/Link';
 import { getTaskDefinitions, getTaskStatuses } from '../../utils/queueTask';
-import sort from '../../utils/sort';
 
 @withStyles(theme => ({
   headline: {
@@ -126,18 +125,10 @@ export default class TaskDetailsCard extends Component {
     showPayload: false,
     dependentTasks: null,
     loading: false,
-    sortBy: 'Name',
-    sortDirection: 'asc',
   };
 
   handleTogglePayload = () => {
     this.setState({ showPayload: !this.state.showPayload });
-  };
-  handleHeaderClick = sortBy => {
-    const toggled = this.state.sortDirection === 'desc' ? 'asc' : 'desc';
-    const sortDirection = this.state.sortBy === sortBy ? toggled : 'desc';
-
-    this.setState({ sortBy, sortDirection });
   };
 
   componentDidMount() {
@@ -201,17 +192,8 @@ export default class TaskDetailsCard extends Component {
       user,
       onChangePriority,
     } = this.props;
-    const { sortBy, sortDirection } = this.state;
     const canChangePriority = Boolean(onChangePriority && user);
     const PriorityItem = canChangePriority ? ListItemButton : ListItem;
-    const sortedDependents = [...dependents].sort((a, b) => {
-      const first = a.task?.metadata?.name || '';
-      const second = b.task?.metadata?.name || '';
-
-      return sortDirection === 'desc'
-        ? sort(second, first)
-        : sort(first, second);
-    });
     const { showPayload, dependentTasks, loading } = this.state;
     const isExternal = task.metadata.source.startsWith('https://');
     const payload = deepSortObject(task.payload);
@@ -398,8 +380,15 @@ export default class TaskDetailsCard extends Component {
                   </ListItem>
                   <PaginatedDataTable
                     withoutTopPagination
-                    items={sortedDependents}
-                    headers={['Name']}
+                    items={dependents}
+                    headers={[
+                      {
+                        id: 'name',
+                        label: 'Name',
+                        sortValue: ({ task }) => task?.metadata?.name,
+                      },
+                    ]}
+                    initialSort={{ id: 'name', direction: 'asc' }}
                     maxHeight={400}
                     pageSize={DEPENDENTS_PAGE_SIZE}
                     page={page}
@@ -408,11 +397,7 @@ export default class TaskDetailsCard extends Component {
                     hasPreviousPage={hasPreviousPage}
                     onNextPage={onNextPage}
                     onPreviousPage={onPreviousPage}
-                    sortByHeader={sortBy}
-                    sortDirection={sortDirection}
-                    onHeaderClick={this.handleHeaderClick}
-                    allowFilter
-                    filterFunc={({ task: dependent }, filterValue) =>
+                    filter={({ task: dependent }, filterValue) =>
                       String(dependent?.metadata?.name)
                         .toLowerCase()
                         .includes(filterValue.toLowerCase())

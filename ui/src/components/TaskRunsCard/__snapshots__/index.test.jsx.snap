@@ -162,7 +162,7 @@ exports[`should render TaskRunsCard 1`] = `
                     class="MuiListItem-root MuiListItem-padding css-k1n63i-MuiListItem-root-TaskRunsCard-artifactsListItemContainer"
                   >
                     <div
-                      class="css-1m37olp-tableWrapper"
+                      class="MuiBox-root css-ayshjd"
                     >
                       <table
                         class="MuiTable-root css-58iulm-MuiTable-root"

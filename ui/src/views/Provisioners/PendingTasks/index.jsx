@@ -6,6 +6,7 @@ import Spinner from '../../../components/Spinner';
 import Dashboard from '../../../components/Dashboard';
 import { VIEW_WORKER_POOL_PENDING_TASKS_PAGE_SIZE } from '../../../utils/constants';
 import PaginatedDataTable from '../../../components/PaginatedDataTable';
+import { TASK_PRIORITIES } from '../../../components/ChangeTaskPriorityDialog';
 import Link from '../../../utils/Link';
 import TableCellItem from '../../../components/TableCellItem';
 import DateDistance from '../../../components/DateDistance';
@@ -82,9 +83,9 @@ export default class WMViewPendingTasks extends Component {
     }
   };
 
-  renderRow = ({ taskId, runId, inserted, task }, style, key) => {
+  renderRow = ({ taskId, runId, inserted, task }) => {
     return (
-      <TableRow key={key ?? taskId} style={style}>
+      <TableRow key={taskId}>
         <TableCell>
           <Link to={`/tasks/${taskId}`}>
             <TableCellItem button>
@@ -171,7 +172,22 @@ export default class WMViewPendingTasks extends Component {
             onNextPage={nextPage}
             onPreviousPage={previousPage}
             renderRow={this.renderRow}
-            headers={['Task ID', 'Run ID', 'Priority', 'Scheduled', 'Title']}
+            headers={[
+              { id: 'taskId', label: 'Task ID' },
+              { id: 'runId', label: 'Run ID' },
+              {
+                id: 'priority',
+                label: 'Priority',
+                sortValue: ({ task }) =>
+                  -TASK_PRIORITIES.indexOf(task.priority),
+              },
+              { id: 'inserted', label: 'Scheduled' },
+              {
+                id: 'title',
+                label: 'Title',
+                sortValue: ({ task }) => task.metadata?.name,
+              },
+            ]}
           />
         )}
       </Dashboard>
