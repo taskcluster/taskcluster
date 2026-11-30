@@ -6,35 +6,25 @@ import TaskGroupTable from './index';
 let capturedItemKey = null;
 let capturedItemData = null;
 
-vi.mock('react-window', async () => {
-  const { forwardRef } = await import('react');
+vi.mock('react-window', () => ({
+  List: ({ rowComponent: Row, rowProps, rowKey, rowCount }) => {
+    capturedItemKey = rowKey;
+    capturedItemData = rowProps;
 
-  return {
-    FixedSizeList: forwardRef(
-      ({ children: Children, itemData, itemKey, itemCount }, _ref) => {
-        capturedItemKey = itemKey;
-        capturedItemData = itemData;
+    const items = [];
 
-        const items = [];
+    for (let i = 0; i < Math.min(3, rowCount); i += 1) {
+      const key = rowKey ? rowKey(i, rowProps) : i;
 
-        for (let i = 0; i < Math.min(3, itemCount); i += 1) {
-          const key = itemKey ? itemKey(i, itemData) : i;
+      items.push(
+        <div key={key} data-testid={`item-${i}`} data-item-key={key}>
+          <Row {...rowProps} index={i} style={{}} />
+        </div>
+      );
+    }
 
-          items.push(
-            <div key={key} data-testid={`item-${i}`} data-item-key={key}>
-              <Children data={itemData} index={i} style={{}} />
-            </div>
-          );
-        }
-
-        return <div data-testid="virtual-list">{items}</div>;
-      }
-    ),
-  };
-});
-
-vi.mock('react-virtualized', () => ({
-  WindowScroller: ({ children }) => children({}),
+    return <div data-testid="virtual-list">{items}</div>;
+  },
 }));
 
 const createMockTask = (taskId, name, state, started, resolved = null) => ({
