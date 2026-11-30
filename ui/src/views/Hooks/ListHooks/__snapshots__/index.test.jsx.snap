@@ -373,9 +373,9 @@ exports[`should render ListHooks page 1`] = `
               <td
                 class="MuiTableCell-root MuiTableCell-body MuiTableCell-sizeSmall css-1tzbyj9-MuiTableCell-root"
               >
-                <span
-                  class="MuiListItem-root MuiListItem-gutters MuiListItem-padding css-5kzxo6-MuiListItem-root"
-                />
+                <em>
+                  n/a
+                </em>
               </td>
             </tr>
           </tbody>

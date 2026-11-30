@@ -18,10 +18,9 @@ import { splitWorkerPoolId } from '../../../utils/workerPool';
 import WorkersNavbar from '../../../components/WorkersNavbar';
 import PaginatedDataTable from '../../../components/PaginatedDataTable';
 import TableCellItem from '../../../components/TableCellItem';
-import DateDistance from '../../../components/DateDistance';
 import { VIEW_WORKER_POOL_LAUNCH_CONFIG_PAGE_SIZE } from '../../../utils/constants';
 import LaunchConfigDetails from './LaunchConfigDetails';
-import CopyToClipboardTableCell from '../../../components/CopyToClipboardTableCell';
+import DateTableCell from '../../../components/DateTableCell';
 import withPaginatedResource from '../../../hocs/withPaginatedResource';
 import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 
@@ -350,14 +349,8 @@ export default class WMLaunchConfigs extends Component {
             <LinkIcon size={16} style={{ marginLeft: 4 }} />
           </TableCellItem>
         </TableCell>
-        <CopyToClipboardTableCell
-          textToCopy={launchConfig.created}
-          text={<DateDistance from={launchConfig.created} />}
-        />
-        <CopyToClipboardTableCell
-          textToCopy={launchConfig.lastModified}
-          text={<DateDistance from={launchConfig.lastModified} />}
-        />
+        <DateTableCell date={launchConfig.created} />
+        <DateTableCell date={launchConfig.lastModified} />
         <TableCell>
           <Button
             size="small"

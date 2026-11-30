@@ -11,9 +11,8 @@ import Drawer from '@mui/material/Drawer';
 import InformationVariantIcon from 'mdi-react/InformationVariantIcon';
 import { arrayOf, bool, object } from 'prop-types';
 import LinkIcon from 'mdi-react/LinkIcon';
-import CopyToClipboardTableCell from '../CopyToClipboardTableCell';
+import DateTableCell from '../DateTableCell';
 import StatusLabel from '../StatusLabel';
-import DateDistance from '../DateDistance';
 import Markdown from '../Markdown';
 import TableCellItem from '../TableCellItem';
 import PaginatedDataTable from '../PaginatedDataTable';
@@ -122,10 +121,7 @@ export default class WorkerTypesTable extends Component {
               <TableCell>
                 <StatusLabel state={workerType.stability} />
               </TableCell>
-              <CopyToClipboardTableCell
-                textToCopy={workerType.lastDateActive}
-                text={<DateDistance from={workerType.lastDateActive} />}
-              />
+              <DateTableCell date={workerType.lastDateActive} />
               {['pending', 'claimed'].map(kind => (
                 <TableCell key={kind}>
                   <TableCellItem

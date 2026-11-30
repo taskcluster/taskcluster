@@ -5,9 +5,8 @@ import TableCell from '@mui/material/TableCell';
 import TableRow from '@mui/material/TableRow';
 import LinkIcon from 'mdi-react/LinkIcon';
 import withStyles from '../../utils/withStyles';
-import CopyToClipboardTableCell from '../CopyToClipboardTableCell';
+import DateTableCell from '../DateTableCell';
 import TableCellItem from '../TableCellItem';
-import DateDistance from '../DateDistance';
 import DataTable from '../DataTable';
 import StatusLabel from '../StatusLabel';
 import { worker } from '../../utils/prop-types';
@@ -143,26 +142,8 @@ export default class WorkerTable extends Component {
                 <LinkIcon size={iconSize} />
               </TableCellItem>
             </TableCell>
-            {task.started ? (
-              <CopyToClipboardTableCell
-                textToCopy={task.started}
-                text={<DateDistance from={task.started} />}
-              />
-            ) : (
-              <TableCell>
-                <em>n/a</em>
-              </TableCell>
-            )}
-            {task.resolved ? (
-              <CopyToClipboardTableCell
-                textToCopy={task.resolved}
-                text={<DateDistance from={task.resolved} />}
-              />
-            ) : (
-              <TableCell>
-                <em>n/a</em>
-              </TableCell>
-            )}
+            <DateTableCell date={task.started} />
+            <DateTableCell date={task.resolved} />
           </TableRow>
         )}
         headers={headers}

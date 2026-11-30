@@ -10,9 +10,8 @@ import DataTable from '../DataTable';
 import TableCellItem from '../TableCellItem';
 import Link from '../../utils/Link';
 import StatusLabel from '../StatusLabel';
-import DateDistance from '../DateDistance';
 import { hookWithLastFire } from '../../utils/prop-types';
-import CopyToClipboardTableCell from '../CopyToClipboardTableCell';
+import DateTableCell from '../DateTableCell';
 
 @withRouter
 export default class HooksListTable extends Component {
@@ -145,14 +144,7 @@ export default class HooksListTable extends Component {
           ) : undefined}
         </TableCell>
 
-        <CopyToClipboardTableCell
-          textToCopy={lastFire?.taskCreateTime}
-          text={
-            lastFire?.taskCreateTime ? (
-              <DateDistance from={lastFire.taskCreateTime} />
-            ) : undefined
-          }
-        />
+        <DateTableCell date={lastFire?.taskCreateTime} />
       </TableRow>
     );
   };

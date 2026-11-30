@@ -8,12 +8,11 @@ import { VIEW_WORKER_POOL_PENDING_TASKS_PAGE_SIZE } from '../../../utils/constan
 import PaginatedDataTable from '../../../components/PaginatedDataTable';
 import Link from '../../../utils/Link';
 import TableCellItem from '../../../components/TableCellItem';
-import DateDistance from '../../../components/DateDistance';
 import Breadcrumbs from '../../../components/Breadcrumbs';
 import ErrorPanel from '../../../components/ErrorPanel';
 import { joinWorkerPoolId } from '../../../utils/workerPool';
 import WorkersNavbar from '../../../components/WorkersNavbar';
-import CopyToClipboardTableCell from '../../../components/CopyToClipboardTableCell';
+import DateTableCell from '../../../components/DateTableCell';
 import withPaginatedResource from '../../../hocs/withPaginatedResource';
 import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 
@@ -99,10 +98,7 @@ export default class WMViewClaimedTasks extends Component {
             <LinkIcon size={16} />
           </TableCellItem>
         </TableCell>
-        <CopyToClipboardTableCell
-          textToCopy={claimed}
-          text={<DateDistance from={claimed} />}
-        />
+        <DateTableCell date={claimed} />
         <TableCell>{task.metadata?.name}</TableCell>
       </TableRow>
     );

@@ -8,9 +8,8 @@ import { TableCell, TableRow, Typography } from '@mui/material';
 import LinkIcon from 'mdi-react/LinkIcon';
 import DeleteIcon from 'mdi-react/DeleteIcon';
 import Button from '../Button';
-import CopyToClipboardTableCell from '../CopyToClipboardTableCell';
+import DateTableCell from '../DateTableCell';
 import StatusLabel from '../StatusLabel';
-import DateDistance from '../DateDistance';
 import TableCellItem from '../TableCellItem';
 import PaginatedDataTable from '../PaginatedDataTable';
 import Label from '../Label';
@@ -245,20 +244,8 @@ export default class WorkersTable extends Component {
                   )}
                 </TableCell>
                 <TableCell> {capacity || 0} </TableCell>
-                {lastDateActive ? (
-                  <CopyToClipboardTableCell
-                    textToCopy={lastDateActive}
-                    text={<DateDistance from={lastDateActive} />}
-                  />
-                ) : (
-                  <TableCell>
-                    <em>n/a</em>
-                  </TableCell>
-                )}
-                <CopyToClipboardTableCell
-                  textToCopy={firstClaim}
-                  text={<DateDistance from={firstClaim} />}
-                />
+                <DateTableCell date={lastDateActive} />
+                <DateTableCell date={firstClaim} />
                 <TableCell>
                   {latestTask?.run ? (
                     <TableCellItem
@@ -277,22 +264,8 @@ export default class WorkersTable extends Component {
                     <em>n/a</em>
                   )}
                 </TableCell>
-                {latestTask?.run?.started ? (
-                  <CopyToClipboardTableCell
-                    textToCopy={latestTask.run.started}
-                    text={<DateDistance from={latestTask.run.started} />}
-                  />
-                ) : (
-                  <TableCell>n/a</TableCell>
-                )}
-                {latestTask?.run?.resolved ? (
-                  <CopyToClipboardTableCell
-                    textToCopy={latestTask.run.resolved}
-                    text={<DateDistance from={latestTask.run.resolved} />}
-                  />
-                ) : (
-                  <TableCell>n/a</TableCell>
-                )}
+                <DateTableCell date={latestTask?.run?.started} />
+                <DateTableCell date={latestTask?.run?.resolved} />
                 <TableCell>
                   {quarantineUntil &&
                   parseISO(quarantineUntil).getTime() > Date.now() ? (

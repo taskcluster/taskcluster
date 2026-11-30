@@ -7,8 +7,7 @@ import { titleCase } from 'title-case';
 import IconButton from '@mui/material/IconButton';
 import LinkIcon from 'mdi-react/LinkIcon';
 import InformationVariantIcon from 'mdi-react/InformationVariantIcon';
-import CopyToClipboardTableCell from '../CopyToClipboardTableCell';
-import DateDistance from '../DateDistance';
+import DateTableCell from '../DateTableCell';
 import TableCellItem from '../TableCellItem';
 import StatusLabel from '../StatusLabel';
 import DataTable from '../DataTable';
@@ -72,10 +71,7 @@ function HookLastFiredTable({ classes, ...props }) {
           <TableCell>
             <StatusLabel state={hookFire.taskState} />
           </TableCell>
-          <CopyToClipboardTableCell
-            textToCopy={hookFire.taskCreateTime}
-            text={<DateDistance from={hookFire.taskCreateTime} />}
-          />
+          <DateTableCell date={hookFire.taskCreateTime} />
         </TableRow>
       )}
       {...rest}

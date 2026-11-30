@@ -12,11 +12,10 @@ import ListItem from '@mui/material/ListItem';
 import Typography from '@mui/material/Typography';
 import LinkIcon from 'mdi-react/LinkIcon';
 import JsonDisplay from '../JsonDisplay';
-import CopyToClipboardTableCell from '../CopyToClipboardTableCell';
+import DateTableCell from '../DateTableCell';
 import PaginatedDataTable from '../PaginatedDataTable';
 import { VIEW_WORKER_POOL_ERRORS_PAGE_SIZE } from '../../utils/constants';
 import TableCellItem from '../TableCellItem';
-import DateDistance from '../DateDistance';
 import { WMError } from '../../utils/prop-types';
 
 @withStyles(theme => ({
@@ -133,14 +132,7 @@ export default class WorkerManagerErrorsTable extends Component {
           {!launchConfigId && <TableCellItem>n/a</TableCellItem>}
         </TableCell>
 
-        <CopyToClipboardTableCell
-          textToCopy={reported}
-          text={
-            <Typography variant="body2">
-              <DateDistance from={reported} />
-            </Typography>
-          }
-        />
+        <DateTableCell date={reported} />
       </TableRow>
     );
   };
