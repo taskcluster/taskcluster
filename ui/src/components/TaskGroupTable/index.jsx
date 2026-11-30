@@ -1,10 +1,9 @@
-import React, { Fragment, Component } from 'react';
+import { Component } from 'react';
 import { string, arrayOf, shape, bool } from 'prop-types';
 import classNames from 'classnames';
 import { pipe, map, sort as rSort } from 'ramda';
 import withStyles from '../../utils/withStyles';
-import { FixedSizeList as List } from 'react-window';
-import { WindowScroller } from 'react-virtualized';
+import { List } from 'react-window';
 import TableRow from '@mui/material/TableRow';
 import TableCell from '@mui/material/TableCell';
 import Typography from '@mui/material/Typography';
@@ -50,8 +49,14 @@ const valueFromNode = (node, sortBy) => {
   return mapping[sortBy];
 };
 
-const ItemRenderer = ({ data, index, style }) => {
-  const { items, classes, showTimings, iconSize } = data;
+const ItemRenderer = ({
+  index,
+  style,
+  items,
+  classes,
+  showTimings,
+  iconSize,
+}) => {
   const taskGroup = items[index].node;
   const run = taskLastRun(taskGroup);
 
@@ -123,8 +128,6 @@ const ItemRenderer = ({ data, index, style }) => {
     </TableRow>
   );
 };
-
-const ItemRendererMemo = React.memo(ItemRenderer);
 
 @withStyles(theme => ({
   listItemCell: {
@@ -246,9 +249,6 @@ const ItemRendererMemo = React.memo(ItemRenderer);
   noTasksText: {
     marginTop: theme.spacing(2),
   },
-  windowScrollerOverride: {
-    height: '100% !important',
-  },
 }))
 export default class TaskGroupTable extends Component {
   static defaultProps = {
@@ -273,12 +273,6 @@ export default class TaskGroupTable extends Component {
     sortBy: 'Name',
     sortDirection: 'asc',
   };
-
-  static getDerivedStateFromProps() {
-    return {
-      windowHeight: window.innerHeight,
-    };
-  }
 
   createSortedTasks = memoize(
     (tasks, sortBy, sortDirection, filter, searchTerm) => {
@@ -318,15 +312,7 @@ export default class TaskGroupTable extends Component {
     this.setState({ sortBy, sortDirection });
   };
 
-  handleScroll = ({ scrollTop }) => {
-    if (this.list) {
-      this.list.scrollTo(scrollTop - 100);
-    }
-  };
-
-  handleListRef = component => {
-    this.list = component;
-  };
+  rowKey = (index, { items }) => items[index].node.taskId;
 
   render() {
     const { sortBy, sortDirection } = this.state;
@@ -436,22 +422,15 @@ export default class TaskGroupTable extends Component {
           </TableHead>
         </Table>
         {itemCount ? (
-          <Fragment>
-            <WindowScroller onScroll={this.handleScroll}>
-              {() => null}
-            </WindowScroller>
-            <List
-              ref={this.handleListRef}
-              height={window.innerHeight}
-              itemCount={itemCount}
-              itemSize={48}
-              className={classes.windowScrollerOverride}
-              overscanCount={50}
-              itemData={{ iconSize, items, showTimings, classes }}
-              itemKey={(index, data) => data.items[index]?.node.taskId}>
-              {ItemRendererMemo}
-            </List>
-          </Fragment>
+          <List
+            role="rowgroup"
+            scrollElement="window"
+            rowCount={itemCount}
+            rowHeight={48}
+            rowComponent={ItemRenderer}
+            rowProps={{ iconSize, items, showTimings, classes }}
+            rowKey={this.rowKey}
+          />
         ) : (
           <Typography variant="body2" className={classes.noTasksText}>
             No
