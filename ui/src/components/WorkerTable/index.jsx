@@ -9,7 +9,7 @@ import DateTableCell from '../DateTableCell';
 import TableCellItem from '../TableCellItem';
 import DataTable from '../DataTable';
 import StatusLabel from '../StatusLabel';
-import { worker } from '../../utils/prop-types';
+import { arrayOf, number, shape, string } from 'prop-types';
 
 @withRouter
 @withStyles(theme => ({
@@ -35,31 +35,19 @@ import { worker } from '../../utils/prop-types';
  * Display relevant information about a worker in a table.
  */
 export default class WorkerTable extends Component {
-  static defaultProps = {
-    worker: null,
-  };
-
   static propTypes = {
-    /** A worker response. */
-    worker,
+    /** The worker's recent task runs. */
+    tasks: arrayOf(
+      shape({
+        taskId: string.isRequired,
+        runId: number.isRequired,
+        state: string,
+        started: string,
+        resolved: string,
+        name: string,
+      })
+    ).isRequired,
   };
-
-  get tasks() {
-    const { worker } = this.props;
-
-    if (!worker) {
-      return [];
-    }
-
-    return worker.recentTasks.map((recentTask, index) => ({
-      // Sometimes a run expires so we try to get at least the taskId
-      ...(recentTask.taskId ? { taskId: recentTask.taskId } : null),
-      ...recentTask.run,
-      ...(worker.latestTasks[index]
-        ? worker.latestTasks[index].metadata
-        : null),
-    }));
-  }
 
   handleSortChange = ({ id, direction }) => {
     const query = parse(this.props.location.search.slice(1));
@@ -120,7 +108,7 @@ export default class WorkerTable extends Component {
 
     return (
       <DataTable
-        items={this.tasks}
+        items={this.props.tasks}
         renderRow={task => (
           <TableRow key={`recent-task-${task.taskId}-${task.runId}`}>
             <TableCell>
