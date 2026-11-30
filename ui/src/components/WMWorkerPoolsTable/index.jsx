@@ -354,7 +354,11 @@ export default class WorkerManagerWorkerPoolsTable extends Component {
     return (
       <Fragment>
         <PaginatedDataTable
-          searchTerm={searchTerm}
+          noItemsMessage={
+            searchTerm
+              ? `No items for this page with search term ${searchTerm}.`
+              : undefined
+          }
           items={sortedWorkerPools}
           pageSize={VIEW_WORKER_POOLS_PAGE_SIZE}
           headers={headers}
@@ -368,8 +372,7 @@ export default class WorkerManagerWorkerPoolsTable extends Component {
           onPreviousPage={onPreviousPage}
           onHeaderClick={this.handleHeaderClick}
           renderRow={this.renderRow}
-          allowFilter
-          filterFunc={(workerPool, filterValue) =>
+          filter={(workerPool, filterValue) =>
             String(workerPool.workerPoolId).includes(filterValue) ||
             String(workerPool.providerId).includes(filterValue) ||
             String(workerPool.owner).includes(filterValue)

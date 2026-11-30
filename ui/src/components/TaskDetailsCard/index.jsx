@@ -411,8 +411,7 @@ export default class TaskDetailsCard extends Component {
                     sortByHeader={sortBy}
                     sortDirection={sortDirection}
                     onHeaderClick={this.handleHeaderClick}
-                    allowFilter
-                    filterFunc={({ task: dependent }, filterValue) =>
+                    filter={({ task: dependent }, filterValue) =>
                       String(dependent?.metadata?.name)
                         .toLowerCase()
                         .includes(filterValue.toLowerCase())

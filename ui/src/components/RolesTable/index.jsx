@@ -81,7 +81,11 @@ export default class RolesTable extends Component {
 
     return (
       <PaginatedDataTable
-        searchTerm={searchTerm}
+        noItemsMessage={
+          searchTerm
+            ? `No items for this page with search term ${searchTerm}.`
+            : undefined
+        }
         items={sortedRoleIds}
         pageSize={VIEW_ROLES_PAGE_SIZE}
         page={page}
@@ -93,8 +97,7 @@ export default class RolesTable extends Component {
         sortByHeader={sortBy}
         sortDirection={sortDirection}
         onHeaderClick={this.handleHeaderClick}
-        allowFilter
-        filterFunc={(roleId, filterValue) =>
+        filter={(roleId, filterValue) =>
           roleId.toLowerCase().includes(filterValue.toLowerCase())
         }
         headers={['Role ID']}

@@ -75,7 +75,11 @@ export default class ClientsTable extends Component {
 
     return (
       <PaginatedDataTable
-        searchTerm={searchTerm}
+        noItemsMessage={
+          searchTerm
+            ? `No items for this page with search term ${searchTerm}.`
+            : undefined
+        }
         items={sortedClients}
         pageSize={VIEW_CLIENTS_PAGE_SIZE}
         page={page}
@@ -88,8 +92,7 @@ export default class ClientsTable extends Component {
         sortByHeader={sortBy}
         sortDirection={sortDirection}
         onHeaderClick={this.handleHeaderClick}
-        allowFilter
-        filterFunc={(client, filterValue) =>
+        filter={(client, filterValue) =>
           String(client.clientId).includes(filterValue)
         }
         renderRow={client => (

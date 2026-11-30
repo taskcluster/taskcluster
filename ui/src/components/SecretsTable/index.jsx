@@ -84,7 +84,11 @@ export default class SecretsTable extends Component {
 
     return (
       <PaginatedDataTable
-        searchTerm={searchTerm}
+        noItemsMessage={
+          searchTerm
+            ? `No items for this page with search term ${searchTerm}.`
+            : undefined
+        }
         items={sortedSecrets}
         pageSize={VIEW_SECRETS_PAGE_SIZE}
         page={page}
@@ -96,8 +100,7 @@ export default class SecretsTable extends Component {
         sortByHeader={sortBy}
         sortDirection={sortDirection}
         onHeaderClick={this.handleHeaderClick}
-        allowFilter
-        filterFunc={(name, filterValue) => name.includes(filterValue)}
+        filter={(name, filterValue) => name.includes(filterValue)}
         headers={['Secret ID']}
         lazyRender
         renderRow={(name, style, key) => (

@@ -98,8 +98,11 @@ export default class DenylistTable extends Component {
         sortByHeader={sortBy}
         sortDirection={sortDirection}
         onHeaderClick={this.handleHeaderClick}
-        searchTerm={searchTerm}
-        noItemsMessage="No denylisted addresses for this page."
+        noItemsMessage={
+          searchTerm
+            ? `No items for this page with search term ${searchTerm}.`
+            : 'No denylisted addresses for this page.'
+        }
         renderRow={address => (
           <TableRow key={address.notificationAddress}>
             <TableCell>

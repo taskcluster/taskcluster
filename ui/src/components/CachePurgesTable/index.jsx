@@ -94,7 +94,11 @@ export default class CachePurgesTable extends Component {
 
     return (
       <PaginatedDataTable
-        searchTerm={searchTerm}
+        noItemsMessage={
+          searchTerm
+            ? `No items for this page with search term ${searchTerm}.`
+            : undefined
+        }
         size="medium"
         items={sortedCachePurges}
         pageSize={VIEW_CACHE_PURGES_PAGE_SIZE}

@@ -388,10 +388,7 @@ export default class TaskRunsCard extends Component {
         onNextPage={onNextPage}
         onPreviousPage={onPreviousPage}
         withoutTopPagination
-        allowFilter
-        filterFunc={({ name }, filterValue) =>
-          String(name).includes(filterValue)
-        }
+        filter={({ name }, filterValue) => String(name).includes(filterValue)}
         renderRow={artifact => this.renderArtifactRow({ artifact })}
       />
     );

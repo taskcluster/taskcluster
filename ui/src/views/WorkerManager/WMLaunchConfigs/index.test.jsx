@@ -1,5 +1,5 @@
 import React from 'react';
-import { act } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import render from '../../../utils/renderWithTheme';
 import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
@@ -142,7 +142,7 @@ it('sorts by the worker count columns and marks the column it sorts by', async (
     [...container.querySelectorAll('tbody tr')].map(
       row => row.cells[0].textContent
     );
-  const header = container.querySelector('[id="workerStats.runningCount"]');
+  const header = screen.getByRole('button', { name: 'Running' });
 
   expect(order()).toEqual(['lc-a', 'lc-b', 'lc-c']);
 
