@@ -7,39 +7,19 @@ import TableHead from '@mui/material/TableHead';
 import TableSortLabel from '@mui/material/TableSortLabel';
 import TableRow from '@mui/material/TableRow';
 import TablePagination from '@mui/material/TablePagination';
-import compare from '../../utils/sort';
+import useTableSort, {
+  isSortable,
+  type TableHeader,
+  type TableSortProps,
+} from '../../utils/useTableSort';
 
 const ROWS_PER_PAGE = 5;
 
-type SortDirection = 'asc' | 'desc';
-
-export interface DataTableSort {
-  /** The `id` of the header to sort on. */
-  id: string;
-  direction: SortDirection;
-}
-
-export interface DataTableHeader<T> {
-  id: string;
-  label: string;
-  /**
-   * The value this column sorts on. Defaults to `item[id]`, `null` if unsortable
-   */
-  sortValue?: ((item: T) => unknown) | null;
-}
-
-export interface DataTableProps<T> {
+export interface DataTableProps<T> extends TableSortProps {
   items: T[];
   /** Renders a single item as a `TableRow`. */
   renderRow: (item: T, index: number) => ReactNode;
-  headers?: DataTableHeader<T>[];
-  initialSort?: DataTableSort;
-  /**
-   * Makes the sort controlled (e.g. to persist it in the URL). `onSortChange`
-   * is then responsible for updating `this.sort`
-   */
-  sort?: DataTableSort | null;
-  onSortChange?: (sort: DataTableSort) => void;
+  headers?: TableHeader<T>[];
   noItemsMessage?: string;
   /** Paginates `items` client-side, `ROWS_PER_PAGE` at a time. */
   paginate?: boolean;
@@ -50,31 +30,13 @@ export default function DataTable<T>({
   items,
   renderRow,
   headers,
-  initialSort,
-  sort: controlledSort,
-  onSortChange,
   noItemsMessage = 'No items for this page.',
   paginate = false,
   size = 'small',
+  ...sortProps
 }: DataTableProps<T>) {
   const [page, setPage] = useState(0);
-  const [internalSort, setInternalSort] = useState(initialSort);
-  const sort =
-    controlledSort === undefined ? internalSort : (controlledSort ?? undefined);
-  const sortValueOf = (header: DataTableHeader<T>) =>
-    header.sortValue === undefined
-      ? (item: T) => (item as Record<string, unknown>)[header.id]
-      : header.sortValue;
-  const sortHeader = headers?.find(header => header.id === sort?.id);
-  const sortValue = sortHeader && sortValueOf(sortHeader);
-  const sorted =
-    sort && sortValue
-      ? [...items].sort((a, b) => {
-          const result = compare(sortValue(a), sortValue(b));
-
-          return sort.direction === 'desc' ? -result : result;
-        })
-      : items;
+  const { sorted, sort, toggleSort } = useTableSort(items, headers, sortProps);
   const lastPage = Math.max(0, Math.ceil(items.length / ROWS_PER_PAGE) - 1);
   const currentPage = Math.min(page, lastPage);
   const elements = paginate
@@ -83,18 +45,6 @@ export default function DataTable<T>({
         (currentPage + 1) * ROWS_PER_PAGE
       )
     : sorted;
-  const handleHeaderClick = (id: string) => {
-    const next: DataTableSort =
-      sort?.id === id
-        ? { id, direction: sort.direction === 'desc' ? 'asc' : 'desc' }
-        : { id, direction: 'desc' };
-
-    if (controlledSort === undefined) {
-      setInternalSort(next);
-    }
-
-    onSortChange?.(next);
-  };
 
   return (
     <>
@@ -107,13 +57,13 @@ export default function DataTable<T>({
                   <TableCell
                     key={`table-header-${header.id}`}
                     sx={{ color: 'text.secondary' }}>
-                    {sortValueOf(header) ? (
+                    {isSortable(header) ? (
                       <TableSortLabel
                         active={header.id === sort?.id}
                         direction={
                           header.id === sort?.id ? sort.direction : 'desc'
                         }
-                        onClick={() => handleHeaderClick(header.id)}>
+                        onClick={() => toggleSort(header.id)}>
                         {header.label}
                       </TableSortLabel>
                     ) : (
