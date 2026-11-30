@@ -237,7 +237,7 @@ export default class WorkersTable extends Component {
           sortByHeader={sortBy}
           sortDirection={sortDirection}
           onHeaderClick={this.handleHeaderClick}
-          renderRow={(worker, style, key) => {
+          renderRow={worker => {
             const {
               workerId,
               workerGroup,
@@ -252,7 +252,7 @@ export default class WorkersTable extends Component {
             } = worker;
 
             return (
-              <TableRow key={key ?? workerId} style={style}>
+              <TableRow key={`${workerGroup}/${workerId}`}>
                 <TableCell>{workerGroup}</TableCell>
                 <TableCell>
                   <Link

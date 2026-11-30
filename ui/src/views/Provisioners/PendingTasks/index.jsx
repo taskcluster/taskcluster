@@ -82,9 +82,9 @@ export default class WMViewPendingTasks extends Component {
     }
   };
 
-  renderRow = ({ taskId, runId, inserted, task }, style, key) => {
+  renderRow = ({ taskId, runId, inserted, task }) => {
     return (
-      <TableRow key={key ?? taskId} style={style}>
+      <TableRow key={taskId}>
         <TableCell>
           <Link to={`/tasks/${taskId}`}>
             <TableCellItem button>

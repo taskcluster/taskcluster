@@ -114,7 +114,6 @@ export default class CachePurgesTable extends Component {
         headers={['Provisioner ID', 'Worker Type', 'Cache Name', 'Before']}
         renderRow={(
           { provisionerId, workerType, cacheName, before },
-          _style,
           index
         ) => (
           <TableRow key={cacheName || index}>

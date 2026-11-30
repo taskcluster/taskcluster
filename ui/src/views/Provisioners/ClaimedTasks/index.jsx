@@ -81,13 +81,9 @@ export default class WMViewClaimedTasks extends Component {
     }
   };
 
-  renderRow = (
-    { taskId, runId, claimed, task, workerGroup, workerId },
-    style,
-    key
-  ) => {
+  renderRow = ({ taskId, runId, claimed, task, workerGroup, workerId }) => {
     return (
-      <TableRow key={key ?? taskId} style={style}>
+      <TableRow key={taskId}>
         <TableCell>
           <Link to={`/tasks/${taskId}`}>
             <TableCellItem button>

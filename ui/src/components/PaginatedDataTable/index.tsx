@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type Key, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -10,17 +10,27 @@ import TableCell from '@mui/material/TableCell';
 import TextField from '@mui/material/TextField';
 import InputAdornment from '@mui/material/InputAdornment';
 import FilterIcon from 'mdi-react/FilterIcon';
-import { WindowScroller, AutoSizer, List } from 'react-virtualized';
+import { useDynamicRowHeight, useVirtualizer } from 'react-window';
 import Spinner from '../Spinner';
 
 export type PaginatedDataTableHeader =
   | string
   | { id: string; label: ReactNode };
 
+/** Must be spread on the row's `TableRow` so that `lazyRender` can measure it. */
+export interface PaginatedDataTableRowProps {
+  ref: (element: HTMLTableRowElement | null) => void;
+  'data-index': number;
+}
+
 export interface PaginatedDataTableProps<T> {
   items: T[];
-  /** With `lazyRender`, `style` and `key` must be applied to the row. */
-  renderRow: (item: T, style: CSSProperties | null, key: Key) => ReactNode;
+  /** `rowProps` is only passed with `lazyRender`. */
+  renderRow: (
+    item: T,
+    index: number,
+    rowProps?: PaginatedDataTableRowProps
+  ) => ReactNode;
   pageSize: number;
   /** The zero-based index of the page currently displayed. */
   page: number;
@@ -39,12 +49,8 @@ export interface PaginatedDataTableProps<T> {
   noItemsMessage?: string;
   size?: 'small' | 'medium';
   filter?: (item: T, value: string) => boolean;
-  /**
-   * Only render rows that are visible in the viewport. This only works on
-   * single column tables, other columns won't line up with their headers.
-   */
+  /** Only render rows that are visible in the viewport. */
   lazyRender?: boolean;
-  rowHeight?: number;
   maxHeight?: number;
 }
 
@@ -75,7 +81,6 @@ export default function PaginatedDataTable<T>({
   size = 'small',
   filter,
   lazyRender = false,
-  rowHeight = 48,
   maxHeight,
 }: PaginatedDataTableProps<T>) {
   const [filterValue, setFilterValue] = useState('');
@@ -86,6 +91,27 @@ export default function PaginatedDataTable<T>({
   const rows = filter ? items.filter(row => filter(row, filterValue)) : items;
   const showFilter = filter && items.length > 10;
   const count = (page + 1) * pageSize + (hasNextPage ? pageSize : 0);
+  const [tableBody, setTableBody] = useState<HTMLTableSectionElement | null>(
+    null
+  );
+  // TODO: Remove this once react-window 2.6.0 ships.
+  // See https://github.com/bvaughn/react-window/pull/928
+  const [estimatedRowHeight, setEstimatedRowHeight] = useState(48);
+  const rowHeights = useDynamicRowHeight({
+    defaultRowHeight: estimatedRowHeight,
+  });
+  const averageRowHeight = rowHeights.getAverageRowHeight();
+
+  if (averageRowHeight !== estimatedRowHeight) {
+    setEstimatedRowHeight(averageRowHeight);
+  }
+
+  const virtualizer = useVirtualizer({
+    count: lazyRender ? rows.length : 0,
+    element: tableBody,
+    itemSize: rowHeights,
+    scrollElement: 'window',
+  });
 
   const renderTablePagination = () => {
     if (!hasNextPage && !hasPreviousPage) {
@@ -130,33 +156,33 @@ export default function PaginatedDataTable<T>({
   };
 
   const renderRows = () => {
-    if (lazyRender) {
-      return (
-        <WindowScroller>
-          {({ height, isScrolling, onChildScroll, scrollTop }) => (
-            <AutoSizer disableHeight>
-              {({ width }) => (
-                <List
-                  width={width}
-                  height={height}
-                  autoHeight
-                  isScrolling={isScrolling}
-                  onScroll={onChildScroll}
-                  scrollTop={scrollTop}
-                  rowCount={rows.length}
-                  rowHeight={rowHeight}
-                  rowRenderer={({ index, style, key }) =>
-                    renderRow(rows[index], style, key)
-                  }
-                />
-              )}
-            </AutoSizer>
-          )}
-        </WindowScroller>
-      );
+    if (!lazyRender) {
+      return rows.map((row, index) => renderRow(row, index));
     }
 
-    return rows.map((row, index) => renderRow(row, null, index));
+    const { items: virtualRows, totalSize, measureElement } = virtualizer;
+    const last = virtualRows.at(-1);
+    const spacer = (height: number) => (
+      <TableRow aria-hidden>
+        <TableCell
+          colSpan={colSpan}
+          sx={{ height: `${height}px`, padding: 0, border: 0 }}
+        />
+      </TableRow>
+    );
+
+    return (
+      <>
+        {spacer(virtualRows[0]?.offset ?? 0)}
+        {virtualRows.map(({ index }) =>
+          renderRow(rows[index], index, {
+            ref: measureElement,
+            'data-index': index,
+          })
+        )}
+        {spacer(last ? totalSize - last.offset - last.size : 0)}
+      </>
+    );
   };
 
   return (
@@ -212,7 +238,7 @@ export default function PaginatedDataTable<T>({
               </TableRow>
             </TableHead>
           )}
-          <TableBody>
+          <TableBody ref={setTableBody}>
             {rows.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={colSpan}>

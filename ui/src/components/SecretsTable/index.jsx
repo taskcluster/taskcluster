@@ -103,8 +103,8 @@ export default class SecretsTable extends Component {
         filter={(name, filterValue) => name.includes(filterValue)}
         headers={['Secret ID']}
         lazyRender
-        renderRow={(name, style, key) => (
-          <TableRow key={key || name} style={style} hover>
+        renderRow={(name, _index, rowProps) => (
+          <TableRow key={name} {...rowProps} hover>
             <TableCell className={classes.secretContainer}>
               <Link
                 className={classes.nameLink}

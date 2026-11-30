@@ -129,8 +129,8 @@ export default class WorkerTypesTable extends Component {
           sortDirection={sortDirection}
           onHeaderClick={this.handleHeaderClick}
           headers={headers}
-          renderRow={(workerType, style, key) => (
-            <TableRow key={key ?? workerType.workerType} style={style}>
+          renderRow={workerType => (
+            <TableRow key={workerType.workerType}>
               <TableCell>
                 <IconButton
                   className={classes.infoButton}

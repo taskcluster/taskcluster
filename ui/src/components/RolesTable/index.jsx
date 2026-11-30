@@ -102,8 +102,8 @@ export default class RolesTable extends Component {
         }
         headers={['Role ID']}
         lazyRender
-        renderRow={(roleId, style, key) => (
-          <TableRow key={key || roleId} style={style} hover>
+        renderRow={(roleId, _index, rowProps) => (
+          <TableRow key={roleId} {...rowProps} hover>
             <TableCell className={classes.roleContainer}>
               <Link
                 className={classes.roleIdLink}
