@@ -1,9 +1,8 @@
 import React, { Component, Fragment } from 'react';
 import { string } from 'prop-types';
 import { withRouter } from 'react-router-dom';
-import MDX from './MDX';
+import descriptions from 'virtual:reference-descriptions';
 import Entry from './Entry';
-import components from '../components';
 import HeaderWithAnchor from '../components/HeaderWithAnchor';
 import findRefDoc from '../../../utils/findRefDoc';
 
@@ -18,7 +17,7 @@ export default class ExchangesReference extends Component {
 
   render() {
     const { serviceName, apiVersion } = this.props;
-    const { ref, version } = findRefDoc({
+    const { filename, ref, version } = findRefDoc({
       type: 'exchanges',
       serviceName,
       apiVersion,
@@ -28,6 +27,8 @@ export default class ExchangesReference extends Component {
       throw new Error(`Reference document version ${version} not supported`);
     }
 
+    const Description = descriptions[filename];
+
     const topicExchangeEntries = ref.entries?.filter(
       ({ type }) => type === 'topic-exchange'
     );
@@ -35,9 +36,7 @@ export default class ExchangesReference extends Component {
     return (
       <div>
         {ref.title && <HeaderWithAnchor>{ref.title}</HeaderWithAnchor>}
-        {ref.description && (
-          <MDX components={components}>{ref.description}</MDX>
-        )}
+        {Description && <Description />}
         {topicExchangeEntries && Boolean(topicExchangeEntries.length) && (
           <Fragment>
             <HeaderWithAnchor type="h3">Exchanges</HeaderWithAnchor>

@@ -1,12 +1,11 @@
 import React, { Component, Fragment } from 'react';
 import { string } from 'prop-types';
 import { withRouter } from 'react-router-dom';
-import MDX from './MDX';
+import descriptions from 'virtual:reference-descriptions';
 import Typography from '@mui/material/Typography';
 import { titleCase } from 'title-case';
 import Entry from './Entry';
 import Anchor from '../components/Anchor';
-import components from '../components';
 import HeaderWithAnchor from '../components/HeaderWithAnchor';
 import findRefDoc from '../../../utils/findRefDoc';
 
@@ -18,11 +17,16 @@ export default class MetricsReference extends Component {
 
   render() {
     const { serviceName } = this.props;
-    const { ref, version } = findRefDoc({ type: 'metrics', serviceName });
+    const { filename, ref, version } = findRefDoc({
+      type: 'metrics',
+      serviceName,
+    });
 
     if (version !== 0) {
       throw new Error(`Reference document version ${version} not supported`);
     }
+
+    const Description = descriptions[filename];
 
     const serviceMetrics = ref.metrics.filter(m =>
       m.name.startsWith(serviceName.replace('-', '_'))
@@ -34,9 +38,7 @@ export default class MetricsReference extends Component {
     return (
       <div>
         {ref.title && <HeaderWithAnchor>{ref.title}</HeaderWithAnchor>}
-        {ref.description && (
-          <MDX components={components}>{ref.description}</MDX>
-        )}
+        {Description && <Description />}
         <Typography variant="body2">
           For more information on how to use metrics, see{' '}
           <Anchor href="/docs/manual/design/metrics">Metrics</Anchor> in the
