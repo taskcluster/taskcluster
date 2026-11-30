@@ -9,6 +9,7 @@ import { parse, stringify } from 'qs';
 import CodeEditor from '../../../components/CodeEditor';
 import Dashboard from '../../../components/Dashboard/index';
 import Fab from '../../../components/Fab';
+import WhitespaceHighlight from '../../../components/WhitespaceHighlight';
 import splitLines from '../../../utils/splitLines';
 import queryParamToArray from '../../../utils/queryParamToArray';
 
@@ -161,7 +162,7 @@ export default class ScopesetComparison extends Component {
                       key={scope}
                       variant="body2"
                       className={classes.cellGrid}>
-                      {scope}
+                      <WhitespaceHighlight text={scope} />
                     </Typography>
                   ))}
               </Grid>
@@ -172,7 +173,7 @@ export default class ScopesetComparison extends Component {
                       key={scope}
                       variant="body2"
                       className={classes.cellGrid}>
-                      {scope}
+                      <WhitespaceHighlight text={scope} />
                     </Typography>
                   ))}
               </Grid>
