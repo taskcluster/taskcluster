@@ -113,3 +113,30 @@ export const withTimeout = (cb, ms, message) => {
     clearTimeout(timer);
   });
 };
+
+/**
+ * Register SIGTERM/SIGINT handlers for a long-running background process:
+ * run `onTerminate` once, then exit.
+ *
+ * @param {() => Promise<void> | void} onTerminate
+ * @param {import('@taskcluster/lib-monitor').Monitor} monitor
+ */
+export const exitOnShutdownSignal = (onTerminate, monitor) => {
+  let stopping = false;
+  /** @param {NodeJS.Signals} signal */
+  const shutdown = async signal => {
+    if (stopping) {
+      return;
+    }
+    stopping = true;
+    monitor.notice(`received ${signal}: stopping`);
+    try {
+      await onTerminate();
+    } catch (err) {
+      monitor.reportError(/** @type {Error} */ (err));
+    }
+    process.exit(0);
+  };
+  process.once('SIGTERM', shutdown);
+  process.once('SIGINT', shutdown);
+};
