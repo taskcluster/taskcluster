@@ -39,17 +39,15 @@ const getLaunchConfigIdFromQuery = query => {
 
 const WorkersCountCell = ({ workerPoolId, launchConfigId, count, type }) => (
   <TableCell>
-    <Link
+    <TableCellItem
       to={`/worker-manager/${encodeURIComponent(
         workerPoolId
       )}/workers?launchConfigId=${encodeURIComponent(
         launchConfigId
       )}&state=${type}`}>
-      <TableCellItem>
-        {count}
-        <LinkIcon size={16} style={{ marginLeft: 2 }} />
-      </TableCellItem>
-    </Link>
+      {count}
+      <LinkIcon size={16} style={{ marginLeft: 2 }} />
+    </TableCellItem>
   </TableCell>
 );
 const DualCountCell = ({ left, right, grayedOut }) => (
@@ -341,18 +339,16 @@ export default class WMLaunchConfigs extends Component {
         />
 
         <TableCell>
-          <Link
+          <TableCellItem
             to={`/worker-manager/${encodeURIComponent(
               workerPoolId
-            )}/errors?launchConfigId=${encodeURIComponent(launchConfigId)}`}>
-            <TableCellItem
-              style={{
-                color: launchConfig.totalErrors > 0 ? '#f44336' : '#888',
-              }}>
-              {launchConfig.totalErrors}
-              <LinkIcon size={16} style={{ marginLeft: 4 }} />
-            </TableCellItem>
-          </Link>
+            )}/errors?launchConfigId=${encodeURIComponent(launchConfigId)}`}
+            style={{
+              color: launchConfig.totalErrors > 0 ? '#f44336' : '#888',
+            }}>
+            {launchConfig.totalErrors}
+            <LinkIcon size={16} style={{ marginLeft: 4 }} />
+          </TableCellItem>
         </TableCell>
         <CopyToClipboardTableCell
           textToCopy={launchConfig.created}

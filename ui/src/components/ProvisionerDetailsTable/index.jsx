@@ -16,7 +16,6 @@ import {
   ListItemText,
 } from '@mui/material';
 import TableCellItem from '../TableCellItem';
-import Link from '../../utils/Link';
 import DataTable from '../DataTable';
 import StatusLabel from '../StatusLabel';
 import DateDistance from '../DateDistance';
@@ -123,14 +122,12 @@ export default class ProvisionerDetailsTable extends Component {
             size="large">
             <InformationVariantIcon size={iconSize} />
           </IconButton>
-          <Link
+          <TableCellItem
             to={`/provisioners/${provisioner.provisionerId}`}
             title={`Explore worker types for ${provisioner.provisionerId}`}>
-            <TableCellItem button>
-              {provisioner.provisionerId}
-              <LinkIcon size={iconSize} />
-            </TableCellItem>
-          </Link>
+            {provisioner.provisionerId}
+            <LinkIcon size={iconSize} />
+          </TableCellItem>
         </TableCell>
         <TableCell>
           <DateDistance from={provisioner.lastDateActive} />

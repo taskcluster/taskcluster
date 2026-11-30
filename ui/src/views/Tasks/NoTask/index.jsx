@@ -49,14 +49,12 @@ export default class NoTask extends Component {
     return (
       <TableRow key={taskId}>
         <TableCell>
-          <Link to={`/tasks/${taskId}`}>
-            <TableCellItem>
-              <code>{taskId}</code>
-              <span>
-                <LinkIcon size={16} />
-              </span>
-            </TableCellItem>
-          </Link>
+          <TableCellItem to={`/tasks/${taskId}`}>
+            <code>{taskId}</code>
+            <span>
+              <LinkIcon size={16} />
+            </span>
+          </TableCellItem>
         </TableCell>
         <TableCell>
           <Link to={`/tasks/${taskId}`}>{name || taskId}</Link>

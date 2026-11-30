@@ -345,15 +345,11 @@ exports[`should render ListHooks page 1`] = `
               <td
                 class="MuiTableCell-root MuiTableCell-body MuiTableCell-sizeSmall css-1tzbyj9-MuiTableCell-root"
               >
-                <div
-                  class="MuiList-root MuiList-padding css-1im4vcd-MuiList-root-root"
+                <span
+                  class="MuiListItem-root MuiListItem-gutters MuiListItem-padding css-5kzxo6-MuiListItem-root"
                 >
-                  <span
-                    class="MuiListItem-root MuiListItem-gutters MuiListItem-padding css-1o1hqal-MuiListItem-root-listItem-listItemButton"
-                  >
-                    hg1
-                  </span>
-                </div>
+                  hg1
+                </span>
               </td>
               <td
                 class="MuiTableCell-root MuiTableCell-body MuiTableCell-sizeSmall css-1tzbyj9-MuiTableCell-root"
@@ -377,13 +373,9 @@ exports[`should render ListHooks page 1`] = `
               <td
                 class="MuiTableCell-root MuiTableCell-body MuiTableCell-sizeSmall css-1tzbyj9-MuiTableCell-root"
               >
-                <div
-                  class="MuiList-root MuiList-padding css-1im4vcd-MuiList-root-root"
-                >
-                  <span
-                    class="MuiListItem-root MuiListItem-gutters MuiListItem-padding css-1o1hqal-MuiListItem-root-listItem-listItemButton"
-                  />
-                </div>
+                <span
+                  class="MuiListItem-root MuiListItem-gutters MuiListItem-padding css-5kzxo6-MuiListItem-root"
+                />
               </td>
             </tr>
           </tbody>

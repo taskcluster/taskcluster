@@ -87,12 +87,10 @@ export default class WMViewPendingTasks extends Component {
     return (
       <TableRow key={taskId}>
         <TableCell>
-          <Link to={`/tasks/${taskId}`}>
-            <TableCellItem button>
-              {taskId}
-              <LinkIcon size={16} />
-            </TableCellItem>
-          </Link>
+          <TableCellItem to={`/tasks/${taskId}`}>
+            {taskId}
+            <LinkIcon size={16} />
+          </TableCellItem>
         </TableCell>
         <TableCell>{runId}</TableCell>
         <TableCell>

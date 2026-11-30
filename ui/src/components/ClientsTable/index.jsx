@@ -10,7 +10,6 @@ import PaginatedDataTable from '../PaginatedDataTable';
 import DateDistance from '../DateDistance';
 import { VIEW_CLIENTS_PAGE_SIZE } from '../../utils/constants';
 import { pagination } from '../../utils/prop-types';
-import Link from '../../utils/Link';
 
 const tableHeaders = [
   { id: 'clientId', label: 'Client ID' },
@@ -76,12 +75,11 @@ export default class ClientsTable extends Component {
         renderRow={client => (
           <TableRow key={client.clientId}>
             <TableCell width="100%">
-              <Link to={`/auth/clients/${encodeURIComponent(client.clientId)}`}>
-                <TableCellItem button>
-                  {client.clientId}
-                  <LinkIcon size={iconSize} />
-                </TableCellItem>
-              </Link>
+              <TableCellItem
+                to={`/auth/clients/${encodeURIComponent(client.clientId)}`}>
+                {client.clientId}
+                <LinkIcon size={iconSize} />
+              </TableCellItem>
             </TableCell>
             <TableCell>
               <DateDistance from={client.lastDateUsed} />

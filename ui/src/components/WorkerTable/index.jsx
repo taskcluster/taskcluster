@@ -11,7 +11,6 @@ import DateDistance from '../DateDistance';
 import DataTable from '../DataTable';
 import StatusLabel from '../StatusLabel';
 import { worker } from '../../utils/prop-types';
-import Link from '../../utils/Link';
 
 @withRouter
 @withStyles(theme => ({
@@ -130,23 +129,19 @@ export default class WorkerTable extends Component {
             </TableCell>
             <TableCell>
               {task.name ? (
-                <Link to={`/tasks/${task.taskId}/runs/${task.runId}`}>
-                  <TableCellItem button>
-                    <div className={classes.taskName}>{task.name}</div>
-                    <LinkIcon size={iconSize} />
-                  </TableCellItem>
-                </Link>
+                <TableCellItem to={`/tasks/${task.taskId}/runs/${task.runId}`}>
+                  <div className={classes.taskName}>{task.name}</div>
+                  <LinkIcon size={iconSize} />
+                </TableCellItem>
               ) : (
                 <em>n/a</em>
               )}
             </TableCell>
             <TableCell>
-              <Link to={`/tasks/${task.taskId}/runs/${task.runId}`}>
-                <TableCellItem button>
-                  {task.taskId}
-                  <LinkIcon size={iconSize} />
-                </TableCellItem>
-              </Link>
+              <TableCellItem to={`/tasks/${task.taskId}/runs/${task.runId}`}>
+                {task.taskId}
+                <LinkIcon size={iconSize} />
+              </TableCellItem>
             </TableCell>
             {task.started ? (
               <CopyToClipboardTableCell

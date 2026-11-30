@@ -12,7 +12,6 @@ import DateDistance from '../DateDistance';
 import TableCellItem from '../TableCellItem';
 import StatusLabel from '../StatusLabel';
 import DataTable from '../DataTable';
-import Link from '../../utils/Link';
 
 const styles = theme => ({
   informationIcon: {
@@ -51,12 +50,10 @@ function HookLastFiredTable({ classes, ...props }) {
         <TableRow key={hookFire.taskId}>
           <TableCell>
             {(hookFire.result.toUpperCase() === 'SUCCESS' && (
-              <Link to={`/tasks/${hookFire.taskId}`}>
-                <TableCellItem button>
-                  {hookFire.taskId}
-                  <LinkIcon size={iconSize} />
-                </TableCellItem>
-              </Link>
+              <TableCellItem to={`/tasks/${hookFire.taskId}`}>
+                {hookFire.taskId}
+                <LinkIcon size={iconSize} />
+              </TableCellItem>
             )) || <div>{hookFire.taskId}</div>}
           </TableCell>
           <TableCell>{titleCase(hookFire.firedBy)}</TableCell>

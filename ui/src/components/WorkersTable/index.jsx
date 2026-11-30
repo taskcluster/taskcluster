@@ -18,7 +18,6 @@ import DialogAction from '../DialogAction';
 import { NULL_PROVIDER, VIEW_WORKERS_PAGE_SIZE } from '../../utils/constants';
 import { pagination } from '../../utils/prop-types';
 import { withAuth } from '../../utils/Auth';
-import Link from '../../utils/Link';
 import { removeWorker } from '../../utils/client';
 import { enableTerminate, terminateDisabled } from '../../utils/terminate';
 
@@ -232,13 +231,11 @@ export default class WorkersTable extends Component {
               <TableRow key={`${workerGroup}/${workerId}`}>
                 <TableCell>{workerGroup}</TableCell>
                 <TableCell>
-                  <Link
+                  <TableCellItem
                     to={`/provisioners/${provisionerId}/worker-types/${workerType}/workers/${workerGroup}/${workerId}`}>
-                    <TableCellItem button>
-                      {workerId}
-                      <LinkIcon className={classes.linksIcon} size={iconSize} />
-                    </TableCellItem>
-                  </Link>
+                    {workerId}
+                    <LinkIcon className={classes.linksIcon} size={iconSize} />
+                  </TableCellItem>
                 </TableCell>
                 <TableCell>
                   {state ? (
@@ -264,16 +261,11 @@ export default class WorkersTable extends Component {
                 />
                 <TableCell>
                   {latestTask?.run ? (
-                    <Link
+                    <TableCellItem
                       to={`/tasks/${latestTask.run.taskId}/runs/${latestTask.run.runId}`}>
-                      <TableCellItem button>
-                        {latestTask.run.taskId}
-                        <LinkIcon
-                          className={classes.linksIcon}
-                          size={iconSize}
-                        />
-                      </TableCellItem>
-                    </Link>
+                      {latestTask.run.taskId}
+                      <LinkIcon className={classes.linksIcon} size={iconSize} />
+                    </TableCellItem>
                   ) : (
                     <em>n/a</em>
                   )}

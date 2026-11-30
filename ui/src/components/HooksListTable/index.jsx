@@ -78,53 +78,49 @@ export default class HooksListTable extends Component {
 
         <TableCell>
           {schedule?.length || bindings?.length ? (
-            <Link to={hookUrl}>
-              <TableCellItem>
-                <div style={{ display: 'flex', flexDirection: 'column' }}>
-                  {schedule?.length ? (
-                    <div>
-                      {<code>{schedule[0]}</code>}
-                      {schedule.length > 1 && (
-                        <Tooltip
-                          title={schedule
-                            .slice(1, 10)
-                            .map(b => <pre key={b}>{b}</pre>)}>
-                          <Badge
-                            badgeContent={`+${schedule.length - 1}`}
-                            color="secondary"
-                          />
-                        </Tooltip>
-                      )}
-                    </div>
-                  ) : undefined}
-                  {bindings?.length ? (
-                    <div>
-                      {
-                        <code>
-                          {bindings[0].exchange.replace(
-                            'exchange/taskcluster-',
-                            ''
-                          )}
-                        </code>
-                      }
-                      {bindings.length > 1 && (
-                        <Tooltip
-                          title={bindings
-                            .slice(1, 10)
-                            .map(b => (
-                              <pre key={b.exchange}>{b.exchange}</pre>
-                            ))}>
-                          <Badge
-                            badgeContent={`+${bindings.length - 1}`}
-                            color="secondary"
-                          />
-                        </Tooltip>
-                      )}
-                    </div>
-                  ) : undefined}
-                </div>
-              </TableCellItem>
-            </Link>
+            <TableCellItem to={hookUrl}>
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                {schedule?.length ? (
+                  <div>
+                    {<code>{schedule[0]}</code>}
+                    {schedule.length > 1 && (
+                      <Tooltip
+                        title={schedule
+                          .slice(1, 10)
+                          .map(b => <pre key={b}>{b}</pre>)}>
+                        <Badge
+                          badgeContent={`+${schedule.length - 1}`}
+                          color="secondary"
+                        />
+                      </Tooltip>
+                    )}
+                  </div>
+                ) : undefined}
+                {bindings?.length ? (
+                  <div>
+                    {
+                      <code>
+                        {bindings[0].exchange.replace(
+                          'exchange/taskcluster-',
+                          ''
+                        )}
+                      </code>
+                    }
+                    {bindings.length > 1 && (
+                      <Tooltip
+                        title={bindings
+                          .slice(1, 10)
+                          .map(b => <pre key={b.exchange}>{b.exchange}</pre>)}>
+                        <Badge
+                          badgeContent={`+${bindings.length - 1}`}
+                          color="secondary"
+                        />
+                      </Tooltip>
+                    )}
+                  </div>
+                ) : undefined}
+              </div>
+            </TableCellItem>
           ) : (
             <em>n/a</em>
           )}
@@ -132,14 +128,12 @@ export default class HooksListTable extends Component {
 
         <TableCell>
           {lastFire?.taskId ? (
-            <Link to={`/tasks/${lastFire.taskId}/runs/0`}>
-              <TableCellItem button>
-                <StatusLabel state={lastFire.taskState} />
-                <span>
-                  <LinkIcon size={16} />
-                </span>
-              </TableCellItem>
-            </Link>
+            <TableCellItem to={`/tasks/${lastFire.taskId}/runs/0`}>
+              <StatusLabel state={lastFire.taskState} />
+              <span>
+                <LinkIcon size={16} />
+              </span>
+            </TableCellItem>
           ) : undefined}
           {error ? (
             <Link to={hookUrl}>

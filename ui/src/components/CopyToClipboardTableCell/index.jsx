@@ -22,12 +22,12 @@ function CopyToClipboardTableCell(props) {
   const copyLabel = isCopy ? 'Copied!' : 'Copy';
 
   return (
-    <TableCell
-      {...(copyable && {
-        title: tooltipTitle ? `${tooltipTitle} (${copyLabel})` : copyLabel,
-        onClick: () => copy(textToCopy),
-      })}>
-      <TableCellItem button={copyable}>
+    <TableCell>
+      <TableCellItem
+        {...(copyable && {
+          title: tooltipTitle ? `${tooltipTitle} (${copyLabel})` : copyLabel,
+          onClick: () => copy(textToCopy),
+        })}>
         {text}
         {copyable && (
           <div className={classes.icon}>

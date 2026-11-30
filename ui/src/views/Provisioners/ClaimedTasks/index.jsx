@@ -85,22 +85,19 @@ export default class WMViewClaimedTasks extends Component {
     return (
       <TableRow key={taskId}>
         <TableCell>
-          <Link to={`/tasks/${taskId}`}>
-            <TableCellItem button>
-              {taskId}
-              <LinkIcon size={16} />
-            </TableCellItem>
-          </Link>
+          <TableCellItem to={`/tasks/${taskId}`}>
+            {taskId}
+            <LinkIcon size={16} />
+          </TableCellItem>
         </TableCell>
         <TableCell>{runId}</TableCell>
         <TableCell>{workerGroup}</TableCell>
         <TableCell>
-          <Link to={`${this.workersLink}/workers/${workerGroup}/${workerId}`}>
-            <TableCellItem button>
-              {workerId}
-              <LinkIcon size={16} />
-            </TableCellItem>
-          </Link>
+          <TableCellItem
+            to={`${this.workersLink}/workers/${workerGroup}/${workerId}`}>
+            {workerId}
+            <LinkIcon size={16} />
+          </TableCellItem>
         </TableCell>
         <CopyToClipboardTableCell
           textToCopy={claimed}

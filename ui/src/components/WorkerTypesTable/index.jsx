@@ -19,7 +19,6 @@ import TableCellItem from '../TableCellItem';
 import PaginatedDataTable from '../PaginatedDataTable';
 import { VIEW_WORKER_TYPES_PAGE_SIZE } from '../../utils/constants';
 import { pagination } from '../../utils/prop-types';
-import Link from '../../utils/Link';
 
 const iconSize = 16;
 
@@ -114,13 +113,11 @@ export default class WorkerTypesTable extends Component {
                   size="large">
                   <InformationVariantIcon size={iconSize} />
                 </IconButton>
-                <Link
+                <TableCellItem
                   to={`/provisioners/${workerType.provisionerId}/worker-types/${workerType.workerType}`}>
-                  <TableCellItem button>
-                    {workerType.workerType}
-                    <LinkIcon size={iconSize} />
-                  </TableCellItem>
-                </Link>
+                  {workerType.workerType}
+                  <LinkIcon size={iconSize} />
+                </TableCellItem>
               </TableCell>
               <TableCell>
                 <StatusLabel state={workerType.stability} />
@@ -131,13 +128,11 @@ export default class WorkerTypesTable extends Component {
               />
               {['pending', 'claimed'].map(kind => (
                 <TableCell key={kind}>
-                  <Link
+                  <TableCellItem
                     to={`/provisioners/${workerType.provisionerId}/worker-types/${workerType.workerType}/${kind}-tasks`}>
-                    <TableCellItem button>
-                      {this.renderCount(workerType[`${kind}Tasks`])}
-                      <LinkIcon size={iconSize} />
-                    </TableCellItem>
-                  </Link>
+                    {this.renderCount(workerType[`${kind}Tasks`])}
+                    <LinkIcon size={iconSize} />
+                  </TableCellItem>
                 </TableCell>
               ))}
             </TableRow>
