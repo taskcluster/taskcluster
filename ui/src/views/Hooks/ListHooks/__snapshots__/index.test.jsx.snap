@@ -208,7 +208,7 @@ exports[`should render ListHooks page 1`] = `
         </div>
       </div>
       <div
-        class="css-1nnqpb6-DataTable-tableWrapper"
+        class="MuiBox-root css-ayshjd"
       >
         <table
           class="MuiTable-root css-58iulm-MuiTable-root"
@@ -224,7 +224,7 @@ exports[`should render ListHooks page 1`] = `
                 scope="col"
               >
                 <span
-                  class="MuiButtonBase-root MuiTableSortLabel-root MuiTableSortLabel-directionDesc css-swjxwj-MuiButtonBase-root-MuiTableSortLabel-root-DataTable-sortHeader"
+                  class="MuiButtonBase-root MuiTableSortLabel-root MuiTableSortLabel-directionDesc css-1rm4gks-MuiButtonBase-root-MuiTableSortLabel-root"
                   role="button"
                   tabindex="0"
                 >
@@ -247,7 +247,7 @@ exports[`should render ListHooks page 1`] = `
                 scope="col"
               >
                 <span
-                  class="MuiButtonBase-root MuiTableSortLabel-root MuiTableSortLabel-directionDesc css-swjxwj-MuiButtonBase-root-MuiTableSortLabel-root-DataTable-sortHeader"
+                  class="MuiButtonBase-root MuiTableSortLabel-root MuiTableSortLabel-directionDesc css-1rm4gks-MuiButtonBase-root-MuiTableSortLabel-root"
                   role="button"
                   tabindex="0"
                 >
@@ -270,7 +270,7 @@ exports[`should render ListHooks page 1`] = `
                 scope="col"
               >
                 <span
-                  class="MuiButtonBase-root MuiTableSortLabel-root MuiTableSortLabel-directionDesc css-swjxwj-MuiButtonBase-root-MuiTableSortLabel-root-DataTable-sortHeader"
+                  class="MuiButtonBase-root MuiTableSortLabel-root MuiTableSortLabel-directionDesc css-1rm4gks-MuiButtonBase-root-MuiTableSortLabel-root"
                   role="button"
                   tabindex="0"
                 >
@@ -293,7 +293,7 @@ exports[`should render ListHooks page 1`] = `
                 scope="col"
               >
                 <span
-                  class="MuiButtonBase-root MuiTableSortLabel-root MuiTableSortLabel-directionDesc css-swjxwj-MuiButtonBase-root-MuiTableSortLabel-root-DataTable-sortHeader"
+                  class="MuiButtonBase-root MuiTableSortLabel-root MuiTableSortLabel-directionDesc css-1rm4gks-MuiButtonBase-root-MuiTableSortLabel-root"
                   role="button"
                   tabindex="0"
                 >
@@ -316,7 +316,7 @@ exports[`should render ListHooks page 1`] = `
                 scope="col"
               >
                 <span
-                  class="MuiButtonBase-root MuiTableSortLabel-root MuiTableSortLabel-directionDesc css-swjxwj-MuiButtonBase-root-MuiTableSortLabel-root-DataTable-sortHeader"
+                  class="MuiButtonBase-root MuiTableSortLabel-root MuiTableSortLabel-directionDesc css-1rm4gks-MuiButtonBase-root-MuiTableSortLabel-root"
                   role="button"
                   tabindex="0"
                 >
