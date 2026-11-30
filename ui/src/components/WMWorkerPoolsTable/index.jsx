@@ -1,7 +1,6 @@
 import React, { Component, Fragment } from 'react';
 import withStyles from '../../utils/withStyles';
 import { func, arrayOf, string, bool } from 'prop-types';
-import { camelCase } from 'change-case';
 import TableRow from '@mui/material/TableRow';
 import TableCell from '@mui/material/TableCell';
 import Typography from '@mui/material/Typography';
@@ -17,7 +16,6 @@ import {
 } from '../../utils/prop-types';
 import Label from '../Label';
 import PaginatedDataTable from '../PaginatedDataTable';
-import sort from '../../utils/sort';
 import Link from '../../utils/Link';
 import Button from '../Button';
 import TableCellItem from '../TableCellItem';
@@ -49,13 +47,11 @@ const AbbreviatedLabel = withStyles(theme => ({
 
 /**
  * The full column names push this table into horizontal scrolling on anything
- * narrower than xl, so below that only the first word is shown. `id` stays the
- * full name: it is what sorting is keyed on, and what the stacked-card layout
- * repeats inside each cell.
+ * narrower than xl, so below that only the first word is shown.
  */
-const abbreviatedHeader = (id, short) => ({
+const abbreviatedHeader = (id, full, short) => ({
   id,
-  label: <AbbreviatedLabel short={short} full={id} />,
+  label: <AbbreviatedLabel short={short} full={full} />,
 });
 
 @withRouter
@@ -101,8 +97,6 @@ export default class WorkerManagerWorkerPoolsTable extends Component {
   };
 
   state = {
-    sortBy: 'workerPoolId',
-    sortDirection: 'asc',
     actionLoading: false,
     dialogState: {
       error: null,
@@ -112,30 +106,6 @@ export default class WorkerManagerWorkerPoolsTable extends Component {
       confirmText: '',
       item: null,
     },
-  };
-
-  sortWorkerPools = (workerPools, sortBy, sortDirection) => {
-    if (!sortBy) {
-      return workerPools;
-    }
-
-    const sortByProperty = camelCase(sortBy);
-
-    return [...workerPools].sort((a, b) => {
-      const firstElement =
-        sortDirection === 'desc' ? b[sortByProperty] : a[sortByProperty];
-      const secondElement =
-        sortDirection === 'desc' ? a[sortByProperty] : b[sortByProperty];
-
-      return sort(firstElement, secondElement);
-    });
-  };
-
-  handleHeaderClick = header => {
-    const toggled = this.state.sortDirection === 'desc' ? 'asc' : 'desc';
-    const sortDirection = this.state.sortBy === header ? toggled : 'desc';
-
-    this.setState({ sortBy: header, sortDirection });
   };
 
   handleDeleteClick = async () => {
@@ -331,24 +301,17 @@ export default class WorkerManagerWorkerPoolsTable extends Component {
       onPreviousPage,
     } = this.props;
     const {
-      sortBy,
-      sortDirection,
       dialogState: { open, error, title, confirmText, body },
     } = this.state;
-    const sortedWorkerPools = this.sortWorkerPools(
-      workerPools,
-      sortBy,
-      sortDirection
-    );
     const headers = [
-      'Worker Pool ID',
-      'Provider ID',
-      abbreviatedHeader('Current Capacity', 'Current'),
-      abbreviatedHeader('Running Capacity', 'Running'),
-      abbreviatedHeader('Pending Tasks', 'Pending'),
-      abbreviatedHeader('Claimed Tasks', 'Claimed'),
-      abbreviatedHeader('Errors Count', 'Errors'),
-      '',
+      { id: 'workerPoolId', label: 'Worker Pool ID' },
+      { id: 'providerId', label: 'Provider ID' },
+      abbreviatedHeader('currentCapacity', 'Current Capacity', 'Current'),
+      abbreviatedHeader('runningCapacity', 'Running Capacity', 'Running'),
+      abbreviatedHeader('pendingTasks', 'Pending Tasks', 'Pending'),
+      abbreviatedHeader('claimedTasks', 'Claimed Tasks', 'Claimed'),
+      abbreviatedHeader('errorsCount', 'Errors Count', 'Errors'),
+      { id: 'actions', label: '', sortValue: null },
     ];
 
     return (
@@ -359,18 +322,16 @@ export default class WorkerManagerWorkerPoolsTable extends Component {
               ? `No items for this page with search term ${searchTerm}.`
               : undefined
           }
-          items={sortedWorkerPools}
+          items={workerPools}
           pageSize={VIEW_WORKER_POOLS_PAGE_SIZE}
           headers={headers}
-          sortByHeader={sortBy}
-          sortDirection={sortDirection}
+          initialSort={{ id: 'workerPoolId', direction: 'asc' }}
           loading={loading}
           page={page}
           hasNextPage={hasNextPage}
           hasPreviousPage={hasPreviousPage}
           onNextPage={onNextPage}
           onPreviousPage={onPreviousPage}
-          onHeaderClick={this.handleHeaderClick}
           renderRow={this.renderRow}
           filter={(workerPool, filterValue) =>
             String(workerPool.workerPoolId).includes(filterValue) ||

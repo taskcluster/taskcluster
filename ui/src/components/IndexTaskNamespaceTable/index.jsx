@@ -6,7 +6,6 @@ import LinkIcon from 'mdi-react/LinkIcon';
 import TableCellItem from '../TableCellItem';
 import PaginatedDataTable from '../PaginatedDataTable';
 import { VIEW_NAMESPACES_PAGE_SIZE } from '../../utils/constants';
-import sort from '../../utils/sort';
 import Link from '../../utils/Link';
 import { indexedTask, pagination } from '../../utils/prop-types';
 
@@ -33,18 +32,6 @@ export default class IndexTaskNamespaceTable extends Component {
     hasPreviousPage: false,
   };
 
-  state = {
-    sortBy: null,
-    sortDirection: null,
-  };
-
-  handleHeaderClick = sortBy => {
-    const toggled = this.state.sortDirection === 'desc' ? 'asc' : 'desc';
-    const sortDirection = this.state.sortBy === sortBy ? toggled : 'desc';
-
-    this.setState({ sortBy, sortDirection });
-  };
-
   render() {
     const {
       tasks,
@@ -55,22 +42,10 @@ export default class IndexTaskNamespaceTable extends Component {
       onNextPage,
       onPreviousPage,
     } = this.props;
-    const { sortBy, sortDirection } = this.state;
-    const sortedTasks =
-      sortBy === 'Name'
-        ? [...tasks].sort((a, b) => {
-            const first = taskFromNamespace(a.namespace);
-            const second = taskFromNamespace(b.namespace);
-
-            return sortDirection === 'desc'
-              ? sort(second, first)
-              : sort(first, second);
-          })
-        : tasks;
 
     return (
       <PaginatedDataTable
-        items={sortedTasks}
+        items={tasks}
         pageSize={VIEW_NAMESPACES_PAGE_SIZE}
         page={page}
         loading={loading}
@@ -78,10 +53,14 @@ export default class IndexTaskNamespaceTable extends Component {
         hasPreviousPage={hasPreviousPage}
         onNextPage={onNextPage}
         onPreviousPage={onPreviousPage}
-        sortByHeader={sortBy}
-        sortDirection={sortDirection}
-        onHeaderClick={this.handleHeaderClick}
-        headers={['Name', 'Task Group']}
+        headers={[
+          {
+            id: 'name',
+            label: 'Name',
+            sortValue: ({ namespace }) => taskFromNamespace(namespace),
+          },
+          { id: 'taskGroup', label: 'Task Group', sortValue: null },
+        ]}
         renderRow={({ namespace }) => (
           <TableRow key={namespace}>
             <TableCell>

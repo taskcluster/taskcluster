@@ -12,10 +12,11 @@ import InputAdornment from '@mui/material/InputAdornment';
 import FilterIcon from 'mdi-react/FilterIcon';
 import { useDynamicRowHeight, useVirtualizer } from 'react-window';
 import Spinner from '../Spinner';
-
-export type PaginatedDataTableHeader =
-  | string
-  | { id: string; label: ReactNode };
+import useTableSort, {
+  isSortable,
+  type TableHeader,
+  type TableSortProps,
+} from '../../utils/useTableSort';
 
 /** Must be spread on the row's `TableRow` so that `lazyRender` can measure it. */
 export interface PaginatedDataTableRowProps {
@@ -23,7 +24,7 @@ export interface PaginatedDataTableRowProps {
   'data-index': number;
 }
 
-export interface PaginatedDataTableProps<T> {
+export interface PaginatedDataTableProps<T> extends TableSortProps {
   items: T[];
   /** `rowProps` is only passed with `lazyRender`. */
   renderRow: (
@@ -41,10 +42,7 @@ export interface PaginatedDataTableProps<T> {
   onPreviousPage: () => void;
   /** The number of columns, only needed when there are no `headers`. */
   columnsSize?: number;
-  headers?: PaginatedDataTableHeader[];
-  sortByHeader?: string | null;
-  sortDirection?: 'asc' | 'desc' | null;
-  onHeaderClick?: (id: string) => void;
+  headers?: TableHeader<T>[];
   withoutTopPagination?: boolean;
   noItemsMessage?: string;
   size?: 'small' | 'medium';
@@ -73,22 +71,24 @@ export default function PaginatedDataTable<T>({
   onPreviousPage,
   columnsSize,
   headers,
-  sortByHeader,
-  sortDirection,
-  onHeaderClick,
   withoutTopPagination = false,
   noItemsMessage = 'No items for this page.',
   size = 'small',
   filter,
   lazyRender = false,
   maxHeight,
+  ...sortProps
 }: PaginatedDataTableProps<T>) {
   const [filterValue, setFilterValue] = useState('');
-  const normalizedHeaders = headers?.map(header =>
-    typeof header === 'string' ? { id: header, label: header } : header
-  );
   const colSpan = columnsSize || headers?.length || 1;
-  const rows = filter ? items.filter(row => filter(row, filterValue)) : items;
+  const filtered = filter
+    ? items.filter(item => filter(item, filterValue))
+    : items;
+  const {
+    sorted: rows,
+    sort,
+    toggleSort,
+  } = useTableSort(filtered, headers, sortProps);
   const showFilter = filter && items.length > 10;
   const count = (page + 1) * pageSize + (hasNextPage ? pageSize : 0);
   const [tableBody, setTableBody] = useState<HTMLTableSectionElement | null>(
@@ -216,7 +216,7 @@ export default function PaginatedDataTable<T>({
           overflowY: maxHeight ? 'auto' : undefined,
         }}>
         <Table size={size}>
-          {normalizedHeaders && (
+          {headers && (
             <TableHead>
               <TableRow
                 sx={
@@ -224,15 +224,22 @@ export default function PaginatedDataTable<T>({
                     ? undefined
                     : { height: theme => theme.spacing(4) }
                 }>
-                {normalizedHeaders.map(header => (
-                  <TableCell key={`table-header-${header.id}`}>
-                    <TableSortLabel
-                      sx={{ color: 'text.secondary' }}
-                      active={header.id === sortByHeader}
-                      direction={sortDirection || 'desc'}
-                      onClick={() => onHeaderClick?.(header.id)}>
-                      {header.label}
-                    </TableSortLabel>
+                {headers.map(header => (
+                  <TableCell
+                    key={`table-header-${header.id}`}
+                    sx={{ color: 'text.secondary' }}>
+                    {isSortable(header) ? (
+                      <TableSortLabel
+                        active={header.id === sort?.id}
+                        direction={
+                          header.id === sort?.id ? sort.direction : 'desc'
+                        }
+                        onClick={() => toggleSort(header.id)}>
+                        {header.label}
+                      </TableSortLabel>
+                    ) : (
+                      header.label
+                    )}
                   </TableCell>
                 ))}
               </TableRow>

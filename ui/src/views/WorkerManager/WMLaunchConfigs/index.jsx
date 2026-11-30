@@ -7,7 +7,6 @@ import LinkIcon from 'mdi-react/LinkIcon';
 import ArchiveIcon from 'mdi-react/ArchiveIcon';
 import CheckIcon from 'mdi-react/CheckIcon';
 import InformationIcon from 'mdi-react/InformationOutlineIcon';
-import { camelCase } from 'change-case';
 import withStyles from '../../../utils/withStyles';
 import { memoize } from '../../../utils/memoize';
 import Spinner from '../../../components/Spinner';
@@ -21,7 +20,6 @@ import PaginatedDataTable from '../../../components/PaginatedDataTable';
 import TableCellItem from '../../../components/TableCellItem';
 import DateDistance from '../../../components/DateDistance';
 import { VIEW_WORKER_POOL_LAUNCH_CONFIG_PAGE_SIZE } from '../../../utils/constants';
-import sort from '../../../utils/sort';
 import LaunchConfigDetails from './LaunchConfigDetails';
 import CopyToClipboardTableCell from '../../../components/CopyToClipboardTableCell';
 import withPaginatedResource from '../../../hocs/withPaginatedResource';
@@ -118,8 +116,6 @@ const styles = theme => ({
 export default class WMLaunchConfigs extends Component {
   state = {
     selectedLaunchConfig: null,
-    sortBy: 'launchConfigId',
-    sortDirection: 'asc',
     workerPool: null,
     workerPoolStats: null,
     errorsStats: null,
@@ -273,51 +269,6 @@ export default class WMLaunchConfigs extends Component {
     }
   );
 
-  /**
-   * Sorts the enriched launch configs based on sort criteria.
-   *
-   * Not memoized: the enriched rows change when the worker pool stats arrive
-   * after the launch configs, while their ids stay the same. A cache keyed on
-   * ids kept returning the rows sorted before the stats loaded (all counts 0)
-   * until the sort order changed.
-   */
-  sortLaunchConfigs = (launchConfigs, sortBy, sortDirection) => {
-    if (!launchConfigs || !sortBy) {
-      return launchConfigs;
-    }
-
-    return [...launchConfigs].sort((a, b) => {
-      let firstValue;
-      let secondValue;
-
-      // Handle nested properties for workerStats
-      if (sortBy.includes('.')) {
-        const [parent, child] = sortBy.split('.');
-
-        firstValue = a[parent]?.[child];
-        secondValue = b[parent]?.[child];
-      } else {
-        const sortByProperty = camelCase(sortBy);
-
-        firstValue = a[sortByProperty];
-        secondValue = b[sortByProperty];
-      }
-
-      if (sortDirection === 'desc') {
-        return sort(secondValue, firstValue);
-      }
-
-      return sort(firstValue, secondValue);
-    });
-  };
-
-  handleHeaderClick = header => {
-    const toggled = this.state.sortDirection === 'desc' ? 'asc' : 'desc';
-    const sortDirection = this.state.sortBy === header ? toggled : 'desc';
-
-    this.setState({ sortBy: header, sortDirection });
-  };
-
   handleDrawerClose = () => {
     this.setState({
       selectedLaunchConfig: null,
@@ -458,8 +409,6 @@ export default class WMLaunchConfigs extends Component {
       classes,
     } = this.props;
     const {
-      sortBy,
-      sortDirection,
       selectedLaunchConfig,
       workerPool,
       workerPoolStats,
@@ -475,17 +424,37 @@ export default class WMLaunchConfigs extends Component {
     const initialLoad = (loading || metaLoading) && !items.length;
     const headers = [
       { label: 'LaunchConfigId', id: 'launchConfigId' },
-      { label: 'Capacity Weight / Initial', id: 'dynamicWeight' },
+      {
+        label: 'Capacity Weight / Initial',
+        id: 'dynamicWeight',
+        sortValue: lc => Number(lc.dynamicWeight),
+      },
       { label: 'Capacity / Max', id: 'currentCapacity' },
       { label: 'Location', id: 'location' },
-      { label: 'Requested', id: 'workerStats.requestedCount' },
-      { label: 'Running', id: 'workerStats.runningCount' },
-      { label: 'Stopping', id: 'workerStats.stoppingCount' },
-      { label: 'Stopped', id: 'workerStats.stoppedCount' },
+      {
+        label: 'Requested',
+        id: 'requestedCount',
+        sortValue: lc => lc.workerStats?.requestedCount,
+      },
+      {
+        label: 'Running',
+        id: 'runningCount',
+        sortValue: lc => lc.workerStats?.runningCount,
+      },
+      {
+        label: 'Stopping',
+        id: 'stoppingCount',
+        sortValue: lc => lc.workerStats?.stoppingCount,
+      },
+      {
+        label: 'Stopped',
+        id: 'stoppedCount',
+        sortValue: lc => lc.workerStats?.stoppedCount,
+      },
       { label: 'Errors', id: 'totalErrors' },
       { label: 'Created', id: 'created' },
       { label: 'Modified', id: 'lastModified' },
-      { label: 'Config', id: 'config' },
+      { label: 'Config', id: 'config', sortValue: null },
     ];
 
     if (includeArchived) {
@@ -498,11 +467,6 @@ export default class WMLaunchConfigs extends Component {
       workerPoolStats,
       workerPool,
       highlightedLaunchConfigId
-    );
-    const sortedLaunchConfigs = this.sortLaunchConfigs(
-      enrichedLaunchConfigs,
-      sortBy,
-      sortDirection
     );
 
     return (
@@ -548,7 +512,7 @@ export default class WMLaunchConfigs extends Component {
                   justifyContent: 'space-between',
                 }}>
                 <Typography variant="h6" style={{ padding: 12 }}>
-                  Launch Configs ({sortedLaunchConfigs?.length ?? 0})
+                  Launch Configs ({enrichedLaunchConfigs.length})
                 </Typography>
                 {highlightedLaunchConfigId && (
                   <Button
@@ -591,7 +555,7 @@ export default class WMLaunchConfigs extends Component {
                 </Typography>
               </Box>
               <PaginatedDataTable
-                items={sortedLaunchConfigs}
+                items={enrichedLaunchConfigs}
                 pageSize={VIEW_WORKER_POOL_LAUNCH_CONFIG_PAGE_SIZE}
                 page={page}
                 loading={loading}
@@ -600,9 +564,7 @@ export default class WMLaunchConfigs extends Component {
                 onNextPage={nextPage}
                 onPreviousPage={previousPage}
                 headers={headers}
-                sortByHeader={sortBy}
-                sortDirection={sortDirection}
-                onHeaderClick={this.handleHeaderClick}
+                initialSort={{ id: 'launchConfigId', direction: 'asc' }}
                 renderRow={row =>
                   this.renderRow(row, workerPoolId, includeArchived, workerPool)
                 }

@@ -8,7 +8,6 @@ import Button from '../Button';
 import PaginatedDataTable from '../PaginatedDataTable';
 import { VIEW_ROLES_PAGE_SIZE } from '../../utils/constants';
 import { pagination } from '../../utils/prop-types';
-import sort from '../../utils/sort';
 import Link from '../../utils/Link';
 
 const iconSize = 16;
@@ -47,18 +46,6 @@ export default class RolesTable extends Component {
     hasPreviousPage: false,
   };
 
-  state = {
-    sortBy: null,
-    sortDirection: null,
-  };
-
-  handleHeaderClick = sortBy => {
-    const toggled = this.state.sortDirection === 'desc' ? 'asc' : 'desc';
-    const sortDirection = this.state.sortBy === sortBy ? toggled : 'desc';
-
-    this.setState({ sortBy, sortDirection });
-  };
-
   render() {
     const {
       classes,
@@ -72,12 +59,6 @@ export default class RolesTable extends Component {
       onPreviousPage,
       onDialogActionOpen,
     } = this.props;
-    const { sortBy, sortDirection } = this.state;
-    const sortedRoleIds = sortBy
-      ? [...roleIds].sort((a, b) =>
-          sortDirection === 'desc' ? sort(b, a) : sort(a, b)
-        )
-      : roleIds;
 
     return (
       <PaginatedDataTable
@@ -86,7 +67,7 @@ export default class RolesTable extends Component {
             ? `No items for this page with search term ${searchTerm}.`
             : undefined
         }
-        items={sortedRoleIds}
+        items={roleIds}
         pageSize={VIEW_ROLES_PAGE_SIZE}
         page={page}
         loading={loading}
@@ -94,13 +75,12 @@ export default class RolesTable extends Component {
         hasPreviousPage={hasPreviousPage}
         onNextPage={onNextPage}
         onPreviousPage={onPreviousPage}
-        sortByHeader={sortBy}
-        sortDirection={sortDirection}
-        onHeaderClick={this.handleHeaderClick}
         filter={(roleId, filterValue) =>
           roleId.toLowerCase().includes(filterValue.toLowerCase())
         }
-        headers={['Role ID']}
+        headers={[
+          { id: 'roleId', label: 'Role ID', sortValue: roleId => roleId },
+        ]}
         lazyRender
         renderRow={(roleId, _index, rowProps) => (
           <TableRow key={roleId} {...rowProps} hover>

@@ -241,14 +241,14 @@ export default class WMViewWorkers extends Component {
               onNextPage={nextPage}
               onPreviousPage={previousPage}
               headers={[
-                'Worker Group',
-                'Worker ID',
-                'Created',
-                'Expires',
-                'State',
-                'Launch Config',
-                'Last Modified',
-                'Last Checked',
+                { id: 'workerGroup', label: 'Worker Group' },
+                { id: 'workerId', label: 'Worker ID' },
+                { id: 'created', label: 'Created' },
+                { id: 'expires', label: 'Expires' },
+                { id: 'state', label: 'State' },
+                { id: 'launchConfigId', label: 'Launch Config' },
+                { id: 'lastModified', label: 'Last Modified' },
+                { id: 'lastChecked', label: 'Last Checked' },
               ]}
             />
           </Fragment>

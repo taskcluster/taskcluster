@@ -1,7 +1,5 @@
 import React, { Component, Fragment } from 'react';
-import { isEmpty, map, pipe, sort as rSort } from 'ramda';
 import withStyles from '../../utils/withStyles';
-import { camelCase } from 'change-case';
 import { arrayOf, string, func, number, bool } from 'prop-types';
 import IconButton from '@mui/material/IconButton';
 import CloseIcon from 'mdi-react/CloseIcon';
@@ -13,14 +11,12 @@ import ListItemText from '@mui/material/ListItemText';
 import ListItem from '@mui/material/ListItem';
 import Typography from '@mui/material/Typography';
 import LinkIcon from 'mdi-react/LinkIcon';
-import { memoize } from '../../utils/memoize';
 import JsonDisplay from '../JsonDisplay';
 import CopyToClipboardTableCell from '../CopyToClipboardTableCell';
 import PaginatedDataTable from '../PaginatedDataTable';
 import { VIEW_WORKER_POOL_ERRORS_PAGE_SIZE } from '../../utils/constants';
 import TableCellItem from '../TableCellItem';
 import DateDistance from '../DateDistance';
-import sort from '../../utils/sort';
 import { WMError } from '../../utils/prop-types';
 import Link from '../../utils/Link';
 
@@ -82,51 +78,7 @@ export default class WorkerManagerErrorsTable extends Component {
   };
 
   state = {
-    sortBy: 'Reported',
-    sortDirection: 'desc',
     drawerError: null,
-  };
-
-  sortErrors = memoize(
-    (items, sortBy, sortDirection, searchTerm) => {
-      const sortByProperty = sortBy ? camelCase(sortBy) : '';
-      const filtered = searchTerm
-        ? items.filter(
-            ({ title, description, errorId }) =>
-              title.includes(searchTerm) ||
-              description.includes(searchTerm) ||
-              errorId.includes(searchTerm)
-          )
-        : items;
-
-      return isEmpty(filtered)
-        ? filtered
-        : [...filtered].sort((a, b) => {
-            const firstElement =
-              sortDirection === 'desc' ? b[sortByProperty] : a[sortByProperty];
-            const secondElement =
-              sortDirection === 'desc' ? a[sortByProperty] : b[sortByProperty];
-
-            return sort(firstElement, secondElement);
-          });
-    },
-    {
-      serializer: ([items, sortBy, sortDirection, searchTerm]) => {
-        const ids = pipe(
-          rSort((a, b) => sort(a.errorId, b.errorId)),
-          map(({ errorId }) => errorId)
-        )(items);
-
-        return `${ids.join('-')}-${sortBy}-${sortDirection}-${searchTerm}`;
-      },
-    }
-  );
-
-  handleHeaderClick = sortBy => {
-    const toggled = this.state.sortDirection === 'desc' ? 'asc' : 'desc';
-    const sortDirection = this.state.sortBy === sortBy ? toggled : 'desc';
-
-    this.setState({ sortBy, sortDirection });
   };
 
   handleDrawerClose = () => {
@@ -208,24 +160,29 @@ export default class WorkerManagerErrorsTable extends Component {
       onNextPage,
       onPreviousPage,
     } = this.props;
-    const { sortBy, sortDirection, drawerError } = this.state;
-    const sortedErrors = this.sortErrors(
-      items,
-      sortBy,
-      sortDirection,
-      searchTerm
-    );
+    const { drawerError } = this.state;
+    const filteredErrors = searchTerm
+      ? items.filter(
+          ({ title, description, errorId }) =>
+            title.includes(searchTerm) ||
+            description.includes(searchTerm) ||
+            errorId.includes(searchTerm)
+        )
+      : items;
 
     return (
       <Fragment>
         <PaginatedDataTable
-          items={sortedErrors}
+          items={filteredErrors}
           pageSize={VIEW_WORKER_POOL_ERRORS_PAGE_SIZE}
-          sortByHeader={sortBy}
-          sortDirection={sortDirection}
-          onHeaderClick={this.handleHeaderClick}
+          initialSort={{ id: 'reported', direction: 'desc' }}
           renderRow={this.renderTableRow}
-          headers={['Title', 'Description', 'Launch Config', 'Reported']}
+          headers={[
+            { id: 'title', label: 'Title' },
+            { id: 'description', label: 'Description' },
+            { id: 'launchConfigId', label: 'Launch Config' },
+            { id: 'reported', label: 'Reported' },
+          ]}
           page={page}
           loading={loading}
           hasNextPage={hasNextPage}

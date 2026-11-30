@@ -177,12 +177,16 @@ export default class WMViewClaimedTasks extends Component {
             onPreviousPage={previousPage}
             renderRow={this.renderRow}
             headers={[
-              'Task ID',
-              'Run ID',
-              'Worker Group',
-              'Worker Id',
-              'Claimed',
-              'Title',
+              { id: 'taskId', label: 'Task ID' },
+              { id: 'runId', label: 'Run ID' },
+              { id: 'workerGroup', label: 'Worker Group' },
+              { id: 'workerId', label: 'Worker Id' },
+              { id: 'claimed', label: 'Claimed' },
+              {
+                id: 'title',
+                label: 'Title',
+                sortValue: ({ task }) => task.metadata?.name,
+              },
             ]}
           />
         )}
