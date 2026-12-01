@@ -219,7 +219,7 @@ exports[`ViewTask page > should render ViewTask page 1`] = `
       </h6>
       <div>
         <div
-          class="MuiChip-root MuiChip-filled MuiChip-sizeMedium MuiChip-colorDefault css-19js027-MuiChip-root-ResourceComponent-tag"
+          class="MuiChip-root MuiChip-filled MuiChip-sizeMedium MuiChip-colorDefault css-1rim8r4-MuiChip-root-ResourceComponent-tag"
         >
           <span
             class="MuiChip-label css-ahnj0-MuiChip-label"
