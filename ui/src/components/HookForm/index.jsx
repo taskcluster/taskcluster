@@ -31,6 +31,7 @@ import CodeEditor from '../CodeEditor';
 import TextField from '@mui/material/TextField';
 import MarkdownTextArea from '../MarkdownTextArea';
 import ErrorPanel from '../ErrorPanel';
+import formatLastFireError from './formatLastFireError';
 import Button from '../Button';
 import SpeedDial from '../SpeedDial';
 import SpeedDialAction from '../SpeedDialAction';
@@ -905,8 +906,8 @@ export default class HookForm extends Component {
                     drawerData?.error && (
                       <ErrorPanel
                         className={classes.errorPanel}
-                        error={drawerData?.error}
-                        onClose={null}
+                        error={formatLastFireError(drawerData.error)}
+                        dismissible={false}
                       />
                     )
                   }

@@ -18,10 +18,10 @@ import { route } from '../utils/prop-types';
 import AuthController from '../auth/AuthController';
 import './index.css';
 
-function OuterErrorPanel(props) {
+function OuterErrorPanel({ error }) {
   return (
     <ThemeProvider theme={theme.darkTheme}>
-      <ErrorPanel {...props} />
+      <ErrorPanel error={error} dismissible={false} />
     </ThemeProvider>
   );
 }
