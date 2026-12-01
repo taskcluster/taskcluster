@@ -125,7 +125,7 @@ export default class WorkerManagerErrorsTable extends Component {
               )}/launch-configs?launchConfigId=${encodeURIComponent(
                 launchConfigId
               )}&includeArchived=true`}>
-              {launchConfigId ?? 'n/a'}
+              {launchConfigId}
               <LinkIcon size={16} style={{ marginLeft: 2 }} />
             </TableCellItem>
           )}
