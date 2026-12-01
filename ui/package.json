@@ -74,7 +74,7 @@
     "react-dom": "^18.3.1",
     "react-error-boundary": "^3.1.4",
     "react-helmet-async": "^3.0.0",
-    "react-router-dom": "^5.3.4",
+    "react-router-dom": "^7.18.6",
     "react-window": "^2.5.4",
     "taskcluster-lib-scopes": "^11.0.0",
     "taskcluster-lib-urls": "^13.1.0",
