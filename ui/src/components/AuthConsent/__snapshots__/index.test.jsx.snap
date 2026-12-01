@@ -151,7 +151,7 @@ exports[`should render AuthConsent page 1`] = `
                                 aria-hidden="true"
                                 class="MuiInputBase-input MuiInput-input css-ir98yr-MuiInputBase-input-MuiInput-input"
                                 readonly=""
-                                style="visibility: hidden; position: absolute; overflow: hidden; height: 0px; top: 0px; left: 0px; transform: translateZ(0); padding-top: 0px; padding-bottom: 0px; width: 100%;"
+                                style="visibility: hidden; position: absolute; overflow: hidden; height: 0px; top: 0px; left: 0px; transform: translateZ(0px); padding-top: 0px; padding-bottom: 0px; width: 100%;"
                                 tabindex="-1"
                               />
                             </div>
@@ -232,7 +232,7 @@ exports[`should render AuthConsent page 1`] = `
                                 aria-hidden="true"
                                 class="MuiInputBase-input MuiInput-input css-ir98yr-MuiInputBase-input-MuiInput-input"
                                 readonly=""
-                                style="visibility: hidden; position: absolute; overflow: hidden; height: 0px; top: 0px; left: 0px; transform: translateZ(0); padding-top: 0px; padding-bottom: 0px; width: 100%;"
+                                style="visibility: hidden; position: absolute; overflow: hidden; height: 0px; top: 0px; left: 0px; transform: translateZ(0px); padding-top: 0px; padding-bottom: 0px; width: 100%;"
                                 tabindex="-1"
                               />
                             </div>
