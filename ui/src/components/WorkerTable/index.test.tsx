@@ -28,12 +28,12 @@ function LocationProbe({ onSearch }: { onSearch: (search: string) => void }) {
   return null;
 }
 
-function renderTable(search = '') {
+function renderTable(search = '', rows = tasks) {
   let currentSearch = '';
 
   renderWithTheme(
     <MemoryRouter initialEntries={[`/worker${search}`]}>
-      <WorkerTable tasks={tasks} />
+      <WorkerTable tasks={rows} />
       <LocationProbe
         onSearch={s => {
           currentSearch = s;
@@ -49,7 +49,7 @@ const taskIds = () =>
   screen
     .getAllByRole('row')
     .slice(1)
-    .map(row => within(row).getAllByRole('link')[1].textContent);
+    .map(row => within(row).getAllByRole('cell')[2].textContent);
 
 describe('WorkerTable', () => {
   it('sorts by most recently started by default', () => {
@@ -80,5 +80,12 @@ describe('WorkerTable', () => {
     expect(screen.getByTitle('first').getAttribute('href')).toBe(
       '/tasks/aaa/runs/0'
     );
+  });
+
+  it('renders tasks without a name', () => {
+    renderTable('', [...tasks, { taskId: 'ccc', runId: 0 }]);
+    const row = screen.getByText('ccc').closest('tr') as HTMLElement;
+    expect(within(row).getAllByRole('cell')[1].textContent).toBe('n/a');
+    expect(taskIds()).toEqual(['bbb', 'aaa', 'ccc']);
   });
 });
