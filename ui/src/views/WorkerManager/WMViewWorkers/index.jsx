@@ -134,7 +134,7 @@ export default class WMViewWorkers extends Component {
               <LinkIcon size={16} />
             </TableCellItem>
           )}
-          {!launchConfigId && <TableCellItem>n/a</TableCellItem>}
+          {!launchConfigId && <em>n/a</em>}
         </TableCell>
         <TableCell>{dateItem(lastModified)}</TableCell>
         <TableCell>{dateItem(lastChecked)}</TableCell>

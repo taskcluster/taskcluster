@@ -129,7 +129,7 @@ export default class WorkerManagerErrorsTable extends Component {
               <LinkIcon size={16} style={{ marginLeft: 2 }} />
             </TableCellItem>
           )}
-          {!launchConfigId && <TableCellItem>n/a</TableCellItem>}
+          {!launchConfigId && <em>n/a</em>}
         </TableCell>
 
         <DateTableCell date={reported} />
