@@ -110,7 +110,7 @@
     "topo-sort": "^1.0.0",
     "uuid": "^14.0.2",
     "walk": "^2.3.9",
-    "ws": "^7.5.11"
+    "ws": "^7.5.14"
   },
   "devDependencies": {
     "@aws-sdk/client-iam": "^3.1176.0",
