@@ -3,7 +3,7 @@ import { bool, func } from 'prop-types';
 import { makeStyles } from 'tss-react/mui';
 import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
-import Markdown from '../Markdown';
+import Markdown from '../../../Markdown';
 import { schema } from '../../utils/prop-types';
 
 const useStyles = makeStyles()(theme => ({
@@ -33,7 +33,7 @@ function Header({ schema, sourceMode, toggleMode }) {
   return (
     <div className={classes.container}>
       <Typography component="div" variant="h6" className={classes.title}>
-        <Markdown>{schema.title}</Markdown>
+        {schema.title && <Markdown inline>{schema.title}</Markdown>}
 
         <Button
           className={classes.button}
@@ -43,12 +43,14 @@ function Header({ schema, sourceMode, toggleMode }) {
           {sourceMode ? 'hide' : 'show'} source
         </Button>
       </Typography>
-      <Typography
-        component="div"
-        variant="subtitle2"
-        className={classes.description}>
-        <Markdown>{schema.description}</Markdown>
-      </Typography>
+      {schema.description && (
+        <Typography
+          component="div"
+          variant="subtitle2"
+          className={classes.description}>
+          <Markdown>{schema.description}</Markdown>
+        </Typography>
+      )}
     </div>
   );
 }

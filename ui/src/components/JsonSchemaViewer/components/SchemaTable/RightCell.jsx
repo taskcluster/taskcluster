@@ -4,7 +4,7 @@ import { isEmpty } from 'ramda';
 import classNames from 'classnames';
 import InfoIcon from 'mdi-react/InformationOutlineIcon';
 import Typography from '@mui/material/Typography';
-import Markdown from '../Markdown';
+import Markdown from '../../../Markdown';
 import Chip from '../Chip';
 import Tooltip from '../Tooltip';
 import { basicTreeNode } from '../../utils/prop-types';
@@ -110,7 +110,9 @@ function RightCell({ treeNode }) {
     return (
       schema.title && (
         <Typography className={classes.typography} variant="subtitle2">
-          <strong>{schema.title}</strong>
+          <strong>
+            <Markdown inline>{schema.title}</Markdown>
+          </strong>
         </Typography>
       )
     );
@@ -122,7 +124,10 @@ function RightCell({ treeNode }) {
   function createDescription() {
     return (
       schema.description && (
-        <Typography className={classes.typography} variant="body2">
+        <Typography
+          component="div"
+          className={classes.typography}
+          variant="body2">
           <Markdown>{schema.description}</Markdown>
         </Typography>
       )
