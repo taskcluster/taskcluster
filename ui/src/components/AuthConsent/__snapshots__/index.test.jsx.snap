@@ -64,7 +64,7 @@ exports[`should render AuthConsent page 1`] = `
           <button
             aria-controls="panel1a-content"
             aria-expanded="true"
-            class="MuiButtonBase-root MuiAccordionSummary-root Mui-expanded MuiAccordionSummary-gutters css-1ethxtc-MuiButtonBase-root-MuiAccordionSummary-root"
+            class="MuiButtonBase-root MuiAccordionSummary-root Mui-expanded MuiAccordionSummary-gutters css-1mcd9ok-MuiButtonBase-root-MuiAccordionSummary-root"
             id="panel1a-header"
             tabindex="0"
             type="button"
@@ -139,7 +139,7 @@ exports[`should render AuthConsent page 1`] = `
                             >
                               <textarea
                                 aria-invalid="false"
-                                class="MuiInputBase-input MuiInput-input css-ir98yr-MuiInputBase-input-MuiInput-input"
+                                class="MuiInputBase-input MuiInput-input css-mrd4be-MuiInputBase-input-MuiInput-input"
                                 id=":r1:"
                                 name="description"
                                 rows="5"
@@ -149,7 +149,7 @@ exports[`should render AuthConsent page 1`] = `
                               </textarea>
                               <textarea
                                 aria-hidden="true"
-                                class="MuiInputBase-input MuiInput-input css-ir98yr-MuiInputBase-input-MuiInput-input"
+                                class="MuiInputBase-input MuiInput-input css-mrd4be-MuiInputBase-input-MuiInput-input"
                                 readonly=""
                                 style="visibility: hidden; position: absolute; overflow: hidden; height: 0px; top: 0px; left: 0px; transform: translateZ(0); padding-top: 0px; padding-bottom: 0px; width: 100%;"
                                 tabindex="-1"
@@ -186,7 +186,7 @@ exports[`should render AuthConsent page 1`] = `
                             >
                               <input
                                 aria-invalid="false"
-                                class="MuiInputBase-input MuiInput-input css-ke86s9-MuiInputBase-input-MuiInput-input"
+                                class="MuiInputBase-input MuiInput-input css-1bhm790-MuiInputBase-input-MuiInput-input"
                                 id=":r2:"
                                 max="3023-02-17T13:00"
                                 type="datetime-local"
@@ -221,7 +221,7 @@ exports[`should render AuthConsent page 1`] = `
                               <textarea
                                 aria-describedby=":r3:-helper-text"
                                 aria-invalid="false"
-                                class="MuiInputBase-input MuiInput-input css-ir98yr-MuiInputBase-input-MuiInput-input"
+                                class="MuiInputBase-input MuiInput-input css-mrd4be-MuiInputBase-input-MuiInput-input"
                                 id=":r3:"
                                 placeholder="new-scope:for-something:*"
                                 style="height: 0px; overflow: hidden;"
@@ -230,7 +230,7 @@ exports[`should render AuthConsent page 1`] = `
                               </textarea>
                               <textarea
                                 aria-hidden="true"
-                                class="MuiInputBase-input MuiInput-input css-ir98yr-MuiInputBase-input-MuiInput-input"
+                                class="MuiInputBase-input MuiInput-input css-mrd4be-MuiInputBase-input-MuiInput-input"
                                 readonly=""
                                 style="visibility: hidden; position: absolute; overflow: hidden; height: 0px; top: 0px; left: 0px; transform: translateZ(0); padding-top: 0px; padding-bottom: 0px; width: 100%;"
                                 tabindex="-1"
