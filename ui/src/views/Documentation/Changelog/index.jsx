@@ -57,22 +57,23 @@ const parseMarkdownIntoSections = markdown => {
   return sections;
 };
 
+const markdownSx = {
+  '& strong': {
+    backgroundColor: 'secondary.main',
+    fontWeight: 'bold',
+  },
+  '& summary': {
+    cursor: 'pointer',
+  },
+  '& summary::marker': {
+    color: 'secondary.main',
+  },
+};
+
 const FILTERS = ['version', 'from', 'to', 'q', 'all', 'audience'];
 
 @withRouter
 @withStyles(theme => ({
-  md: {
-    '& strong': {
-      background: theme.palette.secondary.main,
-      fontWeight: 'bold',
-    },
-    '& summary': {
-      cursor: 'pointer',
-    },
-    '& summary::marker': {
-      color: theme.palette.secondary.main,
-    },
-  },
   cbx: {
     marginTop: theme.spacing(2),
   },
@@ -274,7 +275,7 @@ export default class Changelog extends Component {
                 />
               )}
             </h1>
-            <Markdown allowHtml classes={{ root: classes.md }}>
+            <Markdown allowHtml sx={markdownSx}>
               {maybeHighlight(section.html, this.state.q)}
             </Markdown>
           </Grid>
