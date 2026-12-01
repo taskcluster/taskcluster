@@ -78,6 +78,7 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
       WorkerPoolError: helper.WorkerPoolError,
       providerConfig: {
         providerType: 'aws',
+        _backoffDelay: 1,
         credentials: {
           accessKeyId: 'accesskeyid',
           secretAccessKey: 'topsecret',
@@ -567,6 +568,20 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
         client.send = origSend;
       }
       assert.equal(sendOptions?.abortSignal, abortSignal, 'ec2 send should receive the abort signal');
+    });
+
+    test('RequestLimitExceeded should be retried', async () => {
+      fake.rgn('us-west-2').instanceStatuses['i-123'] = 'running';
+      fake.setThrottle(1);
+      const worker = Worker.fromApi({
+        ...workerInDB,
+        workerId: 'i-123',
+        state: Worker.states.REQUESTED,
+      });
+      await worker.create(helper.db);
+
+      await provider.checkWorker({ worker });
+      assert.strictEqual(provider.seen[worker.workerPoolId], 1);
     });
 
     test('stopped instances - should be marked as STOPPED in DB, should not add to seen', async () => {
