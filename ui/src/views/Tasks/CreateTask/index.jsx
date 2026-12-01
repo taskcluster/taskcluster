@@ -33,7 +33,6 @@ import SpeedDial from '../../../components/SpeedDial';
 import SiteSpecific from '../../../components/SiteSpecific';
 import SpeedDialAction from '../../../components/SpeedDialAction';
 import HelpView from '../../../components/HelpView';
-import MuiErrorPanel from '../../../components/ErrorPanel/MuiErrorPanel';
 import Dashboard from '../../../components/Dashboard';
 import ErrorPanel from '../../../components/ErrorPanel';
 import {
@@ -405,9 +404,10 @@ export default class CreateTask extends Component {
               </Button>
             </Box>
             {validationErrors && (
-              <MuiErrorPanel
+              <ErrorPanel
                 className={classes.validationErrors}
                 error={validationErrors}
+                dismissible={false}
               />
             )}
             <CodeEditor
