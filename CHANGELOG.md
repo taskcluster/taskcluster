@@ -3,6 +3,104 @@
 <!-- `yarn release` will insert the existing changelog snippets here: -->
 <!-- NEXT RELEASE HERE -->
 
+## v118.0.0
+
+### DEPLOYERS
+
+▶ [patch]
+Fix worker-manager's AWS provider backoff. Throttled requests were never retried and were marked as failures, which were then ignored
+
+▶ [patch] [#9482](https://github.com/taskcluster/taskcluster/issues/9482)
+Requests that carry a malformed `X-Forwarded-Port` header (for example a non-numeric value) or an `X-Forwarded-For` that does not hold an IP address (for example `unknown`) no longer fail with a 500 `Schema Validation Failed!` error from `authenticateHawk`. The port header is ignored when it is not a valid port, and the source IP, which is only used for audit logging, is left out when it is not an IP address.
+
+▶ [patch]
+The UI now serves the hashed files under `/assets/` with `Cache-Control: public, max-age=31536000, immutable`, instead of a one-day `must-revalidate` lifetime. Browsers and CDNs can keep these files until a new build changes their names. All other successful UI responses, including `index.html`, `docs.html`, and `/static/env.js`, now send `Cache-Control: no-cache`, so browsers revalidate them and pick up new asset names after a deploy. A missing file under `/assets/` now returns a 404 instead of the UI's `index.html`, and `/assets/` responses now include the same security headers as the rest of the UI. Responses now also send `Vary: Accept-Encoding`, so caches keep the brotli, gzip, and uncompressed versions apart.
+
+▶ [patch] [#9554](https://github.com/taskcluster/taskcluster/issues/9554)
+Worker pool errors from failed AWS `RunInstances` calls now record the launch configuration that failed, same as Google and Azure providers.
+
+▶ [patch]
+Worker-manager now reports API calls that fail without being retried (for example 404s and timeouts) as failures with their actual status code instead of successes with code 200
+
+### USERS
+
+▶ [MAJOR]
+Timestamps validated as `date-time` (or `time`) by taskcluster APIs must now include an explicit timezone (e.g. `2026-12-01T10:00:00Z` or `2026-12-01T10:00:00+01:00`). Values without a timezone, such as `2026-12-01T10:00:00`, were previously interpreted in whatever timezone the service happened to run in, making them ambiguous; they are now rejected with a 400 error.
+
+This affects, amongst others, `created`, `deadline` and `expires` in `queue.createTask`, `expires` in `queue.createArtifact`, `auth.createClient`/`auth.updateClient`, `index.insertTask`, `secrets.set`, as well as hook trigger payloads validated against a `triggerSchema` that uses these formats
+
+▶ [MAJOR] [#9564](https://github.com/taskcluster/taskcluster/issues/9564)
+`taskcluster signin` now rejects `--scope` values containing invalid characters such as newlines. If you were relying on newlines in scopes, pass `--scope` multiple times instead.
+
+▶ [minor]
+The `github.builds` endpoint now accepts a `taskGroupId` query parameter to fetch the build associated with a specific task group.
+
+▶ [patch]
+Documentation search results are now grouped per page and labelled with their section (e.g. `Auth / Metrics`)
+
+▶ [patch] [#9326](https://github.com/taskcluster/taskcluster/issues/9326)
+Every table in the UI that is showing arrows is now actually sortable
+
+▶ [patch]
+Fix documentation links that were pointing to an anchor within the same page. They used to point one path segment up instead of the right page
+
+▶ [patch]
+In the sidebar, groups will now stay open when you select a child
+
+▶ [patch]
+Interactive shells can no longer write to the clipboard or show desktop notifications, and tab titles they set are now prefixed with `Shell:`
+
+▶ [patch]
+Interactive shells now handle non-ASCII text correctly instead of double encoding inputs/double decoding outputs
+
+▶ [patch]
+JSON schema descriptions now render links instead of raw markdown for them. It also renders lists, paragraphs and code blocks instead of flattening them as text.
+
+▶ [patch]
+Links printed by an interactive shell can now only open `http`, `https` and `mailto` URLs
+
+▶ [patch]
+Markdown code blocks in the UI now have a proper background color. They'll also
+pick the highlighted language from a short list of common languages instead of
+picking obscure ones when the content is too short to not be ambiguous.
+
+▶ [patch] [#9565](https://github.com/taskcluster/taskcluster/issues/9565)
+The client creation page now accepts more than 20 `scope=` query parameters
+
+▶ [patch]
+The documentation changelog page no longer crashes with search terms that are invalid regexes or partial versions.
+Filter changes no longer add browser history entries for every keystroke, it's also case insensitive and much faster.
+Bold text doesn't appear as if it was a search highlight anymore.
+
+### OTHER
+
+▶ Additional changes not described here: [#9575](https://github.com/taskcluster/taskcluster/issues/9575), [#4297](https://github.com/taskcluster/taskcluster/issues/4297).
+
+### Automated Package Updates
+
+<details>
+<summary>17 Dependabot updates</summary>
+
+* Bump ws from 7.5.11 to 7.5.14 (4523a3dce1)
+* Bump @biomejs/biome (085d909b71)
+* Bump the ui-node-deps group in /ui with 3 updates (c11ffaaca1)
+* Bump jsdom from 30.1.3 to 31.0.1 in /ui (f1e6b4d761)
+* Bump p-queue from 9.3.3 to 10.0.0 (19a7e04f27)
+* Bump the node-deps group with 18 updates (195da3af98)
+* Bump the client-python-deps group in /clients/client-py with 3 updates (22181d73bf)
+* Bump the ui-vitest group in /ui with 2 updates (f0cce19633)
+* Bump the go-deps group with 2 updates (17baf2eb28)
+* Bump the client-web-vitest group in /clients/client-web with 3 updates (53d1e054c4)
+* Bump anyhow in /clients/client-rust in the client-rust-deps group (445919146a)
+* Bump @taskcluster/client-web in /ui in the ui-taskcluster group (3f7f8e3c81)
+* Bump c2corg/browserslist-update-action from 2.5.0 to 3.0.0 (1a17801153)
+* Bump the gh-actions-deps group with 4 updates (1d3e9d5064)
+* Bump cross-spawn from 7.0.6 to 7.1.2 (c79d46c7e2)
+* Bump cross-spawn from 7.0.3 to 7.1.2 in /ui (f6c1febb98)
+* Bump glob from 14.0.4 to 14.0.6 (3b2baa2b99)
+
+</details>
+
 ## v117.2.0
 
 ### DEPLOYERS

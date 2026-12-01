@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/taskcluster/taskcluster/v117/clients/client-go/tcqueue"
-	"github.com/taskcluster/taskcluster/v117/internal/mocktc/tc"
-	"github.com/taskcluster/taskcluster/v117/workers/generic-worker/gwconfig"
+	"github.com/taskcluster/taskcluster/v118/clients/client-go/tcqueue"
+	"github.com/taskcluster/taskcluster/v118/internal/mocktc/tc"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/gwconfig"
 )
 
 type LinkArtifact struct {

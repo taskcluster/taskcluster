@@ -4,8 +4,8 @@ import (
 	"net/http"
 
 	"github.com/gorilla/mux"
-	"github.com/taskcluster/taskcluster/v117/clients/client-go/tcauth"
-	"github.com/taskcluster/taskcluster/v117/internal/mocktc/tc"
+	"github.com/taskcluster/taskcluster/v118/clients/client-go/tcauth"
+	"github.com/taskcluster/taskcluster/v118/internal/mocktc/tc"
 )
 
 type AuthProvider struct {

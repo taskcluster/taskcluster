@@ -3,7 +3,7 @@
 package tcworkermanagerevents
 
 import (
-	tcclient "github.com/taskcluster/taskcluster/v117/clients/client-go"
+	tcclient "github.com/taskcluster/taskcluster/v118/clients/client-go"
 )
 
 type (

@@ -3,8 +3,8 @@ package main
 import (
 	"log"
 
-	"github.com/taskcluster/taskcluster/v117/internal/scopes"
-	"github.com/taskcluster/taskcluster/v117/workers/generic-worker/process"
+	"github.com/taskcluster/taskcluster/v118/internal/scopes"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/process"
 )
 
 type (

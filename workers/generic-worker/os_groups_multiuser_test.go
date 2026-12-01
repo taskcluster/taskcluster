@@ -9,8 +9,8 @@ import (
 	"testing"
 
 	"github.com/mcuadros/go-defaults"
-	"github.com/taskcluster/taskcluster/v117/internal/slugid"
-	"github.com/taskcluster/taskcluster/v117/workers/generic-worker/host"
+	"github.com/taskcluster/taskcluster/v118/internal/slugid"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/host"
 )
 
 func TestMissingScopesOSGroups(t *testing.T) {

@@ -12,8 +12,8 @@ import (
 	"sync"
 
 	docopt "github.com/docopt/docopt-go"
-	"github.com/taskcluster/taskcluster/v117/internal"
-	stream "github.com/taskcluster/taskcluster/v117/tools/livelog/writer"
+	"github.com/taskcluster/taskcluster/v118/internal"
+	stream "github.com/taskcluster/taskcluster/v118/tools/livelog/writer"
 )
 
 const (

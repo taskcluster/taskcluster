@@ -5,7 +5,7 @@ package main
 import (
 	"fmt"
 
-	"github.com/taskcluster/taskcluster/v117/internal/scopes"
+	"github.com/taskcluster/taskcluster/v118/internal/scopes"
 )
 
 type RunTaskAsCurrentUserFeature struct {

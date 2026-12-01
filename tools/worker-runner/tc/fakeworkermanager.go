@@ -6,9 +6,9 @@ import (
 	"sync"
 	"time"
 
-	tcclient "github.com/taskcluster/taskcluster/v117/clients/client-go"
-	"github.com/taskcluster/taskcluster/v117/clients/client-go/tcworkermanager"
-	"github.com/taskcluster/taskcluster/v117/internal/slugid"
+	tcclient "github.com/taskcluster/taskcluster/v118/clients/client-go"
+	"github.com/taskcluster/taskcluster/v118/clients/client-go/tcworkermanager"
+	"github.com/taskcluster/taskcluster/v118/internal/slugid"
 )
 
 var (

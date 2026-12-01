@@ -1,6 +1,6 @@
 package main
 
-import "github.com/taskcluster/taskcluster/v117/internal/scopes"
+import "github.com/taskcluster/taskcluster/v118/internal/scopes"
 
 type (
 	Feature interface {

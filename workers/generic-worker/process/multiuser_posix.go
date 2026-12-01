@@ -12,7 +12,7 @@ import (
 
 	"context"
 
-	gwruntime "github.com/taskcluster/taskcluster/v117/workers/generic-worker/runtime"
+	gwruntime "github.com/taskcluster/taskcluster/v118/workers/generic-worker/runtime"
 )
 
 type PlatformData struct {

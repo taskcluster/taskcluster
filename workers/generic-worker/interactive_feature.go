@@ -8,11 +8,11 @@ import (
 	"strconv"
 	"time"
 
-	tcclient "github.com/taskcluster/taskcluster/v117/clients/client-go"
-	"github.com/taskcluster/taskcluster/v117/internal/scopes"
-	"github.com/taskcluster/taskcluster/v117/workers/generic-worker/artifacts"
-	"github.com/taskcluster/taskcluster/v117/workers/generic-worker/expose"
-	"github.com/taskcluster/taskcluster/v117/workers/generic-worker/interactive"
+	tcclient "github.com/taskcluster/taskcluster/v118/clients/client-go"
+	"github.com/taskcluster/taskcluster/v118/internal/scopes"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/artifacts"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/expose"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/interactive"
 )
 
 type InteractiveFeature struct {

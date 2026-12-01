@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/taskcluster/taskcluster/v117/clients/client-shell/client"
+	"github.com/taskcluster/taskcluster/v118/clients/client-shell/client"
 )
 
 var (

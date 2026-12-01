@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	taskcluster "github.com/taskcluster/taskcluster/v117/clients/client-go"
+	taskcluster "github.com/taskcluster/taskcluster/v118/clients/client-go"
 )
 
 func makeState() State {

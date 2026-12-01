@@ -15,10 +15,10 @@ import (
 	"maps"
 
 	"github.com/taskcluster/shell"
-	"github.com/taskcluster/taskcluster/v117/tools/d2g"
-	"github.com/taskcluster/taskcluster/v117/workers/generic-worker/gwconfig"
-	"github.com/taskcluster/taskcluster/v117/workers/generic-worker/host"
-	"github.com/taskcluster/taskcluster/v117/workers/generic-worker/process"
+	"github.com/taskcluster/taskcluster/v118/tools/d2g"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/gwconfig"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/host"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/process"
 )
 
 const (

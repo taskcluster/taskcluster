@@ -11,10 +11,10 @@ import (
 	"time"
 
 	"github.com/mcuadros/go-defaults"
-	tcclient "github.com/taskcluster/taskcluster/v117/clients/client-go"
-	"github.com/taskcluster/taskcluster/v117/tools/d2g"
-	"github.com/taskcluster/taskcluster/v117/tools/d2g/dockerworker"
-	"github.com/taskcluster/taskcluster/v117/workers/generic-worker/host"
+	tcclient "github.com/taskcluster/taskcluster/v118/clients/client-go"
+	"github.com/taskcluster/taskcluster/v118/tools/d2g"
+	"github.com/taskcluster/taskcluster/v118/tools/d2g/dockerworker"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/host"
 )
 
 func TestD2GWithValidDockerWorkerPayload(t *testing.T) {
