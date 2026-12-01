@@ -1212,15 +1212,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@taskcluster/client-web@npm:^116.0.0":
-  version: 116.0.0
-  resolution: "@taskcluster/client-web@npm:116.0.0"
+"@taskcluster/client-web@npm:^117.2.0":
+  version: 117.2.0
+  resolution: "@taskcluster/client-web@npm:117.2.0"
   dependencies:
     crypto-js: "npm:^4.2.0"
     hawk: "npm:^9.0.2"
     query-string: "npm:^10.0.0"
     taskcluster-lib-urls: "npm:^13.1.0"
-  checksum: 10c0/576a6b012168f422246f312fee0d31dee5f348a2698e3c2ee67e04b29206656b6e51440be0166dd4e2a8fee066e5786dcd8d94d99895977c2804a6712962d3b9
+  checksum: 10c0/c0355da9f9cf65dcccfff83ea5482bab19134dbfafcb0871d0c5fa99ddfd3f439fd1b86e717f1913689b02b8e1922ab4a0384e8321fa8c85132cb62d702711ce
   languageName: node
   linkType: hard
 
@@ -1247,7 +1247,7 @@ __metadata:
     "@mui/material": "npm:^9.5.0"
     "@playwright/test": "npm:1.65.1"
     "@sentry/browser": "npm:^10.71.0"
-    "@taskcluster/client-web": "npm:^116.0.0"
+    "@taskcluster/client-web": "npm:^117.2.0"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/react": "npm:^16.3.3"
     "@types/markdown-it": "npm:^14.2.0"
