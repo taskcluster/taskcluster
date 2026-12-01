@@ -9,13 +9,12 @@ import PaginatedDataTable from '../../../components/PaginatedDataTable';
 import { TASK_PRIORITIES } from '../../../components/ChangeTaskPriorityDialog';
 import Link from '../../../utils/Link';
 import TableCellItem from '../../../components/TableCellItem';
-import DateDistance from '../../../components/DateDistance';
 import Label from '../../../components/Label';
 import Breadcrumbs from '../../../components/Breadcrumbs';
 import ErrorPanel from '../../../components/ErrorPanel';
 import { joinWorkerPoolId } from '../../../utils/workerPool';
 import WorkersNavbar from '../../../components/WorkersNavbar';
-import CopyToClipboardTableCell from '../../../components/CopyToClipboardTableCell';
+import DateTableCell from '../../../components/DateTableCell';
 import withPaginatedResource from '../../../hocs/withPaginatedResource';
 import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 
@@ -87,21 +86,16 @@ export default class WMViewPendingTasks extends Component {
     return (
       <TableRow key={taskId}>
         <TableCell>
-          <Link to={`/tasks/${taskId}`}>
-            <TableCellItem button>
-              {taskId}
-              <LinkIcon size={16} />
-            </TableCellItem>
-          </Link>
+          <TableCellItem to={`/tasks/${taskId}`}>
+            {taskId}
+            <LinkIcon size={16} />
+          </TableCellItem>
         </TableCell>
         <TableCell>{runId}</TableCell>
         <TableCell>
           <Label status="info">{task.priority}</Label>
         </TableCell>
-        <CopyToClipboardTableCell
-          textToCopy={inserted}
-          text={<DateDistance from={inserted} />}
-        />
+        <DateTableCell date={inserted} />
         <TableCell>{task.metadata?.name}</TableCell>
       </TableRow>
     );

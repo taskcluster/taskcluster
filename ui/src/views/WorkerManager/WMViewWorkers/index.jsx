@@ -111,13 +111,11 @@ export default class WMViewWorkers extends Component {
       <TableRow key={`${workerGroup}/${workerId}`}>
         <TableCell>{workerGroup}</TableCell>
         <TableCell>
-          <Link
+          <TableCellItem
             to={`/provisioners/${provisionerId}/worker-types/${workerType}/workers/${workerGroup}/${workerId}`}>
-            <TableCellItem button>
-              {workerId}
-              <LinkIcon size={16} />
-            </TableCellItem>
-          </Link>
+            {workerId}
+            <LinkIcon size={16} />
+          </TableCellItem>
         </TableCell>
         <TableCell>{dateItem(created)}</TableCell>
         <TableCell>{dateItem(expires)}</TableCell>
@@ -126,19 +124,17 @@ export default class WMViewWorkers extends Component {
         </TableCell>
         <TableCell>
           {launchConfigId && (
-            <Link
+            <TableCellItem
               to={`/worker-manager/${encodeURIComponent(
                 workerPoolId
               )}/launch-configs?launchConfigId=${encodeURIComponent(
                 launchConfigId
               )}&includeArchived=true`}>
-              <TableCellItem button>
-                {launchConfigId}
-                <LinkIcon size={16} />
-              </TableCellItem>
-            </Link>
+              {launchConfigId}
+              <LinkIcon size={16} />
+            </TableCellItem>
           )}
-          {!launchConfigId && <TableCellItem button>n/a</TableCellItem>}
+          {!launchConfigId && <TableCellItem>n/a</TableCellItem>}
         </TableCell>
         <TableCell>{dateItem(lastModified)}</TableCell>
         <TableCell>{dateItem(lastChecked)}</TableCell>

@@ -193,12 +193,11 @@ export default class WorkerManagerWorkerPoolsTable extends Component {
     return (
       <TableRow key={workerPool.workerPoolId} hover>
         <TableCell>
-          <Link to={`${path}/${encodeURIComponent(workerPool.workerPoolId)}`}>
-            <TableCellItem button>
-              {workerPool.workerPoolId}
-              <LinkIcon size={iconSize} />
-            </TableCellItem>
-          </Link>
+          <TableCellItem
+            to={`${path}/${encodeURIComponent(workerPool.workerPoolId)}`}>
+            {workerPool.workerPoolId}
+            <LinkIcon size={iconSize} />
+          </TableCellItem>
         </TableCell>
 
         <TableCell>
@@ -220,15 +219,13 @@ export default class WorkerManagerWorkerPoolsTable extends Component {
         </TableCell>
 
         <TableCell>
-          <Link to={this.getPendingTasksLink(workerPool.workerPoolId)}>
-            <TableCellItem button>
-              <div className={classes.hiddenLabel}>Pending Tasks:</div>
-              {workerPool.pendingTasks === undefined
-                ? '...'
-                : (workerPool.pendingTasks ?? 'n/a')}
-              <LinkIcon size={iconSize} />
-            </TableCellItem>
-          </Link>
+          <TableCellItem to={this.getPendingTasksLink(workerPool.workerPoolId)}>
+            <div className={classes.hiddenLabel}>Pending Tasks:</div>
+            {workerPool.pendingTasks === undefined
+              ? '...'
+              : (workerPool.pendingTasks ?? 'n/a')}
+            <LinkIcon size={iconSize} />
+          </TableCellItem>
         </TableCell>
 
         <TableCell>
@@ -239,22 +236,18 @@ export default class WorkerManagerWorkerPoolsTable extends Component {
         </TableCell>
 
         <TableCell>
-          <Link
+          <TableCellItem
             title={`View ${workerPool.workerPoolId} workers`}
             to={`${path}/${encodeURIComponent(
               workerPool.workerPoolId
             )}/errors`}>
-            <TableCellItem button>
-              <div
-                className={
-                  workerPool.errorsCount > 0 ? classes.errorsPool : ''
-                }>
-                <div className={classes.hiddenLabel}>Total Errors:</div>
-                {errorStatsLoading ? '...' : workerPool.errorsCount}
-              </div>
-              <MessageAlertIcon className={classes.linksIcon} size={iconSize} />
-            </TableCellItem>
-          </Link>
+            <div
+              className={workerPool.errorsCount > 0 ? classes.errorsPool : ''}>
+              <div className={classes.hiddenLabel}>Total Errors:</div>
+              {errorStatsLoading ? '...' : workerPool.errorsCount}
+            </div>
+            <MessageAlertIcon className={classes.linksIcon} size={iconSize} />
+          </TableCellItem>
         </TableCell>
 
         <TableCell>

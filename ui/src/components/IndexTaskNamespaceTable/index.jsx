@@ -6,7 +6,6 @@ import LinkIcon from 'mdi-react/LinkIcon';
 import TableCellItem from '../TableCellItem';
 import PaginatedDataTable from '../PaginatedDataTable';
 import { VIEW_NAMESPACES_PAGE_SIZE } from '../../utils/constants';
-import Link from '../../utils/Link';
 import { indexedTask, pagination } from '../../utils/prop-types';
 
 const iconSize = 16;
@@ -64,26 +63,22 @@ export default class IndexTaskNamespaceTable extends Component {
         renderRow={({ namespace }) => (
           <TableRow key={namespace}>
             <TableCell>
-              <Link
+              <TableCellItem
                 to={`/tasks/index/${encodeURIComponent(
                   parentNamespace(namespace)
                 )}/${taskFromNamespace(namespace)}`}>
-                <TableCellItem button>
-                  {taskFromNamespace(namespace)}
-                  <LinkIcon size={iconSize} />
-                </TableCellItem>
-              </Link>
+                {taskFromNamespace(namespace)}
+                <LinkIcon size={iconSize} />
+              </TableCellItem>
             </TableCell>
             <TableCell size="medium">
-              <Link
+              <TableCellItem
                 to={`/tasks/index/${encodeURIComponent(
                   parentNamespace(namespace)
                 )}/${taskFromNamespace(namespace)}/task-group`}>
-                <TableCellItem button>
-                  Task Group
-                  <LinkIcon size={iconSize} />
-                </TableCellItem>
-              </Link>
+                Task Group
+                <LinkIcon size={iconSize} />
+              </TableCellItem>
             </TableCell>
           </TableRow>
         )}

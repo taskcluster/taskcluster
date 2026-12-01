@@ -196,7 +196,6 @@ export const worker = shape({
   recentTasks: arrayOf(taskRun),
   expires: date,
   quarantineUntil: date,
-  latestTasks: arrayOf(task),
 });
 
 export const WMError = shape({

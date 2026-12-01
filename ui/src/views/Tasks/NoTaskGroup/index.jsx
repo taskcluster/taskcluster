@@ -84,14 +84,12 @@ export default class NoTaskGroup extends Component {
     return (
       <TableRow key={taskGroupId}>
         <TableCell>
-          <Link to={`/tasks/groups/${taskGroupId}`}>
-            <TableCellItem>
-              <code>{taskGroupId}</code>
-              <span>
-                <LinkIcon size={16} />
-              </span>
-            </TableCellItem>
-          </Link>
+          <TableCellItem to={`/tasks/groups/${taskGroupId}`}>
+            <code>{taskGroupId}</code>
+            <span>
+              <LinkIcon size={16} />
+            </span>
+          </TableCellItem>
         </TableCell>
         <TableCell>
           <Link to={`/tasks/groups/${taskGroupId}`}>{name || taskGroupId}</Link>

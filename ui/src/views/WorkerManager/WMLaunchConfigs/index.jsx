@@ -18,10 +18,9 @@ import { splitWorkerPoolId } from '../../../utils/workerPool';
 import WorkersNavbar from '../../../components/WorkersNavbar';
 import PaginatedDataTable from '../../../components/PaginatedDataTable';
 import TableCellItem from '../../../components/TableCellItem';
-import DateDistance from '../../../components/DateDistance';
 import { VIEW_WORKER_POOL_LAUNCH_CONFIG_PAGE_SIZE } from '../../../utils/constants';
 import LaunchConfigDetails from './LaunchConfigDetails';
-import CopyToClipboardTableCell from '../../../components/CopyToClipboardTableCell';
+import DateTableCell from '../../../components/DateTableCell';
 import withPaginatedResource from '../../../hocs/withPaginatedResource';
 import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 
@@ -39,17 +38,15 @@ const getLaunchConfigIdFromQuery = query => {
 
 const WorkersCountCell = ({ workerPoolId, launchConfigId, count, type }) => (
   <TableCell>
-    <Link
+    <TableCellItem
       to={`/worker-manager/${encodeURIComponent(
         workerPoolId
       )}/workers?launchConfigId=${encodeURIComponent(
         launchConfigId
       )}&state=${type}`}>
-      <TableCellItem>
-        {count}
-        <LinkIcon size={16} style={{ marginLeft: 2 }} />
-      </TableCellItem>
-    </Link>
+      {count}
+      <LinkIcon size={16} style={{ marginLeft: 2 }} />
+    </TableCellItem>
   </TableCell>
 );
 const DualCountCell = ({ left, right, grayedOut }) => (
@@ -341,27 +338,19 @@ export default class WMLaunchConfigs extends Component {
         />
 
         <TableCell>
-          <Link
+          <TableCellItem
             to={`/worker-manager/${encodeURIComponent(
               workerPoolId
-            )}/errors?launchConfigId=${encodeURIComponent(launchConfigId)}`}>
-            <TableCellItem
-              style={{
-                color: launchConfig.totalErrors > 0 ? '#f44336' : '#888',
-              }}>
-              {launchConfig.totalErrors}
-              <LinkIcon size={16} style={{ marginLeft: 4 }} />
-            </TableCellItem>
-          </Link>
+            )}/errors?launchConfigId=${encodeURIComponent(launchConfigId)}`}
+            style={{
+              color: launchConfig.totalErrors > 0 ? '#f44336' : '#888',
+            }}>
+            {launchConfig.totalErrors}
+            <LinkIcon size={16} style={{ marginLeft: 4 }} />
+          </TableCellItem>
         </TableCell>
-        <CopyToClipboardTableCell
-          textToCopy={launchConfig.created}
-          text={<DateDistance from={launchConfig.created} />}
-        />
-        <CopyToClipboardTableCell
-          textToCopy={launchConfig.lastModified}
-          text={<DateDistance from={launchConfig.lastModified} />}
-        />
+        <DateTableCell date={launchConfig.created} />
+        <DateTableCell date={launchConfig.lastModified} />
         <TableCell>
           <Button
             size="small"

@@ -7,12 +7,10 @@ import { titleCase } from 'title-case';
 import IconButton from '@mui/material/IconButton';
 import LinkIcon from 'mdi-react/LinkIcon';
 import InformationVariantIcon from 'mdi-react/InformationVariantIcon';
-import CopyToClipboardTableCell from '../CopyToClipboardTableCell';
-import DateDistance from '../DateDistance';
+import DateTableCell from '../DateTableCell';
 import TableCellItem from '../TableCellItem';
 import StatusLabel from '../StatusLabel';
 import DataTable from '../DataTable';
-import Link from '../../utils/Link';
 
 const styles = theme => ({
   informationIcon: {
@@ -51,12 +49,10 @@ function HookLastFiredTable({ classes, ...props }) {
         <TableRow key={hookFire.taskId}>
           <TableCell>
             {(hookFire.result.toUpperCase() === 'SUCCESS' && (
-              <Link to={`/tasks/${hookFire.taskId}`}>
-                <TableCellItem button>
-                  {hookFire.taskId}
-                  <LinkIcon size={iconSize} />
-                </TableCellItem>
-              </Link>
+              <TableCellItem to={`/tasks/${hookFire.taskId}`}>
+                {hookFire.taskId}
+                <LinkIcon size={iconSize} />
+              </TableCellItem>
             )) || <div>{hookFire.taskId}</div>}
           </TableCell>
           <TableCell>{titleCase(hookFire.firedBy)}</TableCell>
@@ -75,10 +71,7 @@ function HookLastFiredTable({ classes, ...props }) {
           <TableCell>
             <StatusLabel state={hookFire.taskState} />
           </TableCell>
-          <CopyToClipboardTableCell
-            textToCopy={hookFire.taskCreateTime}
-            text={<DateDistance from={hookFire.taskCreateTime} />}
-          />
+          <DateTableCell date={hookFire.taskCreateTime} />
         </TableRow>
       )}
       {...rest}

@@ -87,28 +87,24 @@ export default class WMViewErrorCenter extends Component {
               renderRow={row => (
                 <TableRow key={row.workerPool}>
                   <TableCell>
-                    <Link
+                    <TableCellItem
                       title="View Worker Pool"
                       to={`/worker-manager/${encodeURIComponent(
                         row.workerPool
                       )}`}>
-                      <TableCellItem button>
-                        {row.workerPool}
-                        <LinkIcon />
-                      </TableCellItem>
-                    </Link>
+                      {row.workerPool}
+                      <LinkIcon />
+                    </TableCellItem>
                   </TableCell>
                   <TableCell>
-                    <Link
+                    <TableCellItem
                       title="View errors"
                       to={`/worker-manager/${encodeURIComponent(
                         row.workerPool
                       )}/errors`}>
-                      <TableCellItem button>
-                        {row.errorsCount}
-                        <MessageAlertIcon />
-                      </TableCellItem>
-                    </Link>
+                      {row.errorsCount}
+                      <MessageAlertIcon />
+                    </TableCellItem>
                   </TableCell>
                 </TableRow>
               )}
