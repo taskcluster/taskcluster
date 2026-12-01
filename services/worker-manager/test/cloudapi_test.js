@@ -110,6 +110,49 @@ suite(testing.suiteName(), () => {
     assert.equal(cloud.metrics.total, 0);
   });
 
+  test('metrics count errors rethrown by errorHandler as failures', async () => {
+    cloud = await initCloudApi({ collectMetrics: true });
+    await assert.rejects(
+      cloud.enqueue('query', () => {
+        throw { code: 404 };
+      })
+    );
+
+    assert.equal(cloud.metrics.total, 1);
+    assert.equal(cloud.metrics.success, 0);
+    assert.equal(cloud.metrics.failed, 1);
+    assert.deepEqual(cloud.metrics.byStatus, { 404: 1 });
+  });
+
+  test('metrics record status from AWS SDK errors and ignore non-HTTP codes', async () => {
+    cloud = await initCloudApi({ collectMetrics: true });
+    await assert.rejects(
+      cloud.enqueue('query', () => {
+        throw { name: 'UnauthorizedOperation', Code: 'UnauthorizedOperation', $metadata: { httpStatusCode: 403 } };
+      })
+    );
+    await assert.rejects(
+      cloud.enqueue('query', () => {
+        throw { code: 'ECONNRESET' };
+      })
+    );
+
+    assert.equal(cloud.metrics.failed, 2);
+    assert.deepEqual(cloud.metrics.byStatus, { 403: 1, 500: 1 });
+  });
+
+  test('metrics count timeouts as failures with status 504', async () => {
+    cloud = await initCloudApi({ collectMetrics: true, timeout: 1 });
+    await assert.rejects(
+      cloud.enqueue('query', () => sleep(50)),
+      { name: 'TimeoutError' }
+    );
+
+    assert.equal(cloud.metrics.total, 1);
+    assert.equal(cloud.metrics.failed, 1);
+    assert.deepEqual(cloud.metrics.byStatus, { 504: 1 });
+  });
+
   test('metrics should be collected and logged', async () => {
     const monitor = await helper.load('monitor');
     cloud = await initCloudApi({ collectMetrics: true, monitor });
