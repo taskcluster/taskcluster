@@ -57,6 +57,12 @@ import scopeLink from '../../utils/scopeLink';
   saveIcon: {
     ...theme.mixins.successIcon,
   },
+  connectButtonWrapper: {
+    display: 'flex',
+    justifyContent: 'center',
+    marginTop: theme.spacing(2),
+    marginBottom: theme.spacing(4),
+  },
   clientDescriptionListItem: {
     marginTop: theme.spacing(1),
     marginBottom: theme.spacing(3),
@@ -69,6 +75,12 @@ export default class ClientForm extends Component {
     client,
     /** Set to `true` when creating a new client. */
     isNewClient: bool,
+    /**
+     * Set to `true` when the client is created for a CLI login
+     * (a `callback_url` was given). Shows a "Connect" button instead of the
+     * floating save button.
+     */
+    isCliLogin: bool,
     /** Callback function fired when a client is created/updated. */
     onSaveClient: func.isRequired,
     /** Callback function fired when a client is deleted. */
@@ -109,6 +121,7 @@ export default class ClientForm extends Component {
 
   static defaultProps = {
     isNewClient: false,
+    isCliLogin: false,
     client: null,
     loading: false,
     onDeleteClient: null,
@@ -192,6 +205,7 @@ export default class ClientForm extends Component {
       client,
       classes,
       isNewClient,
+      isCliLogin,
       loading,
       dialogOpen,
       dialogError,
@@ -353,7 +367,20 @@ export default class ClientForm extends Component {
             </Fragment>
           ) : null}
         </List>
-        {isNewClient ? (
+        {isNewClient && isCliLogin && (
+          <div className={classes.connectButtonWrapper}>
+            <Button
+              requiresAuth
+              size="large"
+              variant="contained"
+              color="secondary"
+              disabled={loading || !expires}
+              onClick={this.handleSaveClient}>
+              Connect
+            </Button>
+          </div>
+        )}
+        {isNewClient && !isCliLogin && (
           <Button
             spanProps={{ className: classes.fab }}
             tooltipProps={{ title: 'Save' }}
@@ -364,7 +391,8 @@ export default class ClientForm extends Component {
             classes={{ root: classes.saveIcon }}>
             <ContentSaveIcon />
           </Button>
-        ) : (
+        )}
+        {!isNewClient && (
           <Fragment>
             <Button
               variant="circular"

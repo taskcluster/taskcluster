@@ -350,6 +350,7 @@ export default class ViewClient extends Component {
           loading={loading}
           client={initialClient}
           isNewClient
+          isCliLogin={isCliLogin}
           onSaveClient={this.handleSaveClient}
         />
       </Fragment>
