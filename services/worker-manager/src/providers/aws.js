@@ -68,7 +68,7 @@ export class AwsProvider extends Provider {
       monitor: this.monitor,
       providerId: this.providerId,
       errorHandler: ({ err, tries }) => {
-        if (err.code === 'RequestLimitExceeded') {
+        if (err.name === 'RequestLimitExceeded') {
           return {
             backoff: this.providerConfig._backoffDelay * 2 ** tries,
             reason: 'RequestLimitExceeded',
