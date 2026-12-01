@@ -53,4 +53,11 @@ describe('Markdown', () => {
       render({ children, allowHtml: true })?.querySelector('em')?.textContent
     ).toBe('hi');
   });
+
+  it('renders only inline elements when inline is set', () => {
+    const root = render({ children: 'a `b`\n\n- c', inline: true });
+
+    expect(root?.querySelector('p, ul')).toBeNull();
+    expect(root?.querySelector('code')?.textContent).toBe('b');
+  });
 });

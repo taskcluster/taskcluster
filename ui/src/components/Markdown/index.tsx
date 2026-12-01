@@ -182,6 +182,8 @@ export interface MarkdownProps
   children: string;
   /** Render raw HTML in the content. Only use with trusted content. */
   allowHtml?: boolean;
+  /** Render inline elements only. */
+  inline?: boolean;
   sx?: SxProps<Theme>;
 }
 
@@ -191,12 +193,14 @@ export interface MarkdownProps
 export default function Markdown({
   children,
   allowHtml = false,
+  inline = false,
   ...props
 }: MarkdownProps) {
-  const html = useMemo(
-    () => (allowHtml ? markdownHtml : markdown).render(children),
-    [children, allowHtml]
-  );
+  const html = useMemo(() => {
+    const md = allowHtml ? markdownHtml : markdown;
+
+    return inline ? md.renderInline(children) : md.render(children);
+  }, [children, allowHtml, inline]);
 
   return (
     <Root
