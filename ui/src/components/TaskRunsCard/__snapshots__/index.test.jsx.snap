@@ -283,7 +283,7 @@ exports[`should render TaskRunsCard 1`] = `
                                 <div
                                   class="css-1xpai0h-TaskRunsCard-sizeCell"
                                 >
-                                  2 KB
+                                  2 kB
                                 </div>
                                 <div>
                                   <svg
