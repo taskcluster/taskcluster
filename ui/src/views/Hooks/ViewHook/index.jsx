@@ -95,7 +95,7 @@ export default class ViewHook extends Component {
       await this.hooksClient.createHook(hookGroupId, hookId, payload);
 
       this.props.history.push(
-        `/hooks/${encodeURIComponent(hookGroupId)}/${hookId}`
+        `/hooks/${hookGroupId}/${encodeURIComponent(hookId)}`
       );
 
       this.setState({ error: null, actionLoading: false });
