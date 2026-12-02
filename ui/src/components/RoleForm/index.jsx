@@ -261,6 +261,7 @@ export default class RoleForm extends Component {
               onClick={this.handleSaveRole}
               className={classes.saveIcon}
               tooltip="Save"
+              requiresAuth
               disabled={loading || !isRoleDirty}
               classes={{ root: classes.saveIcon }}>
               <ContentSaveIcon />

@@ -236,6 +236,7 @@ export default class SecretForm extends Component {
             <Fab
               slot={1}
               tooltip="Save Secret"
+              requiresAuth
               className={classes.saveIcon}
               disabled={loading || !this.validSecret() || !isSecretDirty}
               onClick={this.handleSaveSecret}>

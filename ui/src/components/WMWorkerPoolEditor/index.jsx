@@ -614,6 +614,7 @@ export default class WMWorkerPoolEditor extends Component {
           name="saveRequest"
           disabled={!this.isValid() || !isWorkerPoolDirty}
           tooltip="Save Worker Pool"
+          requiresAuth
           onClick={this.handleOnClick}
           classes={{ root: classes.saveIcon }}>
           <ContentSaveIcon />

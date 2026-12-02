@@ -798,6 +798,7 @@ export default class HookForm extends Component {
             <Fab
               slot={1}
               tooltip="Save Hook"
+              requiresAuth
               classes={{ root: classes.successIcon }}
               disabled={!this.validHook() || actionLoading || !isHookDirty}
               onClick={this.handleUpdateHook}>

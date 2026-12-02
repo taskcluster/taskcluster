@@ -359,6 +359,7 @@ export default class ClientForm extends Component {
               onClick={this.handleSaveClient}
               slot={1}
               tooltip="Save"
+              requiresAuth
               disabled={loading || !isClientDirty || !expires}
               classes={{ root: classes.saveIcon }}>
               <ContentSaveIcon />
