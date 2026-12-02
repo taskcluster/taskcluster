@@ -1,16 +1,25 @@
-import { func, string } from 'prop-types';
 import { format, isValid } from 'date-fns';
-import TextField from '@mui/material/TextField';
+import TextField, { type TextFieldProps } from '@mui/material/TextField';
 import { mergeSlotProps } from '@mui/material/utils';
-import { date } from '../../utils/prop-types';
 
-const toDate = value => {
+type DateInput = Date | string | null;
+
+export type DatePickerProps = Omit<
+  TextFieldProps,
+  'value' | 'onChange' | 'type'
+> & {
+  value?: DateInput;
+  maxDate?: DateInput;
+  onChange: (value: Date | null) => void;
+};
+
+const toDate = (value?: DateInput) => {
   const parsed = value ? new Date(value) : null;
 
   return isValid(parsed) ? parsed : null;
 };
 
-const toInputValue = value =>
+const toInputValue = (value: Date | null) =>
   value ? format(value, "yyyy-MM-dd'T'HH:mm") : '';
 
 /**
@@ -23,9 +32,8 @@ export default function DatePicker({
   onChange,
   slotProps,
   ...props
-}) {
+}: DatePickerProps) {
   const parsed = toDate(value);
-  const handleChange = e => onChange(toDate(e.target.value));
 
   return (
     <>
@@ -39,7 +47,7 @@ export default function DatePicker({
       <TextField
         type="datetime-local"
         value={toInputValue(parsed)}
-        onChange={handleChange}
+        onChange={e => onChange(toDate(e.target.value))}
         {...props}
         slotProps={{
           ...slotProps,
@@ -52,10 +60,3 @@ export default function DatePicker({
     </>
   );
 }
-
-DatePicker.propTypes = {
-  name: string,
-  value: date,
-  maxDate: date,
-  onChange: func.isRequired,
-};
