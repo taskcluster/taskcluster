@@ -45,9 +45,6 @@ const getCellColors = scopesetDiff => {
 };
 
 @withStyles(theme => ({
-  actionButton: {
-    ...theme.mixins.fab,
-  },
   listItemButton: {
     ...theme.mixins.listItemButton,
   },
@@ -182,7 +179,6 @@ export default class ScopesetComparison extends Component {
             </Grid>
           ))}
         <Fab
-          spanProps={{ className: classes.actionButton }}
           tooltip="Compare Scopes"
           color="secondary"
           onClick={this.handleCompareScopesClick}>

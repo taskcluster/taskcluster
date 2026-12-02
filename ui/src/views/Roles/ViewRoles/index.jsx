@@ -1,6 +1,5 @@
 import React, { Component } from 'react';
 import { Auth } from '@taskcluster/client-web';
-import withStyles from '../../../utils/withStyles';
 import Typography from '@mui/material/Typography';
 import PlusIcon from 'mdi-react/PlusIcon';
 import qs from 'qs';
@@ -16,11 +15,6 @@ import withPaginatedResource from '../../../hocs/withPaginatedResource';
 import { VIEW_ROLES_PAGE_SIZE } from '../../../utils/constants';
 import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 
-@withStyles(theme => ({
-  plusIconSpan: {
-    ...theme.mixins.fab,
-  },
-}))
 @withTaskclusterClient
 @withPaginatedResource({
   fetch: props => options =>
@@ -88,7 +82,6 @@ export default class ViewRoles extends Component {
 
   render() {
     const {
-      classes,
       description,
       items,
       loading,
@@ -134,7 +127,6 @@ export default class ViewRoles extends Component {
           />
         )}
         <Fab
-          spanProps={{ className: classes.plusIconSpan }}
           tooltip="Create Role"
           onClick={this.handleCreate}
           color="secondary">

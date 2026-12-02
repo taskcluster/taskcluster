@@ -255,7 +255,7 @@ exports[`should render AuthConsent page 1`] = `
       </div>
     </div>
     <span
-      class="css-6iwy5h-AuthConsent-fab css-1ugsued-AuthConsent-denySpanProps"
+      class="css-3zzcbn"
       data-mui-internal-clone-element="true"
       title="Deny"
     >
@@ -281,7 +281,7 @@ exports[`should render AuthConsent page 1`] = `
       </button>
     </span>
     <span
-      class="css-6iwy5h-AuthConsent-fab"
+      class="css-1fzr2zs"
       data-mui-internal-clone-element="true"
       title="Allow"
     >

@@ -16,9 +16,6 @@ import { titleCase } from 'title-case';
 import Fab from '../Fab';
 
 @withStyles(theme => ({
-  fab: {
-    ...theme.mixins.fab,
-  },
   listItemButton: {
     ...theme.mixins.listItemButton,
   },
@@ -246,7 +243,6 @@ export default class DenylistForm extends Component {
 
         {isNewAddress ? (
           <Fab
-            spanProps={{ className: classes.fab }}
             tooltip="Add Address"
             requiresAuth
             disabled={loading || !this.isFormValid()}
@@ -256,7 +252,6 @@ export default class DenylistForm extends Component {
           </Fab>
         ) : (
           <Fab
-            spanProps={{ className: classes.fab }}
             tooltip="Delete Address"
             requiresAuth
             disabled={loading}

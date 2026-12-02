@@ -5,7 +5,6 @@ import { addYears } from 'date-fns';
 import { withRouter } from 'react-router-dom';
 import withStyles from '../../utils/withStyles';
 import Typography from '@mui/material/Typography';
-import classNames from 'classnames';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import ListItemButton from '@mui/material/ListItemButton';
@@ -36,14 +35,6 @@ import scopeLink from '../../utils/scopeLink';
 
 @withRouter
 @withStyles(theme => ({
-  fab: {
-    ...theme.mixins.fab,
-  },
-  saveClientSpan: {
-    position: 'fixed',
-    bottom: theme.spacing(2),
-    right: theme.spacing(11),
-  },
   expandedScopesListItem: {
     paddingTop: 0,
     paddingBottom: 0,
@@ -355,7 +346,6 @@ export default class ClientForm extends Component {
         </List>
         {isNewClient ? (
           <Fab
-            spanProps={{ className: classes.fab }}
             tooltip="Save"
             requiresAuth
             disabled={loading || !isClientDirty || !expires}
@@ -367,9 +357,7 @@ export default class ClientForm extends Component {
           <Fragment>
             <Fab
               onClick={this.handleSaveClient}
-              spanProps={{
-                className: classNames(classes.fab, classes.saveClientSpan),
-              }}
+              slot={1}
               tooltip="Save"
               disabled={loading || !isClientDirty || !expires}
               classes={{ root: classes.saveIcon }}>

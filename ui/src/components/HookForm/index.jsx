@@ -8,7 +8,6 @@ import {
   array,
   arrayOf,
 } from 'prop-types';
-import classNames from 'classnames';
 import { equals, assocPath } from 'ramda';
 import Drawer from '@mui/material/Drawer';
 import withStyles from '../../utils/withStyles';
@@ -79,15 +78,6 @@ const initialHook = {
 };
 
 @withStyles(theme => ({
-  actionButtonSpan: {
-    ...theme.mixins.fab,
-    ...theme.mixins.actionButton,
-  },
-  saveHookSpan: {
-    position: 'fixed',
-    bottom: theme.spacing(2),
-    right: theme.spacing(11),
-  },
   iconButton: {
     '& svg': {
       fill: theme.palette.text.primary,
@@ -796,7 +786,6 @@ export default class HookForm extends Component {
         </List>
         {isNewHook ? (
           <Fab
-            spanProps={{ className: classes.actionButtonSpan }}
             tooltip="Save Hook"
             requiresAuth
             classes={{ root: classes.successIcon }}
@@ -807,12 +796,7 @@ export default class HookForm extends Component {
         ) : (
           <Fragment>
             <Fab
-              spanProps={{
-                className: classNames(
-                  classes.actionButtonSpan,
-                  classes.saveHookSpan
-                ),
-              }}
+              slot={1}
               tooltip="Save Hook"
               classes={{ root: classes.successIcon }}
               disabled={!this.validHook() || actionLoading || !isHookDirty}

@@ -1,6 +1,5 @@
 import React, { Component, Fragment } from 'react';
 import { Queue } from '@taskcluster/client-web';
-import withStyles from '../../../utils/withStyles';
 import ArrowLeftIcon from 'mdi-react/ArrowLeftIcon';
 import OpenInNewIcon from 'mdi-react/OpenInNewIcon';
 import Dashboard from '../../../components/Dashboard';
@@ -26,20 +25,6 @@ import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 @withAuth
 @withAnonymousScopes
 @withTaskclusterClient
-@withStyles(theme => ({
-  fab: {
-    ...theme.mixins.fab,
-    ...theme.mixins.actionButton,
-    bottom: theme.spacing(3),
-    right: theme.spacing(12),
-  },
-  rawLog: {
-    ...theme.mixins.fab,
-    ...theme.mixins.actionButton,
-    bottom: theme.spacing(3),
-    right: theme.spacing(3),
-  },
-}))
 export default class TaskLog extends Component {
   state = {
     task: null,
@@ -189,7 +174,7 @@ export default class TaskLog extends Component {
   }
 
   render() {
-    const { classes, match, location, anonymousScopesLoaded } = this.props;
+    const { match, location, anonymousScopesLoaded } = this.props;
     const { task } = this.state;
     const url = this.getStableLogUrl();
     const run = this.getCurrentRun();
@@ -224,14 +209,13 @@ export default class TaskLog extends Component {
               <Fragment>
                 <Fab
                   to={`/tasks/${match.params.taskId}/runs/${match.params.runId}`}
-                  spanProps={{ className: classes.fab }}
+                  slot={1}
                   tooltip="View Task"
                   color="secondary">
                   <ArrowLeftIcon />
                 </Fab>
                 <Fab
                   onClick={() => this.goToLog()}
-                  spanProps={{ className: classes.rawLog }}
                   tooltip="Raw Log"
                   color="secondary">
                   <OpenInNewIcon size={20} />

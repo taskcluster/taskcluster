@@ -57,16 +57,6 @@ import { green, purple, red } from '@mui/material/colors';
   saveIcon: {
     ...theme.mixins.successIcon,
   },
-  createIconSpan: {
-    ...theme.mixins.fab,
-    ...theme.mixins.actionButton,
-  },
-  saveIconSpan: {
-    ...theme.mixins.fab,
-    bottom: theme.spacing(2),
-    right: theme.spacing(11),
-    ...theme.mixins.actionButton,
-  },
   dropdown: {
     minWidth: 200,
   },
@@ -620,11 +610,7 @@ export default class WMWorkerPoolEditor extends Component {
         </List>
 
         <Fab
-          spanProps={{
-            className: isNewWorkerPool
-              ? classes.createIconSpan
-              : classes.saveIconSpan,
-          }}
+          slot={isNewWorkerPool ? 0 : 1}
           name="saveRequest"
           disabled={!this.isValid() || !isWorkerPoolDirty}
           tooltip="Save Worker Pool"

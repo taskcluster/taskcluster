@@ -172,10 +172,6 @@ const imageForLanguage = {
   errorIcon: {
     fill: theme.palette.error.main,
   },
-  resetButtonSpan: {
-    ...theme.mixins.fab,
-    ...theme.mixins.actionButton,
-  },
   errorPanels: {
     marginTop: theme.spacing(2),
   },
@@ -661,7 +657,6 @@ export default class QuickStart extends Component {
           </ListItem>
         </List>
         <Fab
-          spanProps={{ className: classes.resetButtonSpan }}
           tooltip="Reset Form & File"
           onClick={this.handleReset}
           color="secondary">

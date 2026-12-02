@@ -15,9 +15,6 @@ import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 
 @withTaskclusterClient
 @withStyles(theme => ({
-  actionButton: {
-    ...theme.mixins.fab,
-  },
   hasErrors: {
     '& td, & a': {
       color: theme.palette.error.main,
@@ -102,7 +99,6 @@ export default class ListHookGroups extends Component {
             </Typography>
           ))}
         <Fab
-          spanProps={{ className: classes.actionButton }}
           tooltip="Create Hook"
           color="secondary"
           onClick={this.handleCreateHook}>

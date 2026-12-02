@@ -21,9 +21,6 @@ import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 
 @withTaskclusterClient
 @withStyles(theme => ({
-  actionButton: {
-    ...theme.mixins.fab,
-  },
   editor: {
     marginBottom: theme.spacing(2),
   },
@@ -127,7 +124,6 @@ export default class ScopesetExpander extends Component {
         )}
         <Fab
           tooltip="Expand Scopes"
-          spanProps={{ className: classes.actionButton }}
           color="secondary"
           onClick={this.handleExpandScopesClick}>
           <ArrowExpandVerticalIcon />

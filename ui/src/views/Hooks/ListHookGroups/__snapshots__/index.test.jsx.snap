@@ -221,7 +221,7 @@ exports[`should render ListHookGroupss page 1`] = `
         </table>
       </div>
       <span
-        class="css-c9c6yg-ListHookGroups-actionButton"
+        class="css-1fzr2zs"
         data-mui-internal-clone-element="true"
         title="Create Hook"
       >

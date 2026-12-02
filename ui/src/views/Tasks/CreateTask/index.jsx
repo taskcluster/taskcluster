@@ -77,11 +77,6 @@ const defaultTask = schema => {
   createIcon: {
     ...theme.mixins.successIcon,
   },
-  createIconSpan: {
-    ...theme.mixins.fab,
-    ...theme.mixins.actionButton,
-    right: theme.spacing(11),
-  },
   listItemButton: {
     ...theme.mixins.listItemButton,
   },
@@ -447,7 +442,7 @@ export default class CreateTask extends Component {
               </List>
             )}
             <Fab
-              spanProps={{ className: classes.createIconSpan }}
+              slot={1}
               tooltip="Create Task"
               requiresAuth
               disabled={!task || invalid || loading}

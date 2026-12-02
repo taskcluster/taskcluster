@@ -77,10 +77,6 @@ const getBindingsFromProps = props => {
   ccRoute: {
     whiteSpace: 'nowrap',
   },
-  startStopIconSpan: {
-    ...theme.mixins.fab,
-    right: theme.spacing(11),
-  },
 }))
 export default class PulseMessages extends Component {
   static getDerivedStateFromProps(props) {
@@ -307,7 +303,7 @@ export default class PulseMessages extends Component {
         </List>
         {listening ? (
           <Fab
-            spanProps={{ className: classes.startStopIconSpan }}
+            slot={1}
             tooltip="Stop Listening"
             onClick={this.handleStopListening}
             className={classes.stopIcon}>
@@ -315,7 +311,7 @@ export default class PulseMessages extends Component {
           </Fab>
         ) : (
           <Fab
-            spanProps={{ className: classes.startStopIconSpan }}
+            slot={1}
             tooltip="Start Listening"
             onClick={this.handleStartListening}
             className={classes.playIcon}

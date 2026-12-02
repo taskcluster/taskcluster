@@ -12,9 +12,6 @@ import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 
 @withTaskclusterClient
 @withStyles(theme => ({
-  contentSaveButtonSpan: {
-    ...theme.mixins.fab,
-  },
   contentSaveIcon: {
     ...theme.mixins.successIcon,
   },
@@ -94,7 +91,6 @@ export default class CreatePurgeCacheRequest extends Component {
           </ListItem>
         </List>
         <Fab
-          spanProps={{ className: classes.contentSaveButtonSpan }}
           tooltip="Create Request"
           requiresAuth
           disabled={!this.isFormFilled() || actionLoading}

@@ -1,6 +1,5 @@
 import React, { Component } from 'react';
 import { Secrets } from '@taskcluster/client-web';
-import withStyles from '../../../utils/withStyles';
 import Typography from '@mui/material/Typography';
 import PlusIcon from 'mdi-react/PlusIcon';
 import qs from 'qs';
@@ -16,11 +15,6 @@ import withPaginatedResource from '../../../hocs/withPaginatedResource';
 import { VIEW_SECRETS_PAGE_SIZE } from '../../../utils/constants';
 import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 
-@withStyles(theme => ({
-  plusIconSpan: {
-    ...theme.mixins.fab,
-  },
-}))
 @withTaskclusterClient
 @withPaginatedResource({
   fetch: props => options =>
@@ -89,7 +83,6 @@ export default class ViewSecrets extends Component {
 
   render() {
     const {
-      classes,
       description,
       items,
       loading,
@@ -139,7 +132,6 @@ export default class ViewSecrets extends Component {
           />
         )}
         <Fab
-          spanProps={{ className: classes.plusIconSpan }}
           tooltip="Create Secret"
           onClick={this.handleCreate}
           color="secondary">

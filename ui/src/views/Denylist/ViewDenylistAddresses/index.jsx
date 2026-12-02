@@ -1,6 +1,5 @@
 import React, { Component } from 'react';
 import { Notify } from '@taskcluster/client-web';
-import withStyles from '../../../utils/withStyles';
 import PlusIcon from 'mdi-react/PlusIcon';
 import qs from 'qs';
 import Spinner from '../../../components/Spinner';
@@ -14,11 +13,6 @@ import withPaginatedResource from '../../../hocs/withPaginatedResource';
 import { VIEW_DENYLIST_PAGE_SIZE } from '../../../utils/constants';
 import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 
-@withStyles(theme => ({
-  plusIconSpan: {
-    ...theme.mixins.fab,
-  },
-}))
 @withTaskclusterClient
 @withPaginatedResource({
   fetch: props => options =>
@@ -54,7 +48,6 @@ export default class ViewDenylist extends Component {
 
   render() {
     const {
-      classes,
       description,
       items,
       loading,
@@ -100,7 +93,6 @@ export default class ViewDenylist extends Component {
           />
         )}
         <Fab
-          spanProps={{ className: classes.plusIconSpan }}
           tooltip="Add Address"
           onClick={this.handleAddressAdd}
           color="secondary">

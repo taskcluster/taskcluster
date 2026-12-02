@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
+import renderWithTheme from '../../utils/renderWithTheme';
 import { AuthContext, type AuthContextValue } from '../../utils/Auth';
 import Fab, { type FabProps } from '.';
 
@@ -12,7 +13,7 @@ const signedOut: AuthContextValue = {
 };
 
 function renderFab(props: FabProps) {
-  return render(
+  return renderWithTheme(
     <MemoryRouter>
       <AuthContext.Provider value={signedOut}>
         <Fab {...props}>
@@ -40,5 +41,18 @@ describe('Fab', () => {
     expect(
       screen.getByRole('link', { name: 'View Task' }).getAttribute('href')
     ).toBe('/tasks/abc');
+  });
+
+  it('sits in the corner, or further left with a slot', () => {
+    renderFab({ tooltip: 'Save' });
+    renderFab({ tooltip: 'Delete', slot: 1 });
+    const style = (name: string) =>
+      getComputedStyle(
+        screen.getByRole('button', { name }).parentElement as Element
+      );
+
+    expect(style('Save').position).toBe('fixed');
+    expect(style('Save').right).toBe('24px');
+    expect(style('Delete').right).toBe('88px');
   });
 });

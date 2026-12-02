@@ -1,7 +1,6 @@
 import React, { Component } from 'react';
 import { withRouter } from 'react-router-dom';
 import { array, shape, func, string } from 'prop-types';
-import classNames from 'classnames';
 import { addYears } from 'date-fns';
 import withStyles from '../../utils/withStyles';
 import CardHeader from '@mui/material/CardHeader';
@@ -29,14 +28,8 @@ import logo from '../../images/brandLogo.png';
   list: {
     width: '100%',
   },
-  fab: {
-    ...theme.mixins.fab,
-  },
   allowIcon: {
     ...theme.mixins.successIcon,
-  },
-  denySpanProps: {
-    right: theme.spacing(11),
   },
 }))
 export default class AuthConsent extends Component {
@@ -164,16 +157,13 @@ export default class AuthConsent extends Component {
           value="Deny"
           tooltip="Deny"
           color="secondary"
-          spanProps={{
-            className: classNames(classes.fab, classes.denySpanProps),
-          }}>
+          slot={1}>
           <CloseIcon color="secondary" />
         </Fab>
         <Fab
           type="submit"
           tooltip="Allow"
-          classes={{ root: classes.allowIcon }}
-          spanProps={{ className: classes.fab }}>
+          classes={{ root: classes.allowIcon }}>
           <CheckIcon />
         </Fab>
       </form>

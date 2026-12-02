@@ -1,7 +1,6 @@
 import React, { Component, Fragment } from 'react';
 import { oneOfType, object, string, func, bool } from 'prop-types';
 import withStyles from '../../utils/withStyles';
-import classNames from 'classnames';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import ListItemButton from '@mui/material/ListItemButton';
@@ -24,14 +23,6 @@ import splitLines from '../../utils/splitLines';
 import scopeLink from '../../utils/scopeLink';
 
 @withStyles(theme => ({
-  fab: {
-    ...theme.mixins.fab,
-  },
-  saveRoleSpan: {
-    position: 'fixed',
-    bottom: theme.spacing(2),
-    right: theme.spacing(11),
-  },
   expandedScopesListItem: {
     paddingTop: 0,
     paddingBottom: 0,
@@ -256,7 +247,6 @@ export default class RoleForm extends Component {
         </List>
         {isNewRole ? (
           <Fab
-            spanProps={{ className: classes.fab }}
             tooltip="Save"
             requiresAuth
             disabled={loading || !isRoleDirty}
@@ -267,9 +257,7 @@ export default class RoleForm extends Component {
         ) : (
           <Fragment>
             <Fab
-              spanProps={{
-                className: classNames(classes.fab, classes.saveRoleSpan),
-              }}
+              slot={1}
               onClick={this.handleSaveRole}
               className={classes.saveIcon}
               tooltip="Save"

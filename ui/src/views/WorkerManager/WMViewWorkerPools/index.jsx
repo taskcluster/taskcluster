@@ -2,7 +2,6 @@ import React, { Component } from 'react';
 import { Queue, WorkerManager } from '@taskcluster/client-web';
 import PlusIcon from 'mdi-react/PlusIcon';
 import qs from 'qs';
-import withStyles from '../../../utils/withStyles';
 import Spinner from '../../../components/Spinner';
 import Dashboard from '../../../components/Dashboard';
 import ErrorPanel from '../../../components/ErrorPanel';
@@ -33,16 +32,6 @@ const mergeStats = ({ workerPools, workerPoolsStats }) => {
   }));
 };
 
-@withStyles(theme => ({
-  createIconSpan: {
-    ...theme.mixins.fab,
-    ...theme.mixins.actionButton,
-  },
-  toolbar: {
-    display: 'flex',
-    justifyContent: 'flex-end',
-  },
-}))
 @withTaskclusterClient
 @withPaginatedResource({
   fetch: props => async options => {
@@ -224,7 +213,6 @@ export default class WorkerManagerWorkerPoolsView extends Component {
 
   render() {
     const {
-      classes,
       loading,
       error,
       items,
@@ -288,7 +276,6 @@ export default class WorkerManagerWorkerPoolsView extends Component {
           />
         )}
         <Fab
-          spanProps={{ className: classes.createIconSpan }}
           tooltip="Create Worker Pool"
           requiresAuth
           color="secondary"

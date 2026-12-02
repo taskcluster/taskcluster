@@ -1,4 +1,5 @@
 import type { ComponentProps, ReactElement } from 'react';
+import { type SxProps, styled, type Theme } from '@mui/material/styles';
 import Tooltip from '@mui/material/Tooltip';
 import { useAuth } from '../../utils/Auth';
 
@@ -20,15 +21,19 @@ export function useAuthButton(
   };
 }
 
+const Span = styled('span')();
+
 export interface ButtonTooltipProps {
   title?: string;
   spanProps?: ComponentProps<'span'>;
+  spanSx?: SxProps<Theme>;
   children: ReactElement;
 }
 
 export default function ButtonTooltip({
   title,
   spanProps,
+  spanSx,
   children,
 }: ButtonTooltipProps) {
   if (!title) {
@@ -37,7 +42,9 @@ export default function ButtonTooltip({
 
   return (
     <Tooltip title={title} describeChild>
-      <span {...spanProps}>{children}</span>
+      <Span sx={spanSx} {...spanProps}>
+        {children}
+      </Span>
     </Tooltip>
   );
 }

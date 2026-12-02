@@ -1,6 +1,5 @@
 import React, { Component } from 'react';
 import { PurgeCache } from '@taskcluster/client-web';
-import withStyles from '../../../utils/withStyles';
 import Typography from '@mui/material/Typography';
 import PlusIcon from 'mdi-react/PlusIcon';
 import qs, { parse, stringify } from 'qs';
@@ -15,11 +14,6 @@ import Search from '../../../components/Search';
 import withPaginatedResource from '../../../hocs/withPaginatedResource';
 import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 
-@withStyles(theme => ({
-  plusIconSpan: {
-    ...theme.mixins.fab,
-  },
-}))
 @withTaskclusterClient
 @withPaginatedResource({
   fetch: props => options =>
@@ -47,7 +41,6 @@ export default class ViewCachePurges extends Component {
 
   render() {
     const {
-      classes,
       description,
       items,
       loading,
@@ -99,7 +92,6 @@ export default class ViewCachePurges extends Component {
           />
         )}
         <Fab
-          spanProps={{ className: classes.plusIconSpan }}
           tooltip="Create Purge Cache Request"
           onClick={this.handleCreate}
           color="secondary">

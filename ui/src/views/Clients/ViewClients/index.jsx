@@ -1,6 +1,5 @@
 import React, { Component } from 'react';
 import { parse, stringify } from 'qs';
-import withStyles from '../../../utils/withStyles';
 import Typography from '@mui/material/Typography';
 import PlusIcon from 'mdi-react/PlusIcon';
 import { Auth } from '@taskcluster/client-web';
@@ -16,11 +15,6 @@ import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 import withPaginatedResource from '../../../hocs/withPaginatedResource';
 import ErrorPanel from '../../../components/ErrorPanel';
 
-@withStyles(theme => ({
-  plusIconSpan: {
-    ...theme.mixins.fab,
-  },
-}))
 @withTaskclusterClient
 @withPaginatedResource({
   fetch: props => options =>
@@ -93,7 +87,6 @@ export default class ViewClients extends Component {
   render() {
     const { dialogOpen, dialogError, deleteClientId } = this.state;
     const {
-      classes,
       description,
       items,
       loading,
@@ -140,7 +133,6 @@ export default class ViewClients extends Component {
           />
         )}
         <Fab
-          spanProps={{ className: classes.plusIconSpan }}
           tooltip="Create Client"
           onClick={this.handleCreate}
           color="secondary">

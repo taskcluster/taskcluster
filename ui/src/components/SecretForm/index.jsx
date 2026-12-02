@@ -1,6 +1,5 @@
 import React, { Component, Fragment } from 'react';
 import { oneOfType, object, string, func, bool } from 'prop-types';
-import classNames from 'classnames';
 import { addYears } from 'date-fns';
 import { dump, load } from 'js-yaml';
 import withStyles from '../../utils/withStyles';
@@ -25,15 +24,6 @@ import { secret } from '../../utils/prop-types';
 import yamlSchema from '../../utils/yamlSchema';
 
 @withStyles(theme => ({
-  fab: {
-    ...theme.mixins.fab,
-    ...theme.mixins.actionButton,
-  },
-  saveSecretSpan: {
-    position: 'fixed',
-    bottom: theme.spacing(2),
-    right: theme.spacing(11),
-  },
   editorListItem: {
     paddingTop: 0,
     display: 'flex',
@@ -233,7 +223,6 @@ export default class SecretForm extends Component {
         </List>
         {isNewSecret ? (
           <Fab
-            spanProps={{ className: classes.fab }}
             tooltip="Save Secret"
             requiresAuth
             color="secondary"
@@ -245,11 +234,8 @@ export default class SecretForm extends Component {
         ) : (
           <Fragment>
             <Fab
-              spanProps={{
-                className: classNames(classes.fab, classes.saveSecretSpan),
-              }}
+              slot={1}
               tooltip="Save Secret"
-              classes={{ root: classes.successIcon }}
               className={classes.saveIcon}
               disabled={loading || !this.validSecret() || !isSecretDirty}
               onClick={this.handleSaveSecret}>
