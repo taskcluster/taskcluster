@@ -1,5 +1,5 @@
 import { type HTMLAttributes, useMemo } from 'react';
-import MarkdownIt from 'markdown-it';
+import MarkdownIt, { type MarkdownIt as MarkdownItInstance } from 'markdown-it';
 import hljs from 'highlight.js';
 import { alpha, styled, type SxProps, type Theme } from '@mui/material/styles';
 import 'highlight.js/styles/atom-one-dark.css';
@@ -22,7 +22,7 @@ const AUTO_LANGUAGES = [
 ];
 
 const createParser = ({ html }: { html: boolean }) => {
-  const md: MarkdownIt = new MarkdownIt({
+  const md: MarkdownItInstance = new MarkdownIt({
     html,
     linkify: true,
     highlight: (code, language) => {
