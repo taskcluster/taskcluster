@@ -1406,7 +1406,11 @@ export class AzureProvider extends Provider {
       // (direct-signed vs cross-signed), potentially causing future request failures
       // https://github.com/digitalbazaar/forge/issues/1003
       // https://github.com/taskcluster/taskcluster/issues/7685
-      forge.pki.verifyCertificateChain(cloneCaStore(this.caStore), [crt]);
+      // Check validity against the provider's clock, so tests can verify a
+      // recorded document after its certificate has expired.
+      forge.pki.verifyCertificateChain(cloneCaStore(this.caStore), [crt], {
+        validityCheckDate: this._now(),
+      });
     } catch (err) {
       this.monitor.log.registrationErrorWarning({
         message: 'Error verifying certificate chain',

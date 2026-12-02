@@ -94,8 +94,7 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
   };
 
   // This is the intermediate certificate that azure_signature_good.json is signed
-  // with; see services/worker-manager/README.md#Testing for how to work out which
-  // one a refreshed fixture uses.  It will be one of the certs on
+  // with, one of the certs on
   // https://learn.microsoft.com/en-us/azure/security/fundamentals/azure-ca-details
   const intermediateCertFingerprint = '27:E6:66:32:99:D3:40:DF:E5:45:71:CE:CC:EC:01:BE:74:49:5D:C6';
   const intermediateCertSubject = '/C=US,/O=Microsoft Corporation,/CN=Microsoft TLS G2 RSA CA OCSP 16';
@@ -116,6 +115,18 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
   const azureSignatures = JSON.parse(
     fs.readFileSync(path.resolve(__dirname, 'fixtures/azure_signature_good.json'), 'utf-8')
   );
+  // The provider checks the document's `expiresOn` and its certificate chain
+  // against `provider._now()`. Pinning the clock to when the document was
+  // created keeps the fixture valid after its certificate expires.
+  const fixtureTimeStamp = (() => {
+    const message = forge.pkcs7.messageFromAsn1(forge.asn1.fromDer(forge.util.decode64(azureSignatures[0].document)));
+    const { createdOn, expiresOn } = JSON.parse(message.rawCapture.content.value[0].value).timeStamp;
+    return {
+      createdOn: new Date(createdOn),
+      expiresOn: new Date(expiresOn),
+      certNotAfter: message.certificates[0].validity.notAfter,
+    };
+  })();
   const allCertificates = loadCertificates();
 
   const getIntermediateCert = () => {
@@ -348,8 +359,8 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
       },
     });
 
-    // So that checked-in certs are still valid
-    provider._now = () => taskcluster.fromNow('-10 years');
+    // So that the checked-in document and its certificates are still valid
+    provider._now = () => fixtureTimeStamp.createdOn;
 
     await helper.db.fns.delete_worker_pool(workerPoolId);
 
@@ -3907,6 +3918,25 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
           assert.equal(log.error, 'Error: Unparsed DER bytes remain after ASN.1 parsing.');
         });
 
+        test('expired signing certificate', async () => {
+          const workerPool = await makeWorkerPool();
+          const worker = Worker.fromApi({
+            ...defaultWorker,
+          });
+          await worker.create(helper.db);
+
+          const workerIdentityProof = { document: azureSignatures[0].document };
+          provider._now = () => new Date(fixtureTimeStamp.certNotAfter.getTime() + 60 * 1000);
+          await assert.rejects(
+            () => provider.registerWorker({ workerPool, worker, workerIdentityProof }),
+            /Signature validation error/
+          );
+          const warning = monitor.manager.messages.find(row => row.Type === 'registration-error-warning');
+          assert.equal(warning.Fields.message, 'Error verifying certificate chain');
+          assert.match(warning.Fields.error, /not valid yet or has expired/);
+          helper.assertNoPulseMessage('worker-running');
+        });
+
         test('expired message', async () => {
           const workerPool = await makeWorkerPool();
           const worker = Worker.fromApi({
@@ -3914,9 +3944,9 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
           });
           await worker.create(helper.db);
 
-          // see services/worker-manager/README.md#Testing on how this file was obtained
           const workerIdentityProof = { document: azureSignatures[0].document };
-          provider._now = () => new Date(new Date().getFullYear() + 1, 1, 1); // in the future for this fixture
+          // after the document expires, but while its certificate is still valid
+          provider._now = () => new Date(fixtureTimeStamp.expiresOn.getTime() + 60 * 1000);
           await assert.rejects(
             () => provider.registerWorker({ workerPool, worker, workerIdentityProof }),
             /Signature validation error/
