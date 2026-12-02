@@ -4,7 +4,7 @@ import withStyles from '../../../utils/withStyles';
 import ArrowLeftIcon from 'mdi-react/ArrowLeftIcon';
 import OpenInNewIcon from 'mdi-react/OpenInNewIcon';
 import Dashboard from '../../../components/Dashboard';
-import Button from '../../../components/Button';
+import Fab from '../../../components/Fab';
 import Log from '../../../components/Log';
 import Link from '../../../utils/Link';
 import Helmet from '../../../components/Helmet';
@@ -225,22 +225,20 @@ export default class TaskLog extends Component {
               <Fragment>
                 <Link
                   to={`/tasks/${match.params.taskId}/runs/${match.params.runId}`}>
-                  <Button
+                  <Fab
                     spanProps={{ className: classes.fab }}
-                    tooltipProps={{ title: 'View Task' }}
-                    variant="circular"
+                    tooltip="View Task"
                     color="secondary">
                     <ArrowLeftIcon />
-                  </Button>
+                  </Fab>
                 </Link>
-                <Button
+                <Fab
                   onClick={() => this.goToLog()}
                   spanProps={{ className: classes.rawLog }}
-                  tooltipProps={{ title: 'Raw Log' }}
-                  variant="circular"
+                  tooltip="Raw Log"
                   color="secondary">
                   <OpenInNewIcon size={20} />
-                </Button>
+                </Fab>
               </Fragment>
             }
           />

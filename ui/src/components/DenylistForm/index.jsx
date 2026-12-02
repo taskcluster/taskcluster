@@ -13,7 +13,7 @@ import DialogAction from '../DialogAction';
 import { notificationAddress as address } from '../../utils/prop-types';
 import { DENYLIST_NOTIFICATION_TYPES } from '../../utils/constants';
 import { titleCase } from 'title-case';
-import Button from '../Button';
+import Fab from '../Fab';
 
 @withStyles(theme => ({
   fab: {
@@ -245,27 +245,25 @@ export default class DenylistForm extends Component {
         )}
 
         {isNewAddress ? (
-          <Button
+          <Fab
             spanProps={{ className: classes.fab }}
-            tooltipProps={{ title: 'Add Address' }}
+            tooltip="Add Address"
             requiresAuth
             disabled={loading || !this.isFormValid()}
-            variant="circular"
             onClick={this.handleAddressAdd}
             classes={{ root: classes.saveIcon }}>
             <ContentSaveIcon />
-          </Button>
+          </Fab>
         ) : (
-          <Button
+          <Fab
             spanProps={{ className: classes.fab }}
-            tooltipProps={{ title: 'Delete Address' }}
+            tooltip="Delete Address"
             requiresAuth
             disabled={loading}
-            variant="circular"
             onClick={onDialogActionOpen}
             classes={{ root: classes.deleteIcon }}>
             <DeleteIcon />
-          </Button>
+          </Fab>
         )}
         {dialogOpen && (
           <DialogAction

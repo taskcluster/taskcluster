@@ -663,7 +663,7 @@ export default class TcYamlDebug extends Component {
               <Grid>
                 <Button
                   spanProps={{ className: classes.analyzeButton }}
-                  tooltipProps={{ title: 'Analyze' }}
+                  tooltip="Analyze"
                   onClick={this.handleAnalyze}
                   variant="contained"
                   color="primary">

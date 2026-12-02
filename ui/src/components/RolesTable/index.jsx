@@ -92,7 +92,7 @@ export default class RolesTable extends Component {
               </Link>
               <Button
                 requiresAuth
-                tooltipProps={{ title: 'Delete Role' }}
+                tooltip="Delete Role"
                 size="small"
                 onClick={() => onDialogActionOpen(roleId)}>
                 <DeleteIcon size={iconSize} />

@@ -44,6 +44,7 @@ import {
 import urls from '../../../utils/urls';
 import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 import Button from '../../../components/Button';
+import Fab from '../../../components/Fab';
 import db from '../../../utils/db';
 import yamlSchema from '../../../utils/yamlSchema';
 import validateTaskPayloadSchemas from '../../../utils/validateTaskPayloadSchemas';
@@ -445,16 +446,15 @@ export default class CreateTask extends Component {
                 ))}
               </List>
             )}
-            <Button
+            <Fab
               spanProps={{ className: classes.createIconSpan }}
-              tooltipProps={{ title: 'Create Task' }}
+              tooltip="Create Task"
               requiresAuth
               disabled={!task || invalid || loading}
-              variant="circular"
               className={classes.createIcon}
               onClick={this.handleCreateTask}>
               <ContentSaveIcon />
-            </Button>
+            </Fab>
             <SpeedDial>
               <SpeedDialAction
                 tooltipOpen

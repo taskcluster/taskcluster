@@ -16,7 +16,7 @@ import ContentSaveIcon from 'mdi-react/ContentSaveIcon';
 import CodeEditor from '../CodeEditor';
 import TextField from '@mui/material/TextField';
 import DialogAction from '../DialogAction';
-import Button from '../Button';
+import Fab from '../Fab';
 import SpeedDial from '../SpeedDial';
 import DatePicker from '../DatePicker';
 import SpeedDialAction from '../SpeedDialAction';
@@ -232,31 +232,29 @@ export default class SecretForm extends Component {
           </List>
         </List>
         {isNewSecret ? (
-          <Button
+          <Fab
             spanProps={{ className: classes.fab }}
-            tooltipProps={{ title: 'Save Secret' }}
+            tooltip="Save Secret"
             requiresAuth
             color="secondary"
-            variant="circular"
             className={classes.saveIcon}
             disabled={loading || !this.validSecret() || !isSecretDirty}
             onClick={this.handleSaveSecret}>
             <ContentSaveIcon />
-          </Button>
+          </Fab>
         ) : (
           <Fragment>
-            <Button
+            <Fab
               spanProps={{
                 className: classNames(classes.fab, classes.saveSecretSpan),
               }}
-              tooltipProps={{ title: 'Save Secret' }}
+              tooltip="Save Secret"
               classes={{ root: classes.successIcon }}
-              variant="circular"
               className={classes.saveIcon}
               disabled={loading || !this.validSecret() || !isSecretDirty}
               onClick={this.handleSaveSecret}>
               <ContentSaveIcon />
-            </Button>
+            </Fab>
             <SpeedDial>
               <AuditHistorySpeedDialAction
                 entityName="secret"

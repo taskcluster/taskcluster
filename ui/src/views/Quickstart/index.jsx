@@ -21,7 +21,7 @@ import Spinner from '../../components/Spinner';
 import CodeEditor from '../../components/CodeEditor';
 import TextField from '@mui/material/TextField';
 import Dashboard from '../../components/Dashboard';
-import Button from '../../components/Button';
+import Fab from '../../components/Fab';
 import HelpView from '../../components/HelpView';
 import SiteSpecific, { SiteLink } from '../../components/SiteSpecific';
 import urls from '../../utils/urls';
@@ -660,14 +660,13 @@ export default class QuickStart extends Component {
             {this.renderEditor()}
           </ListItem>
         </List>
-        <Button
+        <Fab
           spanProps={{ className: classes.resetButtonSpan }}
-          tooltipProps={{ title: 'Reset Form & File' }}
-          variant="circular"
+          tooltip="Reset Form & File"
           onClick={this.handleReset}
           color="secondary">
           <RestartIcon />
-        </Button>
+        </Fab>
       </Dashboard>
     );
   }

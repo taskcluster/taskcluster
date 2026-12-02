@@ -292,7 +292,7 @@ export default class WorkersTable extends Component {
                         workerGroup,
                         workerId
                       )}
-                      tooltipProps={{ title: 'Terminate Worker' }}>
+                      tooltip="Terminate Worker">
                       Terminate
                     </Button>
                   )}

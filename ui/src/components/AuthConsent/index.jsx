@@ -16,7 +16,7 @@ import ExpandMoreIcon from 'mdi-react/ExpandMoreIcon';
 import CheckIcon from 'mdi-react/CheckIcon';
 import CloseIcon from 'mdi-react/CloseIcon';
 import TextField from '@mui/material/TextField';
-import Button from '../Button';
+import Fab from '../Fab';
 import DatePicker from '../DatePicker';
 import { date } from '../../utils/prop-types';
 import logo from '../../images/brandLogo.png';
@@ -158,26 +158,24 @@ export default class AuthConsent extends Component {
             </AccordionDetails>
           </Accordion>
         </div>
-        <Button
+        <Fab
           type="submit"
           name="cancel"
           value="Deny"
-          tooltipProps={{ title: 'Deny' }}
-          variant="circular"
+          tooltip="Deny"
           color="secondary"
           spanProps={{
             className: classNames(classes.fab, classes.denySpanProps),
           }}>
           <CloseIcon color="secondary" />
-        </Button>
-        <Button
+        </Fab>
+        <Fab
           type="submit"
-          tooltipProps={{ title: 'Allow' }}
+          tooltip="Allow"
           classes={{ root: classes.allowIcon }}
-          variant="circular"
           spanProps={{ className: classes.fab }}>
           <CheckIcon />
-        </Button>
+        </Fab>
       </form>
     );
   }

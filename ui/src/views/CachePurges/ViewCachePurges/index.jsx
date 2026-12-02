@@ -6,7 +6,7 @@ import PlusIcon from 'mdi-react/PlusIcon';
 import qs, { parse, stringify } from 'qs';
 import Spinner from '../../../components/Spinner';
 import Dashboard from '../../../components/Dashboard';
-import Button from '../../../components/Button';
+import Fab from '../../../components/Fab';
 import CachePurgesTable from '../../../components/CachePurgesTable';
 import HelpView from '../../../components/HelpView';
 import { VIEW_CACHE_PURGES_PAGE_SIZE } from '../../../utils/constants';
@@ -98,18 +98,13 @@ export default class ViewCachePurges extends Component {
             onPreviousPage={previousPage}
           />
         )}
-        <Button
+        <Fab
           spanProps={{ className: classes.plusIconSpan }}
-          tooltipProps={{
-            title: 'Create Purge Cache Request',
-            id: 'create-purge-cache-tooltip',
-            delay: 300,
-          }}
+          tooltip="Create Purge Cache Request"
           onClick={this.handleCreate}
-          variant="circular"
           color="secondary">
           <PlusIcon />
-        </Button>
+        </Fab>
       </Dashboard>
     );
   }

@@ -12,7 +12,7 @@ import DeleteIcon from 'mdi-react/DeleteIcon';
 import LinkIcon from 'mdi-react/LinkIcon';
 import TextField from '@mui/material/TextField';
 import MarkdownTextArea from '../MarkdownTextArea';
-import Button from '../Button';
+import Fab from '../Fab';
 import DiffTextArea from '../DiffTextArea';
 import SpeedDial from '../SpeedDial';
 import SpeedDialAction from '../SpeedDialAction';
@@ -255,30 +255,28 @@ export default class RoleForm extends Component {
           ) : null}
         </List>
         {isNewRole ? (
-          <Button
+          <Fab
             spanProps={{ className: classes.fab }}
-            tooltipProps={{ title: 'Save' }}
+            tooltip="Save"
             requiresAuth
             disabled={loading || !isRoleDirty}
-            variant="circular"
             onClick={this.handleSaveRole}
             classes={{ root: classes.saveIcon }}>
             <ContentSaveIcon />
-          </Button>
+          </Fab>
         ) : (
           <Fragment>
-            <Button
+            <Fab
               spanProps={{
                 className: classNames(classes.fab, classes.saveRoleSpan),
               }}
               onClick={this.handleSaveRole}
               className={classes.saveIcon}
-              variant="circular"
-              tooltipProps={{ title: 'Save' }}
+              tooltip="Save"
               disabled={loading || !isRoleDirty}
               classes={{ root: classes.saveIcon }}>
               <ContentSaveIcon />
-            </Button>
+            </Fab>
             <SpeedDial>
               <AuditHistorySpeedDialAction
                 entityName="role"

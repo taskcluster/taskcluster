@@ -8,7 +8,7 @@ import ScaleBalanceIcon from 'mdi-react/ScaleBalanceIcon';
 import { parse, stringify } from 'qs';
 import CodeEditor from '../../../components/CodeEditor';
 import Dashboard from '../../../components/Dashboard/index';
-import Button from '../../../components/Button/index';
+import Fab from '../../../components/Fab';
 import splitLines from '../../../utils/splitLines';
 import queryParamToArray from '../../../utils/queryParamToArray';
 
@@ -181,14 +181,13 @@ export default class ScopesetComparison extends Component {
               </Grid>
             </Grid>
           ))}
-        <Button
+        <Fab
           spanProps={{ className: classes.actionButton }}
-          tooltipProps={{ title: 'Compare Scopes' }}
+          tooltip="Compare Scopes"
           color="secondary"
-          variant="circular"
           onClick={this.handleCompareScopesClick}>
           <ScaleBalanceIcon />
-        </Button>
+        </Fab>
       </Dashboard>
     );
   }

@@ -8,7 +8,7 @@ import Spinner from '../../../components/Spinner';
 import Dashboard from '../../../components/Dashboard';
 import HelpView from '../../../components/HelpView';
 import Search from '../../../components/Search';
-import Button from '../../../components/Button';
+import Fab from '../../../components/Fab';
 import ErrorPanel from '../../../components/ErrorPanel';
 import HookGroupsTable from '../../../components/HookGroupsTable';
 import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
@@ -101,14 +101,13 @@ export default class ListHookGroups extends Component {
               No hook groups are defined
             </Typography>
           ))}
-        <Button
+        <Fab
           spanProps={{ className: classes.actionButton }}
-          tooltipProps={{ title: 'Create Hook' }}
+          tooltip="Create Hook"
           color="secondary"
-          variant="circular"
           onClick={this.handleCreateHook}>
           <PlusIcon />
-        </Button>
+        </Fab>
       </Dashboard>
     );
   }

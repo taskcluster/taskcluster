@@ -255,11 +255,12 @@ exports[`should render AuthConsent page 1`] = `
       </div>
     </div>
     <span
-      aria-label="Deny"
       class="css-6iwy5h-AuthConsent-fab css-1ugsued-AuthConsent-denySpanProps"
       data-mui-internal-clone-element="true"
+      title="Deny"
     >
       <button
+        aria-label="Deny"
         class="MuiButtonBase-root MuiFab-root MuiFab-circular MuiFab-sizeLarge MuiFab-secondary css-1v75y01-MuiButtonBase-root-MuiFab-root"
         name="cancel"
         tabindex="0"
@@ -280,11 +281,12 @@ exports[`should render AuthConsent page 1`] = `
       </button>
     </span>
     <span
-      aria-label="Allow"
       class="css-6iwy5h-AuthConsent-fab"
       data-mui-internal-clone-element="true"
+      title="Allow"
     >
       <button
+        aria-label="Allow"
         class="MuiButtonBase-root MuiFab-root MuiFab-circular MuiFab-sizeLarge MuiFab-default css-cr5cet-MuiButtonBase-root-MuiFab-root-AuthConsent-allowIcon"
         tabindex="0"
         type="submit"

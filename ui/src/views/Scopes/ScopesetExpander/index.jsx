@@ -11,7 +11,7 @@ import Spinner from '../../../components/Spinner';
 import CodeEditor from '../../../components/CodeEditor';
 import HelpView from '../../../components/HelpView';
 import Dashboard from '../../../components/Dashboard/index';
-import Button from '../../../components/Button';
+import Fab from '../../../components/Fab';
 import ErrorPanel from '../../../components/ErrorPanel';
 import splitLines from '../../../utils/splitLines';
 import queryParamToArray from '../../../utils/queryParamToArray';
@@ -125,14 +125,13 @@ export default class ScopesetExpander extends Component {
             </List>
           </Fragment>
         )}
-        <Button
-          tooltipProps={{ title: 'Expand Scopes' }}
+        <Fab
+          tooltip="Expand Scopes"
           spanProps={{ className: classes.actionButton }}
           color="secondary"
-          variant="circular"
           onClick={this.handleExpandScopesClick}>
           <ArrowExpandVerticalIcon />
-        </Button>
+        </Fab>
       </Dashboard>
     );
   }

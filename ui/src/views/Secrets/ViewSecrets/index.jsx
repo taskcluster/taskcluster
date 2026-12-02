@@ -9,7 +9,7 @@ import Dashboard from '../../../components/Dashboard';
 import Search from '../../../components/Search';
 import SecretsTable from '../../../components/SecretsTable';
 import HelpView from '../../../components/HelpView';
-import Button from '../../../components/Button';
+import Fab from '../../../components/Fab';
 import ErrorPanel from '../../../components/ErrorPanel';
 import DialogAction from '../../../components/DialogAction';
 import withPaginatedResource from '../../../hocs/withPaginatedResource';
@@ -138,18 +138,13 @@ export default class ViewSecrets extends Component {
             onDialogActionOpen={this.handleDialogActionOpen}
           />
         )}
-        <Button
+        <Fab
           spanProps={{ className: classes.plusIconSpan }}
-          tooltipProps={{
-            title: 'Create Secret',
-            id: 'create-secret-tooltip',
-            enterDelay: 300,
-          }}
+          tooltip="Create Secret"
           onClick={this.handleCreate}
-          variant="circular"
           color="secondary">
           <PlusIcon />
-        </Button>
+        </Fab>
         {dialogOpen && (
           <DialogAction
             open={dialogOpen}

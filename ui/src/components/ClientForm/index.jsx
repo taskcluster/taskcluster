@@ -28,7 +28,7 @@ import SpeedDialAction from '../SpeedDialAction';
 import AuditHistorySpeedDialAction from '../AuditHistorySpeedDialAction';
 import DialogAction from '../DialogAction';
 import DatePicker from '../DatePicker';
-import Button from '../Button';
+import Fab from '../Fab';
 import { client } from '../../utils/prop-types';
 import splitLines from '../../utils/splitLines';
 import Link from '../../utils/Link';
@@ -354,29 +354,27 @@ export default class ClientForm extends Component {
           ) : null}
         </List>
         {isNewClient ? (
-          <Button
+          <Fab
             spanProps={{ className: classes.fab }}
-            tooltipProps={{ title: 'Save' }}
+            tooltip="Save"
             requiresAuth
             disabled={loading || !isClientDirty || !expires}
-            variant="circular"
             onClick={this.handleSaveClient}
             classes={{ root: classes.saveIcon }}>
             <ContentSaveIcon />
-          </Button>
+          </Fab>
         ) : (
           <Fragment>
-            <Button
-              variant="circular"
+            <Fab
               onClick={this.handleSaveClient}
               spanProps={{
                 className: classNames(classes.fab, classes.saveClientSpan),
               }}
-              tooltipProps={{ title: 'Save' }}
+              tooltip="Save"
               disabled={loading || !isClientDirty || !expires}
               classes={{ root: classes.saveIcon }}>
               <ContentSaveIcon />
-            </Button>
+            </Fab>
             <SpeedDial>
               <AuditHistorySpeedDialAction
                 entityName="client"

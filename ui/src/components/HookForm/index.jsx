@@ -33,6 +33,7 @@ import MarkdownTextArea from '../MarkdownTextArea';
 import ErrorPanel from '../ErrorPanel';
 import formatLastFireError from './formatLastFireError';
 import Button from '../Button';
+import Fab from '../Fab';
 import SpeedDial from '../SpeedDial';
 import SpeedDialAction from '../SpeedDialAction';
 import AuditHistorySpeedDialAction from '../AuditHistorySpeedDialAction';
@@ -794,32 +795,30 @@ export default class HookForm extends Component {
           </ListItem>
         </List>
         {isNewHook ? (
-          <Button
+          <Fab
             spanProps={{ className: classes.actionButtonSpan }}
-            tooltipProps={{ title: 'Save Hook' }}
+            tooltip="Save Hook"
             requiresAuth
             classes={{ root: classes.successIcon }}
-            variant="circular"
             disabled={!this.validHook() || actionLoading || !isHookDirty}
             onClick={this.handleCreateHook}>
             <ContentSaveIcon />
-          </Button>
+          </Fab>
         ) : (
           <Fragment>
-            <Button
+            <Fab
               spanProps={{
                 className: classNames(
                   classes.actionButtonSpan,
                   classes.saveHookSpan
                 ),
               }}
-              tooltipProps={{ title: 'Save Hook' }}
+              tooltip="Save Hook"
               classes={{ root: classes.successIcon }}
-              variant="circular"
               disabled={!this.validHook() || actionLoading || !isHookDirty}
               onClick={this.handleUpdateHook}>
               <ContentSaveIcon />
-            </Button>
+            </Fab>
             <SpeedDial>
               <AuditHistorySpeedDialAction
                 entityName="hook"

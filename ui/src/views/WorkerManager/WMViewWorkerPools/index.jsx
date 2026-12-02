@@ -8,7 +8,7 @@ import Dashboard from '../../../components/Dashboard';
 import ErrorPanel from '../../../components/ErrorPanel';
 import WorkerManagerWorkerPoolsTable from '../../../components/WMWorkerPoolsTable';
 import Search from '../../../components/Search';
-import Button from '../../../components/Button';
+import Fab from '../../../components/Fab';
 import withPaginatedResource from '../../../hocs/withPaginatedResource';
 import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 import fetchTaskQueueCounts from '../../../utils/fetchTaskQueueCounts';
@@ -287,15 +287,14 @@ export default class WorkerManagerWorkerPoolsView extends Component {
             onPreviousPage={previousPage}
           />
         )}
-        <Button
+        <Fab
           spanProps={{ className: classes.createIconSpan }}
-          tooltipProps={{ title: 'Create Worker Pool' }}
+          tooltip="Create Worker Pool"
           requiresAuth
           color="secondary"
-          variant="circular"
           onClick={this.handleCreate}>
           <PlusIcon />
-        </Button>
+        </Fab>
       </Dashboard>
     );
   }

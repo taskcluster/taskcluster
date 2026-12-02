@@ -6,7 +6,7 @@ import ListItem from '@mui/material/ListItem';
 import ContentSaveIcon from 'mdi-react/ContentSaveIcon';
 import TextField from '@mui/material/TextField';
 import Dashboard from '../../../components/Dashboard';
-import Button from '../../../components/Button';
+import Fab from '../../../components/Fab';
 import ErrorPanel from '../../../components/ErrorPanel';
 import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 
@@ -93,20 +93,15 @@ export default class CreatePurgeCacheRequest extends Component {
             />
           </ListItem>
         </List>
-        <Button
+        <Fab
           spanProps={{ className: classes.contentSaveButtonSpan }}
-          tooltipProps={{
-            title: 'Create Request',
-            id: 'create-purge-cache-request-tooltip',
-            enterDelay: 300,
-          }}
+          tooltip="Create Request"
           requiresAuth
           disabled={!this.isFormFilled() || actionLoading}
           onClick={this.handleCreate}
-          variant="circular"
           classes={{ root: classes.contentSaveIcon }}>
           <ContentSaveIcon />
-        </Button>
+        </Fab>
       </Dashboard>
     );
   }

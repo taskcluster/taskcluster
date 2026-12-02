@@ -6,7 +6,7 @@ import qs from 'qs';
 import Spinner from '../../../components/Spinner';
 import Dashboard from '../../../components/Dashboard';
 import Search from '../../../components/Search';
-import Button from '../../../components/Button';
+import Fab from '../../../components/Fab';
 import HelpView from '../../../components/HelpView';
 import ErrorPanel from '../../../components/ErrorPanel';
 import DenylistTable from '../../../components/DenylistTable';
@@ -99,14 +99,13 @@ export default class ViewDenylist extends Component {
             onPreviousPage={previousPage}
           />
         )}
-        <Button
+        <Fab
           spanProps={{ className: classes.plusIconSpan }}
-          tooltipProps={{ title: 'Add Address' }}
+          tooltip="Add Address"
           onClick={this.handleAddressAdd}
-          variant="circular"
           color="secondary">
           <PlusIcon />
-        </Button>
+        </Fab>
       </Dashboard>
     );
   }

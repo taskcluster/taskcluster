@@ -8,7 +8,7 @@ import Spinner from '../../../components/Spinner';
 import Dashboard from '../../../components/Dashboard';
 import Search from '../../../components/Search';
 import HelpView from '../../../components/HelpView';
-import Button from '../../../components/Button';
+import Fab from '../../../components/Fab';
 import ClientsTable from '../../../components/ClientsTable';
 import DialogAction from '../../../components/DialogAction';
 import { VIEW_CLIENTS_PAGE_SIZE } from '../../../utils/constants';
@@ -17,7 +17,7 @@ import withPaginatedResource from '../../../hocs/withPaginatedResource';
 import ErrorPanel from '../../../components/ErrorPanel';
 
 @withStyles(theme => ({
-  plusIcon: {
+  plusIconSpan: {
     ...theme.mixins.fab,
   },
 }))
@@ -139,13 +139,13 @@ export default class ViewClients extends Component {
             onDialogActionOpen={this.handleDialogActionOpen}
           />
         )}
-        <Button
+        <Fab
+          spanProps={{ className: classes.plusIconSpan }}
+          tooltip="Create Client"
           onClick={this.handleCreate}
-          variant="circular"
-          color="secondary"
-          className={classes.plusIcon}>
+          color="secondary">
           <PlusIcon />
-        </Button>
+        </Fab>
         {dialogOpen && (
           <DialogAction
             open={dialogOpen}

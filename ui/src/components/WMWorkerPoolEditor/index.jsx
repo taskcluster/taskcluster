@@ -28,7 +28,7 @@ import CodeEditor from '../CodeEditor';
 import TextField from '@mui/material/TextField';
 import MarkdownTextArea from '../MarkdownTextArea';
 import DialogAction from '../DialogAction';
-import Button from '../Button';
+import Fab from '../Fab';
 import isWorkerTypeNameValid from '../../utils/isWorkerTypeNameValid';
 import {
   WorkerManagerWorkerPoolSummary,
@@ -619,7 +619,7 @@ export default class WMWorkerPoolEditor extends Component {
           </ListItem>
         </List>
 
-        <Button
+        <Fab
           spanProps={{
             className: isNewWorkerPool
               ? classes.createIconSpan
@@ -627,12 +627,11 @@ export default class WMWorkerPoolEditor extends Component {
           }}
           name="saveRequest"
           disabled={!this.isValid() || !isWorkerPoolDirty}
-          tooltipProps={{ title: 'Save Worker Pool' }}
+          tooltip="Save Worker Pool"
           onClick={this.handleOnClick}
-          classes={{ root: classes.saveIcon }}
-          variant="circular">
+          classes={{ root: classes.saveIcon }}>
           <ContentSaveIcon />
-        </Button>
+        </Fab>
 
         {!isNewWorkerPool && (
           <SpeedDial>

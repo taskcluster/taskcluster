@@ -87,7 +87,7 @@ export default class ClientsTable extends Component {
             <TableCell>
               <Button
                 requiresAuth
-                tooltipProps={{ title: 'Delete Client' }}
+                tooltip="Delete Client"
                 size="small"
                 onClick={() => onDialogActionOpen(client.clientId)}>
                 <DeleteIcon size={iconSize} />
