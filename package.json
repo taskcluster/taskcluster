@@ -56,7 +56,7 @@
     "bottleneck": "^2.15.3",
     "chalk": "^6.0.1",
     "compression": "^1.8.2",
-    "content-type": "^1.0.4",
+    "content-type": "^3.1.1",
     "cors": "^2.8.6",
     "cron-parser": "5.10.6",
     "debug": "^4.4.3",

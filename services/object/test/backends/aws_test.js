@@ -62,6 +62,31 @@ helper.secrets.mockSuite(testing.suiteName(), ['aws'], (mock, skipping) => {
       assert.equal(new URL(url).pathname, '/test-bucket/croissant');
     });
 
+    suite('contentDisposition', () => {
+      let backend;
+      setup(async () => {
+        backend = (await helper.load('backends')).get('awsPublic');
+      });
+
+      for (const ct of ['text/html', 'TeXt/HtMl', 'text/html; charset=latin-1', ' text/html ']) {
+        test(`'${ct}' is an attachment`, () => {
+          assert.equal(backend.contentDisposition(ct), 'attachment');
+        });
+      }
+
+      for (const ct of ['application/json', 'image/png; charset=binary']) {
+        test(`'${ct}' is not an attachment`, () => {
+          assert.equal(backend.contentDisposition(ct), undefined);
+        });
+      }
+
+      for (const ct of ['foo, text/html', 'text/html,bar', 'application/json, text/html', 'baguette', '']) {
+        test(`'${ct}' is rejected`, () => {
+          assert.throws(() => backend.contentDisposition(ct), /invalid content type/);
+        });
+      }
+    });
+
     return;
   }
 
