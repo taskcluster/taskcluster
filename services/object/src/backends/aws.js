@@ -14,7 +14,7 @@ import { reportError } from '@taskcluster/lib-api';
 import taskcluster from '@taskcluster/client';
 import path from 'node:path';
 import qs from 'qs';
-import { parse as parseContentType } from 'content-type';
+import { parse as parseContentType, isTypeValid } from 'content-type';
 
 const PUT_URL_EXPIRES_SECONDS = 45 * 60;
 
@@ -242,7 +242,11 @@ export class AwsBackend extends Backend {
    * Get the content disposition header for this object, if any
    */
   contentDisposition(contentType) {
-    if (parseContentType(contentType).type === 'text/html') {
+    const { type } = parseContentType(contentType);
+    if (!isTypeValid(type)) {
+      throw new Error(`invalid content type: ${contentType}`);
+    }
+    if (type === 'text/html') {
       return 'attachment';
     }
   }
