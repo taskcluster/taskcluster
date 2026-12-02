@@ -83,15 +83,6 @@ spec:
             timeoutSeconds: 3
             initialDelaySeconds: 15
             periodSeconds: 30
-          else:
-            exec:
-              command:
-              - /bin/sh
-              - -c
-              - exit $(awk 'BEGIN{srand(); print (rand() > 0.3)}')
-            initialDelaySeconds: 432000 # 5 days
-            periodSeconds: 60
-            failureThreshold: 1
         # allow graceful termination of existing connections and let them finish
         lifecycle:
           $if: 'needsService'
