@@ -7,8 +7,8 @@ export default function useCopyToClipboard() {
 
   useEffect(() => () => clearTimeout(timeout.current), []);
 
-  const copy = (text: string) => {
-    if (!copyToClipboard(text)) {
+  const copy = async (text: string) => {
+    if (!(await copyToClipboard(text))) {
       return;
     }
 
