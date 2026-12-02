@@ -6,7 +6,6 @@ import OpenInNewIcon from 'mdi-react/OpenInNewIcon';
 import Dashboard from '../../../components/Dashboard';
 import Fab from '../../../components/Fab';
 import Log from '../../../components/Log';
-import Link from '../../../utils/Link';
 import Helmet from '../../../components/Helmet';
 import Search from '../../../components/Search';
 import ErrorPanel from '../../../components/ErrorPanel';
@@ -223,15 +222,13 @@ export default class TaskLog extends Component {
             onError={this.handleLogError}
             actions={
               <Fragment>
-                <Link
-                  to={`/tasks/${match.params.taskId}/runs/${match.params.runId}`}>
-                  <Fab
-                    spanProps={{ className: classes.fab }}
-                    tooltip="View Task"
-                    color="secondary">
-                    <ArrowLeftIcon />
-                  </Fab>
-                </Link>
+                <Fab
+                  to={`/tasks/${match.params.taskId}/runs/${match.params.runId}`}
+                  spanProps={{ className: classes.fab }}
+                  tooltip="View Task"
+                  color="secondary">
+                  <ArrowLeftIcon />
+                </Fab>
                 <Fab
                   onClick={() => this.goToLog()}
                   spanProps={{ className: classes.rawLog }}

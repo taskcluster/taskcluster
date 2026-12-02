@@ -4,7 +4,6 @@ import Typography from '@mui/material/Typography';
 import ArrowRightIcon from 'mdi-react/ArrowRightIcon';
 import ArrowLeftIcon from 'mdi-react/ArrowLeftIcon';
 import { string, oneOf } from 'prop-types';
-import Link from '../../utils/Link';
 import Button from '../Button';
 
 @withStyles(theme => ({
@@ -27,12 +26,6 @@ import Button from '../Button';
     flexDirection: 'column',
     textAlign: 'right',
   },
-  link: {
-    textDecoration: 'none',
-    '&:hover': {
-      textDecoration: 'none',
-    },
-  },
 }))
 /**
  * Page navigation for documentation
@@ -49,25 +42,21 @@ export default class PageNavigation extends Component {
     const { classes, variant, to, children, ...props } = this.props;
 
     return (
-      <Link className={classes.link} to={to}>
-        <Button variant="outlined" className={classes.button} {...props}>
-          {variant === 'prev' && <ArrowLeftIcon className={classes.leftIcon} />}
-          <div
-            className={
-              variant === 'prev'
-                ? classes.leftButtonText
-                : classes.rightButtonText
-            }>
-            <Typography variant="caption" color="textSecondary">
-              {variant}
-            </Typography>
-            <Typography variant="button">{children}</Typography>
-          </div>
-          {variant === 'next' && (
-            <ArrowRightIcon className={classes.rightIcon} />
-          )}
-        </Button>
-      </Link>
+      <Button to={to} variant="outlined" className={classes.button} {...props}>
+        {variant === 'prev' && <ArrowLeftIcon className={classes.leftIcon} />}
+        <div
+          className={
+            variant === 'prev'
+              ? classes.leftButtonText
+              : classes.rightButtonText
+          }>
+          <Typography variant="caption" color="textSecondary">
+            {variant}
+          </Typography>
+          <Typography variant="button">{children}</Typography>
+        </div>
+        {variant === 'next' && <ArrowRightIcon className={classes.rightIcon} />}
+      </Button>
     );
   }
 }

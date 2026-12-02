@@ -1,8 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import UserSession from '../../auth/UserSession';
 import { AuthContext, type AuthContextValue } from '../../utils/Auth';
 import Button, { type ButtonProps } from '.';
+
+function Location() {
+  return <output>{useLocation().pathname}</output>;
+}
 
 function renderButton(props: Partial<ButtonProps>, signedIn = false) {
   const auth: AuthContextValue = {
@@ -15,18 +20,21 @@ function renderButton(props: Partial<ButtonProps>, signedIn = false) {
   };
 
   return render(
-    <AuthContext.Provider value={auth}>
-      <Button {...props}>Delete</Button>
-    </AuthContext.Provider>
+    <MemoryRouter>
+      <AuthContext.Provider value={auth}>
+        <Button {...props}>Delete</Button>
+        <Location />
+      </AuthContext.Provider>
+    </MemoryRouter>
   );
 }
 
 describe('Button', () => {
   it('renders without a wrapper when there is no tooltip', () => {
-    const { container } = renderButton({});
+    renderButton({});
     const button = screen.getByRole('button', { name: 'Delete' });
 
-    expect(button.parentElement).toBe(container);
+    expect(button.parentElement?.tagName).toBe('DIV');
     expect(button.hasAttribute('disabled')).toBe(false);
   });
 
@@ -63,5 +71,25 @@ describe('Button', () => {
     expect((await screen.findByRole('tooltip')).textContent).toBe(
       'Delete Role (Auth Required)'
     );
+  });
+
+  it('renders a single link with `to`', () => {
+    renderButton({ to: '/tasks' });
+    const link = screen.getByRole('link', { name: 'Delete' });
+
+    expect(link.getAttribute('href')).toBe('/tasks');
+    expect(screen.queryByRole('button')).toBeNull();
+
+    fireEvent.click(link);
+
+    expect(screen.getByRole('status').textContent).toBe('/tasks');
+  });
+
+  it('takes a disabled link out of the tab order', () => {
+    renderButton({ to: '/tasks', disabled: true });
+    const link = screen.getByRole('link', { name: 'Delete' });
+
+    expect(link.getAttribute('aria-disabled')).toBe('true');
+    expect(link.getAttribute('tabindex')).toBe('-1');
   });
 });

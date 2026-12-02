@@ -16,7 +16,6 @@ import {
 } from '../../utils/prop-types';
 import Label from '../Label';
 import PaginatedDataTable from '../PaginatedDataTable';
-import Link from '../../utils/Link';
 import Button from '../Button';
 import TableCellItem from '../TableCellItem';
 import DialogAction from '../DialogAction';
@@ -251,17 +250,15 @@ export default class WorkerManagerWorkerPoolsTable extends Component {
         </TableCell>
 
         <TableCell>
-          <Link
-            to={`/provisioners/${provisionerId}/worker-types/${workerType}`}>
-            <Button
-              className={classes.linksButton}
-              variant="outlined"
-              disabled={actionLoading}
-              size="small">
-              <WorkerIcon className={classes.linksIcon} size={iconSize} />
-              Workers
-            </Button>
-          </Link>
+          <Button
+            to={`/provisioners/${provisionerId}/worker-types/${workerType}`}
+            className={classes.linksButton}
+            variant="outlined"
+            disabled={actionLoading}
+            size="small">
+            <WorkerIcon className={classes.linksIcon} size={iconSize} />
+            Workers
+          </Button>
           {workerPool.providerId !== NULL_PROVIDER ? (
             <IconButton
               title={`Delete Worker Pool ${workerPool.workerPoolId}`}

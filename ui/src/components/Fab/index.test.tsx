@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { AuthContext, type AuthContextValue } from '../../utils/Auth';
 import Fab, { type FabProps } from '.';
@@ -12,11 +13,13 @@ const signedOut: AuthContextValue = {
 
 function renderFab(props: FabProps) {
   return render(
-    <AuthContext.Provider value={signedOut}>
-      <Fab {...props}>
-        <svg />
-      </Fab>
-    </AuthContext.Provider>
+    <MemoryRouter>
+      <AuthContext.Provider value={signedOut}>
+        <Fab {...props}>
+          <svg />
+        </Fab>
+      </AuthContext.Provider>
+    </MemoryRouter>
   );
 }
 
@@ -29,5 +32,13 @@ describe('Fab', () => {
         .getByRole('button', { name: 'Create Role (Auth Required)' })
         .hasAttribute('disabled')
     ).toBe(true);
+  });
+
+  it('renders a labelled link with `to`', () => {
+    renderFab({ tooltip: 'View Task', to: '/tasks/abc' });
+
+    expect(
+      screen.getByRole('link', { name: 'View Task' }).getAttribute('href')
+    ).toBe('/tasks/abc');
   });
 });
