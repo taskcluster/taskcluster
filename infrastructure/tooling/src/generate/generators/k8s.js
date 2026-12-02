@@ -269,6 +269,7 @@ const renderTemplates = async (name, vars, procs, templates) => {
       needsService: false,
       exposesMetrics,
       wrapReplicas: false,
+      recreate: !!conf.recreate,
       readinessPath,
       labels: labels(`taskcluster-${name}`, proc),
     };

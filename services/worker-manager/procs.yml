@@ -7,6 +7,8 @@ provisioner:
   subType: 'iterate'
   command: node services/worker-manager/src/main.js runProvisioner
   metrics: true
+  # never run old and new pods at the same time during rollouts
+  recreate: true
 workerscanner:
   type: background
   subType: 'iterate'
