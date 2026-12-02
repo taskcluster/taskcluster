@@ -28,7 +28,9 @@
         try {
           const userSession = {
             ...userData,
-            profile: JSON.parse(atob(userData.encodedProfile)),
+            profile: JSON.parse(new TextDecoder().decode(
+              Uint8Array.from(atob(userData.encodedProfile), c => c.charCodeAt(0)),
+            )),
             expires: userData.providerExpires,
           };
           localStorage.setItem(AUTH_STORE, JSON.stringify(userSession));
