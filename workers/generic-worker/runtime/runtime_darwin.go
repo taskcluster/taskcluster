@@ -20,7 +20,7 @@ func (user *OSUser) CreateNew(okIfExists bool) (err error) {
 		homedir="/Users/${0}"
 		fullname="${0}"
 		password="${1}"
-		echo "Creating user '${username}' with home directory '${homedir}' and password '${password}'..."
+		echo "Creating user '${username}' with home directory '${homedir}'..."
 		maxid=$(dscl . -list '/Users' 'UniqueID' | awk '{print $2}' | sort -un | tail -1)
 		uid=$((maxid+1))
 		/usr/bin/dscl . -create "/Users/${username}"

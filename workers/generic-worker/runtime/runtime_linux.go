@@ -14,7 +14,7 @@ func (user *OSUser) CreateNew(okIfExists bool) (err error) {
 		username="${0}"
 		homedir="/home/${0}"
 		password="${1}"
-		echo "Creating user '${username}' with home directory '${homedir}' and password '${password}'..."
+		echo "Creating user '${username}' with home directory '${homedir}'..."
 		/usr/sbin/useradd -m -d "${homedir}" "${username}"
 		/usr/bin/chfn -f "${username}"
 		echo "${username}:${password}" | /usr/sbin/chpasswd
