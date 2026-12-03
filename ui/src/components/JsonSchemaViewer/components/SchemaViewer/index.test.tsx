@@ -1,0 +1,179 @@
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import renderWithTheme from '../../../../utils/renderWithTheme';
+import type { JsonSchema } from '../../types';
+import SchemaViewer from '.';
+
+function renderSchema(schema: JsonSchema, references: JsonSchema[] = []) {
+  const root = { $id: '/schemas/test/root.json#', ...schema };
+
+  renderWithTheme(
+    <SchemaViewer schema={root} references={[root, ...references]} />
+  );
+}
+
+function rows() {
+  return screen.getAllByRole('rowheader').map(cell => cell.textContent);
+}
+
+function toggle(name: string) {
+  fireEvent.click(
+    screen.getByRole('button', { name: new RegExp(`^${name}:`) })
+  );
+}
+
+describe('SchemaViewer', () => {
+  it('toggles between the table and the source', () => {
+    renderSchema({ title: 'Title', type: 'string' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'show source' }));
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(document.querySelector('pre')?.textContent).toContain(
+      '"title": "Title"'
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'hide source' }));
+    expect(rows()).toEqual(['string']);
+  });
+
+  it('renders object properties', () => {
+    renderSchema({
+      type: 'object',
+      required: ['a'],
+      properties: { a: { type: 'string' }, b: { type: ['integer', 'null'] } },
+    });
+
+    expect(rows()).toEqual(['{', 'a:string*', 'b:integer,null', '}']);
+  });
+
+  it('renders array items', () => {
+    renderSchema({
+      type: 'array',
+      items: [{ type: 'integer' }, { type: 'string' }],
+      contains: { type: 'null' },
+    });
+
+    expect(rows()).toEqual(['[', 'integer', 'string', 'null⊃', ']']);
+  });
+
+  it.each([
+    ['oneOf', ['// One of', 'string', '// or', 'number']],
+    ['anyOf', ['// Any of', 'string', '// or', 'number']],
+    ['allOf', ['// All of', 'string', '// and', 'number']],
+  ])('renders %s options', (keyword, expected) => {
+    renderSchema({ [keyword]: [{ type: 'string' }, { type: 'number' }] });
+
+    expect(rows()).toEqual(expected);
+  });
+
+  it('renders not', () => {
+    renderSchema({ not: { type: 'null' } });
+
+    expect(rows()).toEqual(['// Not', 'null']);
+  });
+
+  it('expands and collapses $refs', () => {
+    renderSchema(
+      {
+        type: 'object',
+        properties: {
+          local: { $ref: '#/definitions/local' },
+          remote: { $ref: 'other.json#/definitions/thing' },
+        },
+        definitions: { local: { type: 'number' } },
+      },
+      [
+        {
+          $id: '/schemas/test/other.json#',
+          definitions: {
+            thing: { type: 'object', properties: { a: { type: 'boolean' } } },
+          },
+        },
+      ]
+    );
+
+    toggle('local');
+    toggle('remote');
+    expect(rows()).toEqual([
+      '{',
+      'local:number',
+      'remote:{',
+      'a:boolean',
+      '}',
+      '}',
+    ]);
+
+    toggle('local');
+    toggle('remote');
+    expect(rows()).toEqual(['{', 'local:$ref', 'remote:$ref', '}']);
+  });
+
+  it('shows an error row for $refs that cannot be resolved', () => {
+    renderSchema({
+      type: 'object',
+      properties: { missing: { $ref: 'missing.json#' } },
+    });
+
+    toggle('missing');
+
+    expect(rows()).toEqual(['{', 'missing:error', '}']);
+    expect(screen.getByText('/schemas/test/missing.json#').tagName).toBe(
+      'CODE'
+    );
+  });
+
+  it('keeps where each $ref is used when expanding the same schema', () => {
+    renderSchema({
+      type: 'object',
+      required: ['a'],
+      properties: {
+        a: { $ref: '#/definitions/x' },
+        b: { $ref: '#/definitions/x' },
+      },
+      definitions: { x: { type: 'string' } },
+    });
+
+    toggle('a');
+    toggle('b');
+
+    expect(rows()).toEqual(['{', 'a:string*', 'b:string', '}']);
+  });
+
+  it('does not render an untyped $ref target as a $ref', () => {
+    renderSchema({
+      type: 'object',
+      properties: { a: { $ref: '#/definitions/x' } },
+      definitions: { x: { description: 'untyped' } },
+    });
+
+    toggle('a');
+
+    expect(rows()).toEqual(['{', 'a:', '}']);
+  });
+
+  it('resolves $refs in a referenced schema against its own document', () => {
+    renderSchema(
+      {
+        type: 'object',
+        properties: { a: { $ref: 'other.json#/definitions/a' } },
+      },
+      [
+        {
+          $id: '/schemas/test/other.json#',
+          definitions: {
+            a: {
+              type: 'object',
+              properties: { b: { $ref: '#/definitions/b' } },
+            },
+            b: { type: 'string' },
+          },
+        },
+      ]
+    );
+
+    toggle('a');
+    toggle('b');
+
+    expect(rows()).toEqual(['{', 'a:{', 'b:string', '}', '}']);
+  });
+});

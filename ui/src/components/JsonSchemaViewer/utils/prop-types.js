@@ -8,23 +8,8 @@ import {
   oneOfType,
   bool,
 } from 'prop-types';
-import { SUPPORTED_TYPES, ALL_TYPES } from './constants';
+import { ALL_TYPES } from './constants';
 
-/**
- * Schema prop-type for SchemaViewer component.
- */
-export const schema = shape({
-  /**
-   * A unique identifier for the schema.
-   * (required as a key to find $ref schema or also as a base URI
-   *  against which $ref URIs are resolved)
-   */
-  $id: string.isRequired,
-  /**
-   * Type of schema (either a single type or an array of types).
-   */
-  type: oneOfType([arrayOf(oneOf(SUPPORTED_TYPES)), oneOf(SUPPORTED_TYPES)]),
-});
 /**
  * Basic tree node structure for schema trees.
  * (denotes the shape of a non-$ref type tree node)

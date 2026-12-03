@@ -1,14 +1,17 @@
-import React, { useState, Fragment } from 'react';
-import { arrayOf } from 'prop-types';
+import { memo, useMemo, useState } from 'react';
+import Code from '../../../Code';
+import type { JsonSchema } from '../../types';
+import { createSchemaTree } from '../../utils/schemaTree';
 import Header from '../Header';
 import SchemaTable from '../SchemaTable';
-import Code from '../../../Code';
-import { schema } from '../../utils/prop-types';
-import { createSchemaTree } from '../../utils/schemaTree';
 
-const NULL_SCHEMA = { type: 'null' };
+export interface SchemaViewerProps {
+  /** Its `$id` is the base for resolving relative `$ref`s. */
+  schema: JsonSchema & { $id: string };
+  references?: JsonSchema[];
+}
 
-function SchemaViewer({ schema = NULL_SCHEMA, references = [] }) {
+function SchemaViewer({ schema, references = [] }: SchemaViewerProps) {
   /**
    * Create a tree structure based on the given schema.
    * This acts as an intermediary data structure to define the overall
@@ -16,33 +19,24 @@ function SchemaViewer({ schema = NULL_SCHEMA, references = [] }) {
    * the entire tree structure will be updated to re-create and re-render
    * the schema table when a $ref is expanded or shrunk.
    */
-  const [schemaTree, setSchemaTree] = useState(createSchemaTree(schema));
-  /**
-   * Track the mode of the schema viewer.
-   * By default, the mode is set to a table mode to display a schemaTable.
-   * If the mode is set to a source mode, displays the schema source instead.
-   */
+  const [schemaTree, setSchemaTree] = useState(() => createSchemaTree(schema));
   const [sourceMode, setSourceMode] = useState(false);
   /**
    * Create a reference map where all the references schemas are stored
    * in ($id, schema) key-value format. This will be used as a database
    * to which the schema viewer can refer to when expanding a $ref.
    */
-  const referenceMap = references.reduce((acc, schema) => {
-    acc[schema.$id] = schema;
-    return acc;
-  }, {});
-
-  function handleViewToggle() {
-    setSourceMode(prev => !prev);
-  }
+  const referenceMap = useMemo(
+    () => Object.fromEntries(references.map(ref => [ref.$id, ref])),
+    [references]
+  );
 
   return (
-    <Fragment>
+    <>
       <Header
         schema={schema}
         sourceMode={sourceMode}
-        toggleMode={handleViewToggle}
+        toggleMode={() => setSourceMode(prev => !prev)}
       />
       {sourceMode ? (
         <Code language="json">{JSON.stringify(schema, null, 2)}</Code>
@@ -53,14 +47,8 @@ function SchemaViewer({ schema = NULL_SCHEMA, references = [] }) {
           references={referenceMap}
         />
       )}
-    </Fragment>
+    </>
   );
 }
 
-SchemaViewer.propTypes = {
-  /** Schema input given to render */
-  schema,
-  references: arrayOf(schema),
-};
-
-export default React.memo(SchemaViewer);
+export default memo(SchemaViewer);
