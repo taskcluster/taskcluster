@@ -201,6 +201,11 @@ export default class Dashboard extends Component {
      */
     title: string,
     /**
+     * Optional content to show in the app bar instead of `title`, for example
+     * to mark whitespace in an ID. The document title still uses `title`.
+     */
+    titleContent: node,
+    /**
      * Disable padding of the main content. Useful for expanding content to the
      * full bounds of the content area.
      */
@@ -261,6 +266,7 @@ export default class Dashboard extends Component {
       disablePadding,
       theme,
       title,
+      titleContent,
       search,
       helpView,
       onToggleTheme,
@@ -350,7 +356,7 @@ export default class Dashboard extends Component {
                   </IconButton>
                 )}
                 <Typography variant="h6" noWrap className={classes.appBarTitle}>
-                  {pageTitle}
+                  {titleContent || pageTitle}
                 </Typography>
                 {search}
                 <Tooltip placement="bottom" title="Toggle light/dark theme">

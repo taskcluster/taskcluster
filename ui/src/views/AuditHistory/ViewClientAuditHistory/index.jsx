@@ -9,6 +9,7 @@ import Spinner from '../../../components/Spinner';
 import Dashboard from '../../../components/Dashboard';
 import ErrorPanel from '../../../components/ErrorPanel';
 import DataTable from '../../../components/DataTable';
+import WhitespaceHighlight from '../../../components/WhitespaceHighlight';
 import { getClientAuditHistory } from '../../../utils/client';
 import { withAuth } from '../../../utils/Auth';
 
@@ -103,7 +104,7 @@ export default class ViewClientAuditHistory extends Component {
                       {entry.entityType}
                     </TableCell>
                     <TableCell className={classes.tableCell}>
-                      {entry.entityId}
+                      <WhitespaceHighlight text={entry.entityId} />
                     </TableCell>
                     <TableCell className={classes.tableCell}>
                       {formatDistanceStrict(

@@ -9,6 +9,7 @@ import Spinner from '../../../components/Spinner';
 import Dashboard from '../../../components/Dashboard';
 import ErrorPanel from '../../../components/ErrorPanel';
 import DataTable from '../../../components/DataTable';
+import WhitespaceHighlight from '../../../components/WhitespaceHighlight';
 import { getAuditHistory } from '../../../utils/client';
 import { withAuth } from '../../../utils/Auth';
 
@@ -73,7 +74,7 @@ export default class ViewAuditHistory extends Component {
   render() {
     const { auditHistory, loading, error } = this.state;
     const { classes, match } = this.props;
-    const { entityId } = match.params;
+    const entityId = decodeURIComponent(match.params.entityId);
     const headers = [
       { id: 'serialNumber', label: 'S.No.', sortValue: null },
       { id: 'actionType', label: 'Action Type' },
@@ -82,7 +83,13 @@ export default class ViewAuditHistory extends Component {
     ];
 
     return (
-      <Dashboard title={`Audit History - ${decodeURIComponent(entityId)}`}>
+      <Dashboard
+        title={`Audit History - ${entityId}`}
+        titleContent={
+          <>
+            Audit History - <WhitespaceHighlight text={entityId} />
+          </>
+        }>
         {loading && <Spinner loading />}
         <ErrorPanel error={error} />
         {auditHistory && (
