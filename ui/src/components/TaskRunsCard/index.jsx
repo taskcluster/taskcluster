@@ -342,7 +342,9 @@ export default class TaskRunsCard extends Component {
               <div className={classes.artifactName}>{artifact.name}</div>
             </div>
             <div className={classes.sizeCell}>
-              {!isError && formatBytes(artifact.contentLength)}
+              {!isError &&
+                artifact.contentLength != null &&
+                formatBytes(artifact.contentLength)}
             </div>
             {isError ? (
               <div title="View error">

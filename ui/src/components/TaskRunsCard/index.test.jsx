@@ -149,7 +149,7 @@ it('should render error artifacts as unavailable', () => {
   const missingRow = screen.getByText('public/missing.json').closest('tr');
 
   expect(within(missingRow).getByTitle('View error')).toBeTruthy();
-  expect(within(missingRow).queryByText('2 KB')).toBeNull();
+  expect(within(missingRow).queryByText('2 kB')).toBeNull();
   expect(within(missingRow).queryByTitle(/Artifact URL/)).toBeNull();
   expect(within(missingRow).getByRole('link').getAttribute('href')).toContain(
     '/artifacts/public%2Fmissing.json'

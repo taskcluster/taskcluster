@@ -1,15 +1,13 @@
 import type { ComponentPropsWithoutRef } from 'react';
 import Anchor from './Anchor';
 import Blockquote from './Blockquote';
-import HeaderWithAnchor from './HeaderWithAnchor';
+import HeaderWithAnchor, { type HeadingType } from './HeaderWithAnchor';
 import Paragraph from './Paragraph';
 import Table from './Table';
 import ListItem from './ListItem';
 import List from './List';
 import Code from './Code';
 import Pre from './Pre';
-
-type HeadingType = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
 
 const heading =
   (type: HeadingType) => (props: ComponentPropsWithoutRef<HeadingType>) => (

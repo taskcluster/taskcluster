@@ -182,7 +182,8 @@ export default class IndexedEntry extends Component {
                   {artifact.name}
                 </div>
                 <div className={classes.sizeCell}>
-                  {formatBytes(artifact.contentLength)}
+                  {artifact.contentLength != null &&
+                    formatBytes(artifact.contentLength)}
                 </div>
                 <div>
                   <OpenInNewIcon />

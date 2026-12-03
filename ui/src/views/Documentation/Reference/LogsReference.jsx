@@ -17,14 +17,10 @@ export default class LogsReference extends Component {
 
   render() {
     const { serviceName } = this.props;
-    const { filename, ref, version } = findRefDoc({
+    const { filename, ref } = findRefDoc({
       type: 'logs',
       serviceName,
     });
-
-    if (version !== 0) {
-      throw new Error(`Reference document version ${version} not supported`);
-    }
 
     const Description = descriptions[filename];
 

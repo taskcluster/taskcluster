@@ -1,24 +1,17 @@
+import { describe, expect, it } from 'vitest';
 import formatBytes from './formatBytes';
 
 describe('formatBytes', () => {
-  it('returns empty string for null or undefined', () => {
-    expect(formatBytes(null)).toBe('');
-    expect(formatBytes(undefined)).toBe('');
-  });
-
-  it('returns empty string for NaN', () => {
-    expect(formatBytes(NaN)).toBe('');
-  });
-
   it('formats bytes', () => {
     expect(formatBytes(0)).toBe('0 B');
+    expect(formatBytes(1)).toBe('1 B');
     expect(formatBytes(512)).toBe('512 B');
     expect(formatBytes(999)).toBe('999 B');
   });
 
   it('formats kilobytes', () => {
-    expect(formatBytes(1000)).toBe('1 KB');
-    expect(formatBytes(1500)).toBe('1.5 KB');
+    expect(formatBytes(1000)).toBe('1 kB');
+    expect(formatBytes(1500)).toBe('1.5 kB');
   });
 
   it('formats megabytes', () => {
@@ -33,6 +26,13 @@ describe('formatBytes', () => {
   });
 
   it('drops fractional digit when value is large', () => {
-    expect(formatBytes(150_543)).toBe('151 KB');
+    expect(formatBytes(150_543)).toBe('151 kB');
+  });
+
+  it('moves to the next unit when rounding reaches 1000', () => {
+    expect(formatBytes(999_499)).toBe('999 kB');
+    expect(formatBytes(999_500)).toBe('1 MB');
+    expect(formatBytes(999_999)).toBe('1 MB');
+    expect(formatBytes(999_999_999)).toBe('1 GB');
   });
 });
