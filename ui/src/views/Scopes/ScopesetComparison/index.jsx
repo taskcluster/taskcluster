@@ -8,7 +8,7 @@ import ScaleBalanceIcon from 'mdi-react/ScaleBalanceIcon';
 import { parse, stringify } from 'qs';
 import CodeEditor from '../../../components/CodeEditor';
 import Dashboard from '../../../components/Dashboard/index';
-import Button from '../../../components/Button/index';
+import Fab from '../../../components/Fab';
 import splitLines from '../../../utils/splitLines';
 import queryParamToArray from '../../../utils/queryParamToArray';
 
@@ -45,9 +45,6 @@ const getCellColors = scopesetDiff => {
 };
 
 @withStyles(theme => ({
-  actionButton: {
-    ...theme.mixins.fab,
-  },
   listItemButton: {
     ...theme.mixins.listItemButton,
   },
@@ -181,14 +178,12 @@ export default class ScopesetComparison extends Component {
               </Grid>
             </Grid>
           ))}
-        <Button
-          spanProps={{ className: classes.actionButton }}
-          tooltipProps={{ title: 'Compare Scopes' }}
+        <Fab
+          tooltip="Compare Scopes"
           color="secondary"
-          variant="circular"
           onClick={this.handleCompareScopesClick}>
           <ScaleBalanceIcon />
-        </Button>
+        </Fab>
       </Dashboard>
     );
   }

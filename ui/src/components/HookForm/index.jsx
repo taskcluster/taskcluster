@@ -8,7 +8,6 @@ import {
   array,
   arrayOf,
 } from 'prop-types';
-import classNames from 'classnames';
 import { equals, assocPath } from 'ramda';
 import Drawer from '@mui/material/Drawer';
 import withStyles from '../../utils/withStyles';
@@ -33,6 +32,7 @@ import MarkdownTextArea from '../MarkdownTextArea';
 import ErrorPanel from '../ErrorPanel';
 import formatLastFireError from './formatLastFireError';
 import Button from '../Button';
+import Fab from '../Fab';
 import SpeedDial from '../SpeedDial';
 import SpeedDialAction from '../SpeedDialAction';
 import AuditHistorySpeedDialAction from '../AuditHistorySpeedDialAction';
@@ -78,15 +78,6 @@ const initialHook = {
 };
 
 @withStyles(theme => ({
-  actionButtonSpan: {
-    ...theme.mixins.fab,
-    ...theme.mixins.actionButton,
-  },
-  saveHookSpan: {
-    position: 'fixed',
-    bottom: theme.spacing(2),
-    right: theme.spacing(11),
-  },
   iconButton: {
     '& svg': {
       fill: theme.palette.text.primary,
@@ -794,32 +785,25 @@ export default class HookForm extends Component {
           </ListItem>
         </List>
         {isNewHook ? (
-          <Button
-            spanProps={{ className: classes.actionButtonSpan }}
-            tooltipProps={{ title: 'Save Hook' }}
+          <Fab
+            tooltip="Save Hook"
             requiresAuth
             classes={{ root: classes.successIcon }}
-            variant="circular"
             disabled={!this.validHook() || actionLoading || !isHookDirty}
             onClick={this.handleCreateHook}>
             <ContentSaveIcon />
-          </Button>
+          </Fab>
         ) : (
           <Fragment>
-            <Button
-              spanProps={{
-                className: classNames(
-                  classes.actionButtonSpan,
-                  classes.saveHookSpan
-                ),
-              }}
-              tooltipProps={{ title: 'Save Hook' }}
+            <Fab
+              slot={1}
+              tooltip="Save Hook"
+              requiresAuth
               classes={{ root: classes.successIcon }}
-              variant="circular"
               disabled={!this.validHook() || actionLoading || !isHookDirty}
               onClick={this.handleUpdateHook}>
               <ContentSaveIcon />
-            </Button>
+            </Fab>
             <SpeedDial>
               <AuditHistorySpeedDialAction
                 entityName="hook"

@@ -1,7 +1,6 @@
 import React, { Component } from 'react';
 import { withRouter } from 'react-router-dom';
 import { array, shape, func, string } from 'prop-types';
-import classNames from 'classnames';
 import { addYears } from 'date-fns';
 import withStyles from '../../utils/withStyles';
 import CardHeader from '@mui/material/CardHeader';
@@ -16,7 +15,7 @@ import ExpandMoreIcon from 'mdi-react/ExpandMoreIcon';
 import CheckIcon from 'mdi-react/CheckIcon';
 import CloseIcon from 'mdi-react/CloseIcon';
 import TextField from '@mui/material/TextField';
-import Button from '../Button';
+import Fab from '../Fab';
 import DatePicker from '../DatePicker';
 import { date } from '../../utils/prop-types';
 import logo from '../../images/brandLogo.png';
@@ -29,14 +28,8 @@ import logo from '../../images/brandLogo.png';
   list: {
     width: '100%',
   },
-  fab: {
-    ...theme.mixins.fab,
-  },
   allowIcon: {
     ...theme.mixins.successIcon,
-  },
-  denySpanProps: {
-    right: theme.spacing(11),
   },
 }))
 export default class AuthConsent extends Component {
@@ -158,26 +151,21 @@ export default class AuthConsent extends Component {
             </AccordionDetails>
           </Accordion>
         </div>
-        <Button
+        <Fab
           type="submit"
           name="cancel"
           value="Deny"
-          tooltipProps={{ title: 'Deny' }}
-          variant="circular"
+          tooltip="Deny"
           color="secondary"
-          spanProps={{
-            className: classNames(classes.fab, classes.denySpanProps),
-          }}>
+          slot={1}>
           <CloseIcon color="secondary" />
-        </Button>
-        <Button
+        </Fab>
+        <Fab
           type="submit"
-          tooltipProps={{ title: 'Allow' }}
-          classes={{ root: classes.allowIcon }}
-          variant="circular"
-          spanProps={{ className: classes.fab }}>
+          tooltip="Allow"
+          classes={{ root: classes.allowIcon }}>
           <CheckIcon />
-        </Button>
+        </Fab>
       </form>
     );
   }

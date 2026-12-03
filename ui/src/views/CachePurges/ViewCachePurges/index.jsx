@@ -1,12 +1,11 @@
 import React, { Component } from 'react';
 import { PurgeCache } from '@taskcluster/client-web';
-import withStyles from '../../../utils/withStyles';
 import Typography from '@mui/material/Typography';
 import PlusIcon from 'mdi-react/PlusIcon';
 import qs, { parse, stringify } from 'qs';
 import Spinner from '../../../components/Spinner';
 import Dashboard from '../../../components/Dashboard';
-import Button from '../../../components/Button';
+import Fab from '../../../components/Fab';
 import CachePurgesTable from '../../../components/CachePurgesTable';
 import HelpView from '../../../components/HelpView';
 import { VIEW_CACHE_PURGES_PAGE_SIZE } from '../../../utils/constants';
@@ -15,11 +14,6 @@ import Search from '../../../components/Search';
 import withPaginatedResource from '../../../hocs/withPaginatedResource';
 import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 
-@withStyles(theme => ({
-  plusIconSpan: {
-    ...theme.mixins.fab,
-  },
-}))
 @withTaskclusterClient
 @withPaginatedResource({
   fetch: props => options =>
@@ -47,7 +41,6 @@ export default class ViewCachePurges extends Component {
 
   render() {
     const {
-      classes,
       description,
       items,
       loading,
@@ -98,18 +91,12 @@ export default class ViewCachePurges extends Component {
             onPreviousPage={previousPage}
           />
         )}
-        <Button
-          spanProps={{ className: classes.plusIconSpan }}
-          tooltipProps={{
-            title: 'Create Purge Cache Request',
-            id: 'create-purge-cache-tooltip',
-            delay: 300,
-          }}
+        <Fab
+          tooltip="Create Purge Cache Request"
           onClick={this.handleCreate}
-          variant="circular"
           color="secondary">
           <PlusIcon />
-        </Button>
+        </Fab>
       </Dashboard>
     );
   }

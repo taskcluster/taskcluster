@@ -5,7 +5,6 @@ import { addYears } from 'date-fns';
 import { withRouter } from 'react-router-dom';
 import withStyles from '../../utils/withStyles';
 import Typography from '@mui/material/Typography';
-import classNames from 'classnames';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import ListItemButton from '@mui/material/ListItemButton';
@@ -28,7 +27,7 @@ import SpeedDialAction from '../SpeedDialAction';
 import AuditHistorySpeedDialAction from '../AuditHistorySpeedDialAction';
 import DialogAction from '../DialogAction';
 import DatePicker from '../DatePicker';
-import Button from '../Button';
+import Fab from '../Fab';
 import { client } from '../../utils/prop-types';
 import splitLines from '../../utils/splitLines';
 import Link from '../../utils/Link';
@@ -36,14 +35,6 @@ import scopeLink from '../../utils/scopeLink';
 
 @withRouter
 @withStyles(theme => ({
-  fab: {
-    ...theme.mixins.fab,
-  },
-  saveClientSpan: {
-    position: 'fixed',
-    bottom: theme.spacing(2),
-    right: theme.spacing(11),
-  },
   expandedScopesListItem: {
     paddingTop: 0,
     paddingBottom: 0,
@@ -354,29 +345,25 @@ export default class ClientForm extends Component {
           ) : null}
         </List>
         {isNewClient ? (
-          <Button
-            spanProps={{ className: classes.fab }}
-            tooltipProps={{ title: 'Save' }}
+          <Fab
+            tooltip="Save"
             requiresAuth
             disabled={loading || !isClientDirty || !expires}
-            variant="circular"
             onClick={this.handleSaveClient}
             classes={{ root: classes.saveIcon }}>
             <ContentSaveIcon />
-          </Button>
+          </Fab>
         ) : (
           <Fragment>
-            <Button
-              variant="circular"
+            <Fab
               onClick={this.handleSaveClient}
-              spanProps={{
-                className: classNames(classes.fab, classes.saveClientSpan),
-              }}
-              tooltipProps={{ title: 'Save' }}
+              slot={1}
+              tooltip="Save"
+              requiresAuth
               disabled={loading || !isClientDirty || !expires}
               classes={{ root: classes.saveIcon }}>
               <ContentSaveIcon />
-            </Button>
+            </Fab>
             <SpeedDial>
               <AuditHistorySpeedDialAction
                 entityName="client"

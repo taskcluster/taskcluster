@@ -1,12 +1,10 @@
 import React, { Component, Fragment } from 'react';
 import { Queue } from '@taskcluster/client-web';
-import withStyles from '../../../utils/withStyles';
 import ArrowLeftIcon from 'mdi-react/ArrowLeftIcon';
 import OpenInNewIcon from 'mdi-react/OpenInNewIcon';
 import Dashboard from '../../../components/Dashboard';
-import Button from '../../../components/Button';
+import Fab from '../../../components/Fab';
 import Log from '../../../components/Log';
-import Link from '../../../utils/Link';
 import Helmet from '../../../components/Helmet';
 import Search from '../../../components/Search';
 import ErrorPanel from '../../../components/ErrorPanel';
@@ -27,20 +25,6 @@ import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 @withAuth
 @withAnonymousScopes
 @withTaskclusterClient
-@withStyles(theme => ({
-  fab: {
-    ...theme.mixins.fab,
-    ...theme.mixins.actionButton,
-    bottom: theme.spacing(3),
-    right: theme.spacing(12),
-  },
-  rawLog: {
-    ...theme.mixins.fab,
-    ...theme.mixins.actionButton,
-    bottom: theme.spacing(3),
-    right: theme.spacing(3),
-  },
-}))
 export default class TaskLog extends Component {
   state = {
     task: null,
@@ -190,7 +174,7 @@ export default class TaskLog extends Component {
   }
 
   render() {
-    const { classes, match, location, anonymousScopesLoaded } = this.props;
+    const { match, location, anonymousScopesLoaded } = this.props;
     const { task } = this.state;
     const url = this.getStableLogUrl();
     const run = this.getCurrentRun();
@@ -223,24 +207,19 @@ export default class TaskLog extends Component {
             onError={this.handleLogError}
             actions={
               <Fragment>
-                <Link
-                  to={`/tasks/${match.params.taskId}/runs/${match.params.runId}`}>
-                  <Button
-                    spanProps={{ className: classes.fab }}
-                    tooltipProps={{ title: 'View Task' }}
-                    variant="circular"
-                    color="secondary">
-                    <ArrowLeftIcon />
-                  </Button>
-                </Link>
-                <Button
+                <Fab
+                  to={`/tasks/${match.params.taskId}/runs/${match.params.runId}`}
+                  slot={1}
+                  tooltip="View Task"
+                  color="secondary">
+                  <ArrowLeftIcon />
+                </Fab>
+                <Fab
                   onClick={() => this.goToLog()}
-                  spanProps={{ className: classes.rawLog }}
-                  tooltipProps={{ title: 'Raw Log' }}
-                  variant="circular"
+                  tooltip="Raw Log"
                   color="secondary">
                   <OpenInNewIcon size={20} />
-                </Button>
+                </Fab>
               </Fragment>
             }
           />

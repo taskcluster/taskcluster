@@ -22,11 +22,7 @@ export default function People({
               href={contrib.profile}
               target="_blank"
               rel="noopener noreferrer"
-              sx={{
-                height: '100%',
-                textAlign: 'center',
-                borderBottom: 'none !important',
-              }}>
+              sx={{ height: '100%', textAlign: 'center' }}>
               <CardContent>
                 <Avatar
                   alt=""

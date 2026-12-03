@@ -8,7 +8,7 @@ import Spinner from '../../../components/Spinner';
 import Dashboard from '../../../components/Dashboard';
 import HelpView from '../../../components/HelpView';
 import Search from '../../../components/Search';
-import Button from '../../../components/Button';
+import Fab from '../../../components/Fab';
 import ErrorPanel from '../../../components/ErrorPanel';
 import HooksListTable from '../../../components/HooksListTable';
 import Breadcrumbs from '../../../components/Breadcrumbs';
@@ -17,9 +17,6 @@ import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 
 @withTaskclusterClient
 @withStyles(theme => ({
-  actionButton: {
-    ...theme.mixins.fab,
-  },
   hasErrors: {
     '& td, & a': {
       color: theme.palette.error.main,
@@ -129,14 +126,12 @@ export default class ListHooks extends Component {
           ) : (
             <Typography variant="subtitle1">No hooks are defined</Typography>
           ))}
-        <Button
-          spanProps={{ className: classes.actionButton }}
-          tooltipProps={{ title: 'Create Hook' }}
+        <Fab
+          tooltip="Create Hook"
           color="secondary"
-          variant="circular"
           onClick={this.handleCreateHook}>
           <PlusIcon />
-        </Button>
+        </Fab>
       </Dashboard>
     );
   }

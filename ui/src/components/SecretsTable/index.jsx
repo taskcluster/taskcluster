@@ -97,7 +97,7 @@ export default class SecretsTable extends Component {
               </Link>
               <Button
                 requiresAuth
-                tooltipProps={{ title: 'Delete Secret' }}
+                tooltip="Delete Secret"
                 size="small"
                 onClick={() => onDialogActionOpen(name)}>
                 <DeleteIcon size={iconSize} />

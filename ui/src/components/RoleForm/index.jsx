@@ -1,7 +1,6 @@
 import React, { Component, Fragment } from 'react';
 import { oneOfType, object, string, func, bool } from 'prop-types';
 import withStyles from '../../utils/withStyles';
-import classNames from 'classnames';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import ListItemButton from '@mui/material/ListItemButton';
@@ -12,7 +11,7 @@ import DeleteIcon from 'mdi-react/DeleteIcon';
 import LinkIcon from 'mdi-react/LinkIcon';
 import TextField from '@mui/material/TextField';
 import MarkdownTextArea from '../MarkdownTextArea';
-import Button from '../Button';
+import Fab from '../Fab';
 import DiffTextArea from '../DiffTextArea';
 import SpeedDial from '../SpeedDial';
 import SpeedDialAction from '../SpeedDialAction';
@@ -24,14 +23,6 @@ import splitLines from '../../utils/splitLines';
 import scopeLink from '../../utils/scopeLink';
 
 @withStyles(theme => ({
-  fab: {
-    ...theme.mixins.fab,
-  },
-  saveRoleSpan: {
-    position: 'fixed',
-    bottom: theme.spacing(2),
-    right: theme.spacing(11),
-  },
   expandedScopesListItem: {
     paddingTop: 0,
     paddingBottom: 0,
@@ -255,30 +246,26 @@ export default class RoleForm extends Component {
           ) : null}
         </List>
         {isNewRole ? (
-          <Button
-            spanProps={{ className: classes.fab }}
-            tooltipProps={{ title: 'Save' }}
+          <Fab
+            tooltip="Save"
             requiresAuth
             disabled={loading || !isRoleDirty}
-            variant="circular"
             onClick={this.handleSaveRole}
             classes={{ root: classes.saveIcon }}>
             <ContentSaveIcon />
-          </Button>
+          </Fab>
         ) : (
           <Fragment>
-            <Button
-              spanProps={{
-                className: classNames(classes.fab, classes.saveRoleSpan),
-              }}
+            <Fab
+              slot={1}
               onClick={this.handleSaveRole}
               className={classes.saveIcon}
-              variant="circular"
-              tooltipProps={{ title: 'Save' }}
+              tooltip="Save"
+              requiresAuth
               disabled={loading || !isRoleDirty}
               classes={{ root: classes.saveIcon }}>
               <ContentSaveIcon />
-            </Button>
+            </Fab>
             <SpeedDial>
               <AuditHistorySpeedDialAction
                 entityName="role"

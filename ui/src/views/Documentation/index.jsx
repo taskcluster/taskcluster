@@ -12,6 +12,7 @@ import { DOCS_PATH_PREFIX, DOCS_MENU_ITEMS } from '../../utils/constants';
 import scrollToHash from '../../utils/scrollToHash';
 import docsTableOfContents from '../../../../generated/docs-table-of-contents.json';
 import docsSearchOptions from '../../../../generated/docs-search.json';
+import { buttonBaseClasses } from '@mui/material/ButtonBase';
 import ErrorPanel from '../../components/ErrorPanel';
 import PageMeta from './PageMeta';
 
@@ -21,7 +22,7 @@ const docPages = import.meta.glob('../../../docs/**/*.mdx');
   theme => ({
     documentation: {
       fontFamily: theme.typography.fontFamily,
-      '& a': {
+      [`& a:not(.${buttonBaseClasses.root})`]: {
         ...theme.mixins.link,
       },
     },

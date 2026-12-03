@@ -1,6 +1,5 @@
 import React, { Component, Fragment } from 'react';
 import { oneOfType, object, string, func, bool } from 'prop-types';
-import classNames from 'classnames';
 import { addYears } from 'date-fns';
 import { dump, load } from 'js-yaml';
 import withStyles from '../../utils/withStyles';
@@ -16,7 +15,7 @@ import ContentSaveIcon from 'mdi-react/ContentSaveIcon';
 import CodeEditor from '../CodeEditor';
 import TextField from '@mui/material/TextField';
 import DialogAction from '../DialogAction';
-import Button from '../Button';
+import Fab from '../Fab';
 import SpeedDial from '../SpeedDial';
 import DatePicker from '../DatePicker';
 import SpeedDialAction from '../SpeedDialAction';
@@ -25,15 +24,6 @@ import { secret } from '../../utils/prop-types';
 import yamlSchema from '../../utils/yamlSchema';
 
 @withStyles(theme => ({
-  fab: {
-    ...theme.mixins.fab,
-    ...theme.mixins.actionButton,
-  },
-  saveSecretSpan: {
-    position: 'fixed',
-    bottom: theme.spacing(2),
-    right: theme.spacing(11),
-  },
   editorListItem: {
     paddingTop: 0,
     display: 'flex',
@@ -232,31 +222,26 @@ export default class SecretForm extends Component {
           </List>
         </List>
         {isNewSecret ? (
-          <Button
-            spanProps={{ className: classes.fab }}
-            tooltipProps={{ title: 'Save Secret' }}
+          <Fab
+            tooltip="Save Secret"
             requiresAuth
             color="secondary"
-            variant="circular"
             className={classes.saveIcon}
             disabled={loading || !this.validSecret() || !isSecretDirty}
             onClick={this.handleSaveSecret}>
             <ContentSaveIcon />
-          </Button>
+          </Fab>
         ) : (
           <Fragment>
-            <Button
-              spanProps={{
-                className: classNames(classes.fab, classes.saveSecretSpan),
-              }}
-              tooltipProps={{ title: 'Save Secret' }}
-              classes={{ root: classes.successIcon }}
-              variant="circular"
+            <Fab
+              slot={1}
+              tooltip="Save Secret"
+              requiresAuth
               className={classes.saveIcon}
               disabled={loading || !this.validSecret() || !isSecretDirty}
               onClick={this.handleSaveSecret}>
               <ContentSaveIcon />
-            </Button>
+            </Fab>
             <SpeedDial>
               <AuditHistorySpeedDialAction
                 entityName="secret"

@@ -28,7 +28,7 @@ import CodeEditor from '../CodeEditor';
 import TextField from '@mui/material/TextField';
 import MarkdownTextArea from '../MarkdownTextArea';
 import DialogAction from '../DialogAction';
-import Button from '../Button';
+import Fab from '../Fab';
 import isWorkerTypeNameValid from '../../utils/isWorkerTypeNameValid';
 import {
   WorkerManagerWorkerPoolSummary,
@@ -56,16 +56,6 @@ import { green, purple, red } from '@mui/material/colors';
 @withStyles(theme => ({
   saveIcon: {
     ...theme.mixins.successIcon,
-  },
-  createIconSpan: {
-    ...theme.mixins.fab,
-    ...theme.mixins.actionButton,
-  },
-  saveIconSpan: {
-    ...theme.mixins.fab,
-    bottom: theme.spacing(2),
-    right: theme.spacing(11),
-    ...theme.mixins.actionButton,
   },
   dropdown: {
     minWidth: 200,
@@ -619,20 +609,16 @@ export default class WMWorkerPoolEditor extends Component {
           </ListItem>
         </List>
 
-        <Button
-          spanProps={{
-            className: isNewWorkerPool
-              ? classes.createIconSpan
-              : classes.saveIconSpan,
-          }}
+        <Fab
+          slot={isNewWorkerPool ? 0 : 1}
           name="saveRequest"
           disabled={!this.isValid() || !isWorkerPoolDirty}
-          tooltipProps={{ title: 'Save Worker Pool' }}
+          tooltip="Save Worker Pool"
+          requiresAuth
           onClick={this.handleOnClick}
-          classes={{ root: classes.saveIcon }}
-          variant="circular">
+          classes={{ root: classes.saveIcon }}>
           <ContentSaveIcon />
-        </Button>
+        </Fab>
 
         {!isNewWorkerPool && (
           <SpeedDial>

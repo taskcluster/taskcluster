@@ -1,12 +1,11 @@
 import React, { Component } from 'react';
 import { Notify } from '@taskcluster/client-web';
-import withStyles from '../../../utils/withStyles';
 import PlusIcon from 'mdi-react/PlusIcon';
 import qs from 'qs';
 import Spinner from '../../../components/Spinner';
 import Dashboard from '../../../components/Dashboard';
 import Search from '../../../components/Search';
-import Button from '../../../components/Button';
+import Fab from '../../../components/Fab';
 import HelpView from '../../../components/HelpView';
 import ErrorPanel from '../../../components/ErrorPanel';
 import DenylistTable from '../../../components/DenylistTable';
@@ -14,11 +13,6 @@ import withPaginatedResource from '../../../hocs/withPaginatedResource';
 import { VIEW_DENYLIST_PAGE_SIZE } from '../../../utils/constants';
 import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 
-@withStyles(theme => ({
-  plusIconSpan: {
-    ...theme.mixins.fab,
-  },
-}))
 @withTaskclusterClient
 @withPaginatedResource({
   fetch: props => options =>
@@ -54,7 +48,6 @@ export default class ViewDenylist extends Component {
 
   render() {
     const {
-      classes,
       description,
       items,
       loading,
@@ -99,14 +92,12 @@ export default class ViewDenylist extends Component {
             onPreviousPage={previousPage}
           />
         )}
-        <Button
-          spanProps={{ className: classes.plusIconSpan }}
-          tooltipProps={{ title: 'Add Address' }}
+        <Fab
+          tooltip="Add Address"
           onClick={this.handleAddressAdd}
-          variant="circular"
           color="secondary">
           <PlusIcon />
-        </Button>
+        </Fab>
       </Dashboard>
     );
   }

@@ -20,7 +20,7 @@ import urls from '../../utils/urls';
 import ErrorPanel from '../../components/ErrorPanel';
 import Dashboard from '../../components/Dashboard';
 import HelpView from '../../components/HelpView';
-import Button from '../../components/Button';
+import Fab from '../../components/Fab';
 import SpeedDial from '../../components/SpeedDial';
 import SpeedDialAction from '../../components/SpeedDialAction';
 import DataTable from '../../components/DataTable';
@@ -76,10 +76,6 @@ const getBindingsFromProps = props => {
   },
   ccRoute: {
     whiteSpace: 'nowrap',
-  },
-  startStopIconSpan: {
-    ...theme.mixins.fab,
-    right: theme.spacing(11),
   },
 }))
 export default class PulseMessages extends Component {
@@ -306,24 +302,22 @@ export default class PulseMessages extends Component {
           />
         </List>
         {listening ? (
-          <Button
-            variant="circular"
-            spanProps={{ className: classes.startStopIconSpan }}
-            tooltipProps={{ title: 'Stop Listening' }}
+          <Fab
+            slot={1}
+            tooltip="Stop Listening"
             onClick={this.handleStopListening}
             className={classes.stopIcon}>
             <StopIcon />
-          </Button>
+          </Fab>
         ) : (
-          <Button
-            variant="circular"
-            spanProps={{ className: classes.startStopIconSpan }}
-            tooltipProps={{ title: 'Start Listening' }}
+          <Fab
+            slot={1}
+            tooltip="Start Listening"
             onClick={this.handleStartListening}
             className={classes.playIcon}
             disabled={!bindings.length}>
             <PlayIcon />
-          </Button>
+          </Fab>
         )}
         <SpeedDial>
           <SpeedDialAction

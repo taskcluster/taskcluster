@@ -11,7 +11,7 @@ import Spinner from '../../../components/Spinner';
 import CodeEditor from '../../../components/CodeEditor';
 import HelpView from '../../../components/HelpView';
 import Dashboard from '../../../components/Dashboard/index';
-import Button from '../../../components/Button';
+import Fab from '../../../components/Fab';
 import ErrorPanel from '../../../components/ErrorPanel';
 import splitLines from '../../../utils/splitLines';
 import queryParamToArray from '../../../utils/queryParamToArray';
@@ -21,9 +21,6 @@ import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 
 @withTaskclusterClient
 @withStyles(theme => ({
-  actionButton: {
-    ...theme.mixins.fab,
-  },
   editor: {
     marginBottom: theme.spacing(2),
   },
@@ -125,14 +122,12 @@ export default class ScopesetExpander extends Component {
             </List>
           </Fragment>
         )}
-        <Button
-          tooltipProps={{ title: 'Expand Scopes' }}
-          spanProps={{ className: classes.actionButton }}
+        <Fab
+          tooltip="Expand Scopes"
           color="secondary"
-          variant="circular"
           onClick={this.handleExpandScopesClick}>
           <ArrowExpandVerticalIcon />
-        </Button>
+        </Fab>
       </Dashboard>
     );
   }

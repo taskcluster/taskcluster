@@ -221,11 +221,12 @@ exports[`should render ListHookGroupss page 1`] = `
         </table>
       </div>
       <span
-        aria-label="Create Hook"
-        class="css-c9c6yg-ListHookGroups-actionButton"
+        class="css-1fzr2zs"
         data-mui-internal-clone-element="true"
+        title="Create Hook"
       >
         <button
+          aria-label="Create Hook"
           class="MuiButtonBase-root MuiFab-root MuiFab-circular MuiFab-sizeLarge MuiFab-secondary css-1v75y01-MuiButtonBase-root-MuiFab-root"
           tabindex="0"
           type="button"
