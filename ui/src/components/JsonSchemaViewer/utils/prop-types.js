@@ -92,7 +92,3 @@ export const refTreeNode = shape({
  * Can either be a basic tree node type or a ref tree node type.
  */
 export const treeNodeTypes = oneOfType([basicTreeNode, refTreeNode]);
-/**
- * Empty Function to use for default props
- */
-export const NOOP = () => {};

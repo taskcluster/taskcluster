@@ -4,7 +4,11 @@ import TableLayout from './TableLayout';
 import LeftCell from './LeftCell';
 import RightCell from './RightCell';
 import { treeNodeTypes } from '../../utils/prop-types';
-import { createSchemaTree } from '../../utils/schemaTree';
+import {
+  createSchemaTree,
+  expandRefNode,
+  shrinkRefNode,
+} from '../../utils/schemaTree';
 import {
   COMBINATION_TYPES,
   NESTED_TYPES,
@@ -19,22 +23,30 @@ function SchemaTable({ schemaTree, setSchemaTree, references }) {
    * of a left and right element
    */
   function createSingleRow(treeNode, refType = 'none') {
+    const { schema, path } = treeNode;
     /**
-     * If the row to create is a refType (either 'default' or 'expanded'),
-     * make sure to pass 'setSchemaTree' method to change the state of the
-     * schemaTree. Else, pass null as prop instead.
+     * If treeNode is $ref type, create ref expand/shrink action
+     * to be used to expand or collapse a row depending on the refType prop.
+     * (will be applied to the first line of the row)
      */
-    const updateFunc = refType === 'none' ? null : setSchemaTree;
-    const refs = refType === 'none' ? null : references;
+    const onToggle = {
+      none: undefined,
+      default: () =>
+        setSchemaTree(prev => expandRefNode(prev, treeNode, references)),
+      expanded: () => setSchemaTree(prev => shrinkRefNode(prev, treeNode)),
+    }[refType];
 
     return {
       left: (
         <LeftCell
           key={`left-row-${rows.length + 1}`}
-          treeNode={treeNode}
-          refType={refType}
-          setSchemaTree={updateFunc}
-          references={refs}
+          name={schema._name}
+          type={schema._type}
+          required={schema._required}
+          contains={schema._contains}
+          depth={path.length}
+          expanded={refType === 'expanded'}
+          onToggle={onToggle}
         />
       ),
       right: (
