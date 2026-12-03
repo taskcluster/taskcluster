@@ -12,6 +12,16 @@ export const COMBINATION_TYPES: string[] = ['allOf', 'anyOf', 'oneOf', 'not'];
  */
 export const REF_TYPE = '$ref';
 /**
+ * Keywords next to a $ref that describe where it is used.
+ * They are kept when expanding the $ref.
+ */
+export const ANNOTATION_KEYWORDS: string[] = [
+  'title',
+  'description',
+  'default',
+  'examples',
+];
+/**
  * Custom type keywords used to define schemas used for literal schemas,
  * which are used to create literal rows, such as a closing or separating row.
  */

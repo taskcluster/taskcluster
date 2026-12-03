@@ -1,5 +1,10 @@
 import type { JsonSchema } from '../types';
-import { COMBINATION_TYPES, ERROR_TYPE, REF_TYPE } from './constants';
+import {
+  ANNOTATION_KEYWORDS,
+  COMBINATION_TYPES,
+  ERROR_TYPE,
+  REF_TYPE,
+} from './constants';
 import resolveRef from './resolveRef';
 
 export interface SchemaNode {
@@ -160,9 +165,16 @@ export function expandRef(
   const { name, required, contains, path } = refNode;
   let { schema, baseId } = refNode;
   const seen = new Set<unknown>();
+  const annotations: JsonSchema = {};
 
   try {
     while ('$ref' in schema) {
+      for (const keyword of ANNOTATION_KEYWORDS) {
+        if (keyword in schema && !(keyword in annotations)) {
+          annotations[keyword] = schema[keyword];
+        }
+      }
+
       const resolved = resolveRef(schema.$ref as string, baseId, references);
 
       if (seen.has(resolved.schema)) {
@@ -173,6 +185,8 @@ export function expandRef(
       schema = resolved.schema as JsonSchema;
       baseId = resolved.id;
     }
+
+    schema = { ...schema, ...annotations };
   } catch (error) {
     schema = { type: ERROR_TYPE, description: (error as Error).message };
   }

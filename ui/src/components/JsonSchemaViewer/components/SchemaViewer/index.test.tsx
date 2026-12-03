@@ -226,6 +226,31 @@ describe('SchemaViewer', () => {
     expect(rows()).toEqual(['{', 'a:', '}']);
   });
 
+  it('keeps the annotations next to $refs when expanding them', () => {
+    renderSchema({
+      type: 'object',
+      properties: {
+        a: { $ref: '#/definitions/b', description: 'Where a is used' },
+      },
+      definitions: {
+        b: { $ref: '#/definitions/c', title: 'B', default: 'x', minimum: 1 },
+        c: { type: 'string', title: 'C', description: 'What c is' },
+      },
+    });
+
+    toggle('a');
+
+    const cell = screen.getAllByRole('cell')[1];
+
+    expect(screen.getByText('B')).toBeTruthy();
+    expect(screen.getByText('Where a is used')).toBeTruthy();
+    expect(screen.queryByText('C')).toBeNull();
+    expect(screen.queryByText('What c is')).toBeNull();
+    expect(
+      [...cell.querySelectorAll('.MuiChip-label')].map(c => c.textContent)
+    ).toEqual(['default: x']);
+  });
+
   it('resolves $refs in a referenced schema against its own document', () => {
     renderSchema(
       {
