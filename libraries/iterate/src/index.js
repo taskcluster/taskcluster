@@ -97,12 +97,11 @@ class Iterate extends events.EventEmitter {
   // Call the handler, with a watchdog that lives as long as the handler runs
   startRun() {
     const watchdog = new WatchDog(this.watchdogTime);
-    const run = { watchdog, expired: false };
+    const run = { watchdog };
     // Rejects when the watchdog expires. Once expired, it stays expired
     run.expiredPromise = new Promise((_resolve, reject) => {
       watchdog.once('expired', () => {
         debug('watchdog expired');
-        run.expired = true;
         reject(new Error('watchdog exceeded'));
       });
     });
