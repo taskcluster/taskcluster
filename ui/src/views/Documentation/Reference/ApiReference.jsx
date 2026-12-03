@@ -36,15 +36,11 @@ export default class ApiReference extends Component {
 
   render() {
     const { serviceName, apiVersion } = this.props;
-    const { filename, ref, version } = findRefDoc({
+    const { filename, ref } = findRefDoc({
       type: 'api',
       serviceName,
       apiVersion,
     });
-
-    if (version !== 0) {
-      throw new Error(`Reference document version ${version} not supported`);
-    }
 
     const Description = descriptions[filename];
 
