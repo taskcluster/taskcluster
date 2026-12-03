@@ -8,8 +8,6 @@ import Markdown from '../../../Markdown';
 import type { JsonSchema } from '../../types';
 import { SKIP_KEYWORDS, TOOLTIP_DESCRIPTIONS } from '../../utils/constants';
 
-const tooltipDescriptions: Record<string, string> = TOOLTIP_DESCRIPTIONS;
-
 export interface RightCellProps {
   schema: JsonSchema;
 }
@@ -41,7 +39,7 @@ function KeywordChip({ keyword, value }: { keyword: string; value: unknown }) {
     Object.keys(value).length > 0
   ) {
     return (
-      <Tooltip title={tooltipDescriptions[keyword]}>
+      <Tooltip title={TOOLTIP_DESCRIPTIONS[keyword]}>
         <Chip
           label={keyword}
           icon={<InfoIcon fontSize="inherit" />}
