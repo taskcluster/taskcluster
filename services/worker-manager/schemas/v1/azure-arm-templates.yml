@@ -115,42 +115,44 @@ properties:
 
           Example resource:
 
-            {
-              "name": "[parameters('vmName')]",
-              "tags": "[parameters('tags')]",
-              "type": "Microsoft.Compute/virtualMachines",
-              "location": "[parameters('location')]",
-              "dependsOn": [ "[resourceId('Microsoft.Network/networkInterfaces', variables('nicName'))]" ],
-              "apiVersion": "2023-03-01",
-              "properties": {
-                "priority": "[parameters('priority')]",
-                "osProfile": {
-                  "computerName": "[parameters('computerName')]",
-                  "customData": "[parameters('customData')]",
-                  "adminPassword": "[parameters('adminPassword')]",
-                  "adminUsername": "[parameters('adminUsername')]",
-                  "windowsConfiguration": { "timeZone": "UTC", "enableAutomaticUpdates": true }
-                },
-                "evictionPolicy": "[if(equals(parameters('priority'), 'Spot'), parameters('evictionPolicy'), json('null'))]",
-                "networkProfile": {
-                  "networkInterfaces": [ {
-                    "id": "[resourceId('Microsoft.Network/networkInterfaces', variables('nicName'))]",
-                    "properties": { "deleteOption": "Delete" }
-                  }]
-                },
-                "storageProfile": {
-                  "imageReference": { "id": "[parameters('imageId')]"},
-                  "osDisk": {
-                    "osType": "Windows",
-                    "caching": "[parameters('osDiskCaching')]",
-                    "createOption": "FromImage",
-                    "deleteOption": "Delete",
-                    "diffDiskSettings": { "option": "[parameters('diffDiskOption')]" }
-                  },
-                },
-                "hardwareProfile": { "vmSize": "[parameters('vmSize')]" }
-              }
+          ```json
+          {
+            "name": "[parameters('vmName')]",
+            "tags": "[parameters('tags')]",
+            "type": "Microsoft.Compute/virtualMachines",
+            "location": "[parameters('location')]",
+            "dependsOn": [ "[resourceId('Microsoft.Network/networkInterfaces', variables('nicName'))]" ],
+            "apiVersion": "2023-03-01",
+            "properties": {
+              "priority": "[parameters('priority')]",
+              "osProfile": {
+                "computerName": "[parameters('computerName')]",
+                "customData": "[parameters('customData')]",
+                "adminPassword": "[parameters('adminPassword')]",
+                "adminUsername": "[parameters('adminUsername')]",
+                "windowsConfiguration": { "timeZone": "UTC", "enableAutomaticUpdates": true }
+              },
+              "evictionPolicy": "[if(equals(parameters('priority'), 'Spot'), parameters('evictionPolicy'), json('null'))]",
+              "networkProfile": {
+                "networkInterfaces": [ {
+                  "id": "[resourceId('Microsoft.Network/networkInterfaces', variables('nicName'))]",
+                  "properties": { "deleteOption": "Delete" }
+                }]
+              },
+              "storageProfile": {
+                "imageReference": { "id": "[parameters('imageId')]"},
+                "osDisk": {
+                  "osType": "Windows",
+                  "caching": "[parameters('osDiskCaching')]",
+                  "createOption": "FromImage",
+                  "deleteOption": "Delete",
+                  "diffDiskSettings": { "option": "[parameters('diffDiskOption')]" }
+                }
+              },
+              "hardwareProfile": { "vmSize": "[parameters('vmSize')]" }
             }
+          }
+          ```
 
         required:
           - location
