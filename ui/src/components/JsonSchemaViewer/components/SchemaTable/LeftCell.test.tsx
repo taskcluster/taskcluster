@@ -11,6 +11,7 @@ describe('LeftCell', () => {
 
     expect(container.textContent).toBe('a:string*');
     expect(screen.getByLabelText('Required property')).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it.each([
@@ -33,21 +34,20 @@ describe('LeftCell', () => {
     ).toBeTruthy();
   });
 
-  it('toggles $refs on click and on enter', () => {
+  it('toggles $refs', () => {
     const onToggle = vi.fn();
     const { rerender } = renderWithTheme(
       <LeftCell name="a" type="$ref" depth={0} onToggle={onToggle} />
     );
-    const row = screen.getByRole('button', { name: /^a:/ });
+    const button = () => screen.getByRole('button', { name: 'a: $ref' });
 
-    expect(screen.getByRole('button', { name: 'expand-ref' })).toBeTruthy();
-    fireEvent.click(row);
-    fireEvent.keyDown(row, { key: 'Enter' });
-    expect(onToggle).toHaveBeenCalledTimes(2);
+    expect(button().getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(button());
+    expect(onToggle).toHaveBeenCalled();
 
     rerender(
       <LeftCell name="a" type="$ref" depth={0} expanded onToggle={onToggle} />
     );
-    expect(screen.getByRole('button', { name: 'shrink-ref' })).toBeTruthy();
+    expect(button().getAttribute('aria-expanded')).toBe('true');
   });
 });

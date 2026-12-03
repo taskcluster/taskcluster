@@ -68,32 +68,26 @@ function RefRows({
   const onToggle = () =>
     setExpandedNode(prev => (prev ? null : expandRef(node, references)));
 
-  if (!expandedNode) {
-    return <Row node={node} toggle={{ expanded: false, onToggle }} />;
-  }
-
   return (
-    <NodeRows
-      node={expandedNode}
-      references={references}
-      toggle={{ expanded: true, onToggle }}
-    />
+    <>
+      <Row
+        node={expandedNode ?? node}
+        toggle={{ expanded: Boolean(expandedNode), onToggle }}
+      />
+      {expandedNode && (
+        <ChildRows node={expandedNode} references={references} />
+      )}
+    </>
   );
 }
 
-function NodeRows({
+function ChildRows({
   node,
   references,
-  toggle,
 }: {
   node: SchemaNode;
   references: References;
-  toggle?: Toggle;
 }) {
-  if (isRef(node)) {
-    return <RefRows node={node} references={references} />;
-  }
-
   const { type, path, children } = node;
   const isCombination =
     typeof type === 'string' && COMBINATION_TYPES.includes(type);
@@ -101,7 +95,6 @@ function NodeRows({
 
   return (
     <>
-      <Row node={node} toggle={toggle} />
       {children.map((child, i) => (
         <Fragment key={child.path.join('.')}>
           {isCombination && i > 0 && (
@@ -111,6 +104,25 @@ function NodeRows({
         </Fragment>
       ))}
       {isNested && <LiteralRow type={type} depth={path.length} />}
+    </>
+  );
+}
+
+function NodeRows({
+  node,
+  references,
+}: {
+  node: SchemaNode;
+  references: References;
+}) {
+  if (isRef(node)) {
+    return <RefRows node={node} references={references} />;
+  }
+
+  return (
+    <>
+      <Row node={node} />
+      <ChildRows node={node} references={references} />
     </>
   );
 }

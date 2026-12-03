@@ -1,6 +1,6 @@
-import { Fragment, type KeyboardEvent } from 'react';
+import { Fragment } from 'react';
 import Box from '@mui/material/Box';
-import IconButton from '@mui/material/IconButton';
+import ButtonBase from '@mui/material/ButtonBase';
 import { styled } from '@mui/material/styles';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
@@ -55,7 +55,7 @@ function TypeSymbol({ type }: { type: LeftCellProps['type'] }) {
   if (!type) {
     return (
       <Tooltip title={TOOLTIP_DESCRIPTIONS.noType}>
-        <Box sx={{ display: 'flex', alignItems: 'center' }}>
+        <Box component="span" sx={{ display: 'flex', alignItems: 'center' }}>
           <WarningIcon />
         </Box>
       </Tooltip>
@@ -101,53 +101,60 @@ export default function LeftCell({
   required,
   contains,
   depth,
-  expanded,
+  expanded = false,
   onToggle,
 }: LeftCellProps) {
-  const interactiveProps = onToggle && {
-    onClick: onToggle,
-    onKeyDown: (event: KeyboardEvent) => {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        onToggle();
-      }
-    },
-    role: 'button',
-    tabIndex: 0,
-  };
+  const content = (
+    <Typography
+      component="span"
+      variant="subtitle2"
+      sx={{ display: 'flex', alignItems: 'center', my: 1, ml: depth * 2 }}>
+      {name && (
+        <Box component="span" sx={{ mr: 0.5, fontFamily: 'monospace' }}>
+          {`${name}:`}
+        </Box>
+      )}
+      <TypeSymbol type={type} />
+      {required ? (
+        <Tooltip title={TOOLTIP_DESCRIPTIONS.required}>
+          <Prefix>*</Prefix>
+        </Tooltip>
+      ) : (
+        contains && (
+          <Tooltip title={TOOLTIP_DESCRIPTIONS.contains}>
+            <Prefix>⊃</Prefix>
+          </Tooltip>
+        )
+      )}
+      {onToggle && (
+        <Box
+          component="span"
+          aria-hidden
+          className="chevron"
+          sx={{ display: 'flex', ml: 1, p: '5px', borderRadius: '50%' }}>
+          {expanded ? <ShrinkIcon size={24} /> : <ExpandIcon size={24} />}
+        </Box>
+      )}
+    </Typography>
+  );
+
+  if (!onToggle) {
+    return content;
+  }
 
   return (
-    <div {...interactiveProps}>
-      <Typography
-        component="div"
-        variant="subtitle2"
-        sx={{ display: 'flex', alignItems: 'center', my: 1, ml: depth * 2 }}>
-        {name && (
-          <Box component="span" sx={{ mr: 0.5, fontFamily: 'monospace' }}>
-            {`${name}:`}
-          </Box>
-        )}
-        <TypeSymbol type={type} />
-        {required ? (
-          <Tooltip title={TOOLTIP_DESCRIPTIONS.required}>
-            <Prefix>*</Prefix>
-          </Tooltip>
-        ) : (
-          contains && (
-            <Tooltip title={TOOLTIP_DESCRIPTIONS.contains}>
-              <Prefix>⊃</Prefix>
-            </Tooltip>
-          )
-        )}
-        {onToggle && (
-          <IconButton
-            sx={{ ml: 1 }}
-            aria-label={expanded ? 'shrink-ref' : 'expand-ref'}
-            size="small">
-            {expanded ? <ShrinkIcon size={24} /> : <ExpandIcon size={24} />}
-          </IconButton>
-        )}
-      </Typography>
-    </div>
+    <ButtonBase
+      aria-expanded={expanded}
+      onClick={onToggle}
+      sx={{
+        display: 'flex',
+        width: '100%',
+        justifyContent: 'flex-start',
+        textAlign: 'left',
+        '&:hover .chevron': { bgcolor: 'action.hover' },
+        '&.Mui-focusVisible .chevron': { bgcolor: 'action.focus' },
+      }}>
+      {content}
+    </ButtonBase>
   );
 }
