@@ -1,6 +1,6 @@
 import { clone } from 'ramda';
 import { isAbsolute, dirname, resolve } from 'path';
-import { COMBINATION_TYPES, REF_TYPE, CUSTOM_KEYWORDS } from './constants';
+import { COMBINATION_TYPES, REF_TYPE } from './constants';
 
 /**
  * Generate a tree that illustrates the recursive structure of a schema.
@@ -344,18 +344,16 @@ export function expandRefNode(schemaTree, refDefaultNode, references) {
    * cache the referenced schema within the ref node.
    */
   if (!refNode.expandedNode) {
-    const referencedSchema = fetchRefSchema(
-      refDefaultNode.schema._id,
-      refDefaultNode.schema.$ref,
-      references
-    );
+    const referencedSchema = {
+      ...fetchRefSchema(
+        refDefaultNode.schema._id,
+        refDefaultNode.schema.$ref,
+        references
+      ),
+    };
 
-    /**
-     * If the ref node's default node has custom fields,
-     * also include those same fields within the expanded node.
-     */
-    CUSTOM_KEYWORDS.forEach(keyword => {
-      if (keyword in refDefaultNode.schema && !(keyword in referencedSchema)) {
+    ['_id', '_name', '_required', '_contains'].forEach(keyword => {
+      if (keyword in refDefaultNode.schema) {
         referencedSchema[keyword] = refDefaultNode.schema[keyword];
       }
     });
