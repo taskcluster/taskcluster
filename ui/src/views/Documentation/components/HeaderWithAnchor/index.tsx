@@ -24,21 +24,26 @@ const variants = {
 } as const;
 
 const sx: SxProps<Theme> = theme => ({
+  display: 'flex',
+  alignItems: 'baseline',
   color: theme.palette.text.primary,
   marginTop: theme.spacing(4),
   [`&${FIRST_CHILD}`]: {
     marginTop: 0,
   },
-  '& .anchor-link-style': {
-    display: 'none',
-  },
-  '&:hover .anchor-link-style': {
-    display: 'inline',
+  '&& .anchor-link-style': {
+    opacity: 0,
+    marginLeft: '0.25em',
     padding: `0 ${theme.spacing(1)}`,
     color: theme.palette.text.hint,
+    borderBottom: 'none',
     '&:hover': {
       color: theme.palette.text.primary,
+      borderBottom: 'none',
     },
+  },
+  '&&:hover .anchor-link-style, && .anchor-link-style:focus-visible': {
+    opacity: 1,
   },
   '& code': {
     fontSize: 'inherit',
@@ -72,19 +77,18 @@ export default function HeaderWithAnchor({
   children,
   ...props
 }: HeaderWithAnchorProps) {
-  const anchorId = id || kebabCase(childrenToText(children));
+  const text = childrenToText(children);
+  const anchorId = id || kebabCase(text);
 
   return (
-    <Typography
-      gutterBottom
-      id={anchorId}
-      component={type}
-      variant={variants[type]}
-      sx={sx}
-      {...props}>
-      {children}
-      <span>&nbsp;</span>
-      <a className="anchor-link-style" href={`#${anchorId}`}>
+    <Typography component="div" variant={variants[type]} gutterBottom sx={sx}>
+      <Typography component={type} variant="inherit" id={anchorId} {...props}>
+        {children}
+      </Typography>
+      <a
+        className="anchor-link-style"
+        href={`#${anchorId}`}
+        aria-label={`Section: ${text}`}>
         #
       </a>
     </Typography>

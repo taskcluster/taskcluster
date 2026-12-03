@@ -9,14 +9,14 @@ describe('HeaderWithAnchor', () => {
 
     const heading = screen.getByRole('heading', { level: 1 });
     expect(heading.id).toBe('static-clients');
-    expect(heading.className).toContain('MuiTypography-h4');
+    expect(heading.parentElement?.className).toContain('MuiTypography-h4');
   });
 
   it('renders the requested heading level', () => {
     renderWithTheme(<HeaderWithAnchor type="h3">Functions</HeaderWithAnchor>);
 
     const heading = screen.getByRole('heading', { level: 3 });
-    expect(heading.className).toContain('MuiTypography-h6');
+    expect(heading.parentElement?.className).toContain('MuiTypography-h6');
   });
 
   it('derives the id from nested text', () => {
@@ -27,7 +27,7 @@ describe('HeaderWithAnchor', () => {
     );
 
     expect(screen.getByRole('heading').id).toBe('put-url-upload-method');
-    expect(screen.getByText('#').getAttribute('href')).toBe(
+    expect(screen.getByRole('link').getAttribute('href')).toBe(
       '#put-url-upload-method'
     );
   });
@@ -38,6 +38,6 @@ describe('HeaderWithAnchor', () => {
     );
 
     expect(screen.getByRole('heading').id).toBe('custom');
-    expect(screen.getByText('#').getAttribute('href')).toBe('#custom');
+    expect(screen.getByRole('link').getAttribute('href')).toBe('#custom');
   });
 });
