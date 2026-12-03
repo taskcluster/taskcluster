@@ -1,6 +1,6 @@
 import { clone } from 'ramda';
-import { isAbsolute, dirname, resolve } from 'path';
 import { COMBINATION_TYPES, REF_TYPE } from './constants';
+import resolveRef from './resolveRef';
 
 /**
  * Generate a tree that illustrates the recursive structure of a schema.
@@ -344,15 +344,18 @@ export function expandRefNode(schemaTree, refDefaultNode, references) {
    * cache the referenced schema within the ref node.
    */
   if (!refNode.expandedNode) {
-    const referencedSchema = {
-      ...fetchRefSchema(
-        refDefaultNode.schema._id,
-        refDefaultNode.schema.$ref,
-        references
-      ),
-    };
+    const { _id, $ref } = refDefaultNode.schema;
+    let referencedSchema;
 
-    ['_id', '_name', '_required', '_contains'].forEach(keyword => {
+    try {
+      const { id, schema } = resolveRef($ref, _id, references);
+
+      referencedSchema = { ...schema, _id: id };
+    } catch (error) {
+      referencedSchema = { type: 'error', description: error.message, _id };
+    }
+
+    ['_name', '_required', '_contains'].forEach(keyword => {
       if (keyword in refDefaultNode.schema) {
         referencedSchema[keyword] = refDefaultNode.schema[keyword];
       }
@@ -369,103 +372,4 @@ export function expandRefNode(schemaTree, refDefaultNode, references) {
   }
 
   return cloneTree;
-}
-
-/**
- * Fetch the reference schema defined by the $ref
- * @param {string} refNodeId ref default node schema's $id value
- * @param {string} refString ref default node schema's $ref value
- * @param {object} references collection of schema references
- * @returns {object} $ref schema
- */
-function fetchRefSchema(refNodeId, refString, references) {
-  const [sourcePath, definitionPath] = refString.split('#');
-  const refNodePath = refNodeId.slice(0, -1);
-
-  try {
-    /**
-     * Find the source for the reference.
-     */
-    const refSchemaPath = resolveFullPath(sourcePath, refNodePath);
-    const refSchemaId = refSchemaPath.concat('#');
-    let ptr = references[refSchemaId];
-
-    if (!ptr) {
-      throw new Error(`Cannot find reference to \`${refSchemaId}\`.`);
-    }
-
-    /**
-     * Find the definition within the source.
-     */
-    const parameters = definitionPath.split('/');
-
-    parameters.forEach((parameter, i) => {
-      // skip over first parameter since it defaults to empty string ""
-      if (i > 0) {
-        if (!(parameter in ptr)) {
-          throw new Error(
-            `Cannot find \`${definitionPath}\` in \`${refSchemaId}\`.`
-          );
-        }
-
-        ptr = ptr[parameter];
-      }
-    });
-
-    return ptr;
-  } catch (error) {
-    /**
-     * If cannot find the $ref,
-     */
-    const errorSchema = {
-      type: 'error',
-      description: error.message,
-    };
-
-    return errorSchema;
-  }
-}
-
-/**
- * Find the full path of the given source path.
- * @param {string} sourcePath  path of source to find
- * @param {string} currentPath path to resolve when source has relative path
- * @returns {string} full path of the source
- */
-function resolveFullPath(sourcePath, currentPath) {
-  /**
-   * If the source is empty (self-reference to itself),
-   * return the current path.
-   */
-  if (sourcePath.length === 0) {
-    return currentPath;
-  }
-
-  if (!isAbsolute(sourcePath)) {
-    try {
-      /**
-       * If the source is a URI (ex. "http://json-schema.org/draft-06/schema"),
-       * return the path as-is.
-       */
-      const uri = new URL(sourcePath);
-
-      return uri.toString();
-    } catch (error) {
-      /**
-       * If the source has a relative path (ex. "example.json"),
-       * resolve the path against the current path.
-       */
-      if (error instanceof TypeError) {
-        const currentDir = dirname(currentPath);
-
-        return resolve(currentDir, sourcePath);
-      }
-    }
-  }
-
-  /**
-   * Else, the source has an absolute path (ex. "schemas/example.json")
-   * return the path as-is.
-   */
-  return sourcePath;
 }
