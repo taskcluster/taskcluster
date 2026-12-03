@@ -2,7 +2,7 @@ import React, { useState, Fragment } from 'react';
 import { arrayOf } from 'prop-types';
 import Header from '../Header';
 import SchemaTable from '../SchemaTable';
-import SourceView from '../SourceView';
+import Code from '../../../Code';
 import { schema } from '../../utils/prop-types';
 import { createSchemaTree } from '../../utils/schemaTree';
 
@@ -45,7 +45,7 @@ function SchemaViewer({ schema = NULL_SCHEMA, references = [] }) {
         toggleMode={handleViewToggle}
       />
       {sourceMode ? (
-        <SourceView schema={schema} />
+        <Code language="json">{JSON.stringify(schema, null, 2)}</Code>
       ) : (
         <SchemaTable
           schemaTree={schemaTree}
