@@ -30,7 +30,9 @@ function Row({ node, toggle }: { node: SchemaNode; toggle?: Toggle }) {
           onToggle={toggle?.onToggle}
         />
       }
-      right={<RightCell schema={node.schema} />}
+      right={
+        <RightCell schema={node.schema} requirements={node.requirements} />
+      }
     />
   );
 }

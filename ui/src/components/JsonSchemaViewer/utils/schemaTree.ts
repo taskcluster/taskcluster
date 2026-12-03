@@ -18,11 +18,20 @@ export interface SchemaNode {
    */
   path: number[];
   children: SchemaNode[];
+  requirements?: Requirement[];
+}
+
+export interface Requirement {
+  keyword: string;
+  /** The `required` names of each option. */
+  options: string[][];
 }
 
 type NodeContext = Partial<
   Pick<SchemaNode, 'baseId' | 'name' | 'required' | 'contains'>
->;
+> & {
+  inheritedType?: SchemaNode['type'];
+};
 
 export function isRef(node: SchemaNode) {
   return '$ref' in node.schema;
@@ -43,6 +52,26 @@ function schemaType(schema: JsonSchema): SchemaNode['type'] {
 }
 
 /**
+ * The `required` names of each option of a combination, if its options only
+ * have `required`, e.g. `oneOf: [{ required: ['a'] }, { required: ['b'] }]`.
+ */
+function requiredOnly(combination: unknown) {
+  const options = Array.isArray(combination) ? combination : [combination];
+  const isRequiredOnly = options.every(
+    option =>
+      typeof option === 'object' &&
+      option !== null &&
+      Object.keys(option).length === 1 &&
+      'required' in option &&
+      Array.isArray(option.required)
+  );
+
+  return isRequiredOnly
+    ? options.map(option => option.required as string[])
+    : undefined;
+}
+
+/**
  * Generate a tree that illustrates the recursive structure of a schema.
  *
  * @param schema
@@ -53,10 +82,11 @@ export function createSchemaTree(
   path: number[] = [],
   context: NodeContext = {}
 ): SchemaNode {
+  const { inheritedType, ...nodeContext } = context;
   const node: SchemaNode = {
-    ...context,
+    ...nodeContext,
     schema,
-    type: schemaType(schema),
+    type: schemaType(schema) ?? inheritedType,
     baseId: schema.$id ?? context.baseId ?? '',
     path,
     children: [],
@@ -79,9 +109,13 @@ export function createSchemaTree(
     const options = schema[node.type];
 
     for (const option of Array.isArray(options) ? options : [options]) {
-      addChild(option);
+      addChild(option, { inheritedType });
     }
-  } else if (node.type === 'array') {
+
+    return node;
+  }
+
+  if (node.type === 'array') {
     const { items, contains } = schema;
 
     if (items !== undefined) {
@@ -98,6 +132,21 @@ export function createSchemaTree(
 
     for (const [name, property] of Object.entries(schema.properties)) {
       addChild(property, { name, required: required.has(name) });
+    }
+  }
+
+  // Combinations next to a type, e.g. `{ type: 'string', anyOf: [...] }`
+  for (const keyword of COMBINATION_TYPES) {
+    if (!(keyword in schema)) {
+      continue;
+    }
+
+    const options = requiredOnly(schema[keyword]);
+
+    if (options) {
+      node.requirements = [...(node.requirements ?? []), { keyword, options }];
+    } else {
+      addChild({ [keyword]: schema[keyword] }, { inheritedType: node.type });
     }
   }
 

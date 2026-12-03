@@ -74,6 +74,13 @@ export const COMBINATION_SYMBOLS: Record<string, string> = {
   or: '// or',
   nor: '// nor',
 };
+
+export const REQUIREMENT_LABELS: Record<string, string> = {
+  allOf: 'requires all of',
+  anyOf: 'requires at least one of',
+  oneOf: 'requires exactly one of',
+  not: 'must not have all of',
+};
 /**
  * Descriptions used for keywords displayed with tooltip.
  */

@@ -72,6 +72,50 @@ describe('SchemaViewer', () => {
     expect(rows()).toEqual(['// Not', 'null']);
   });
 
+  it('renders combinations next to a type', () => {
+    renderSchema({
+      type: 'string',
+      anyOf: [{ format: 'uri' }, { format: 'regex' }],
+    });
+
+    expect(rows()).toEqual([
+      'string',
+      '// Any of',
+      'string',
+      '// or',
+      'string',
+    ]);
+  });
+
+  it('renders combinations next to object properties', () => {
+    renderSchema({
+      type: 'object',
+      properties: { a: { type: 'string' } },
+      oneOf: [{ properties: { b: { type: 'number' } } }],
+    });
+
+    expect(rows()).toEqual([
+      '{',
+      'a:string',
+      '// One of',
+      '{',
+      'b:number',
+      '}',
+      '}',
+    ]);
+  });
+
+  it('describes combinations of required properties next to a type', () => {
+    renderSchema({
+      type: 'object',
+      properties: { a: { type: 'string' }, b: { type: 'string' } },
+      oneOf: [{ required: ['a'] }, { required: ['b'] }],
+    });
+
+    expect(rows()).toEqual(['{', 'a:string', 'b:string', '}']);
+    expect(screen.getByText('requires exactly one of: a, b')).toBeTruthy();
+  });
+
   it('expands and collapses $refs', () => {
     renderSchema(
       {

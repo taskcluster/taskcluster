@@ -34,6 +34,31 @@ describe('RightCell', () => {
     ).toEqual(['pattern: ^a$', 'enum: a,b', 'default: [ ]', 'examples: { }']);
   });
 
+  it('shows required names that are not properties', () => {
+    const { container } = renderWithTheme(
+      <RightCell
+        schema={{ properties: { a: {} }, required: ['a', 'b', 'c'] }}
+      />
+    );
+
+    expect(
+      [...container.querySelectorAll('.MuiChip-label')].map(c => c.textContent)
+    ).toEqual(['required: b, c']);
+  });
+
+  it.each([
+    ['oneOf', [['a'], ['b', 'c']], 'requires exactly one of: a, b and c'],
+    ['anyOf', [['a'], ['b']], 'requires at least one of: a, b'],
+    ['allOf', [['a'], ['b']], 'requires all of: a, b'],
+    ['not', [['a', 'b']], 'must not have all of: a, b'],
+  ])('describes %s requirements', (keyword, options, label) => {
+    renderWithTheme(
+      <RightCell schema={{}} requirements={[{ keyword, options }]} />
+    );
+
+    expect(screen.getByText(label)).toBeTruthy();
+  });
+
   it('describes complex keywords in a tooltip', () => {
     renderWithTheme(
       <RightCell schema={{ additionalProperties: { type: 'string' } }} />

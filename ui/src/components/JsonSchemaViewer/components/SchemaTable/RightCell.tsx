@@ -6,10 +6,24 @@ import Typography from '@mui/material/Typography';
 import InfoIcon from 'mdi-react/InformationOutlineIcon';
 import Markdown from '../../../Markdown';
 import type { JsonSchema } from '../../types';
-import { SKIP_KEYWORDS, TOOLTIP_DESCRIPTIONS } from '../../utils/constants';
+import {
+  REQUIREMENT_LABELS,
+  SKIP_KEYWORDS,
+  TOOLTIP_DESCRIPTIONS,
+} from '../../utils/constants';
+import type { Requirement } from '../../utils/schemaTree';
 
 export interface RightCellProps {
   schema: JsonSchema;
+  requirements?: Requirement[];
+}
+
+function requirementLabel({ keyword, options }: Requirement) {
+  const names = ['allOf', 'not'].includes(keyword)
+    ? options.flat()
+    : options.map(option => option.join(' and '));
+
+  return `${REQUIREMENT_LABELS[keyword]}: ${names.join(', ')}`;
 }
 
 /**
@@ -59,7 +73,10 @@ function KeywordChip({ keyword, value }: { keyword: string; value: unknown }) {
   );
 }
 
-export default function RightCell({ schema }: RightCellProps) {
+export default function RightCell({
+  schema,
+  requirements = [],
+}: RightCellProps) {
   /**
    * Identify keywords that define specifications of the given schema.
    * (skip over keywords that do not need to be displayed).
@@ -68,6 +85,15 @@ export default function RightCell({ schema }: RightCellProps) {
   const specKeywords = Object.keys(schema).filter(
     key => !SKIP_KEYWORDS.includes(key)
   );
+
+  const properties = (schema.properties ?? {}) as object;
+  const requiredNames = Array.isArray(schema.required)
+    ? schema.required.filter(name => !Object.hasOwn(properties, name))
+    : [];
+
+  if (requiredNames.length > 0) {
+    specKeywords.push('required');
+  }
 
   return (
     <>
@@ -87,11 +113,32 @@ export default function RightCell({ schema }: RightCellProps) {
           )}
         </Box>
       )}
-      {specKeywords.length > 0 && (
+      {(specKeywords.length > 0 || requirements.length > 0) && (
         <Box sx={{ my: 1 }}>
           {specKeywords.map(keyword => (
             <Fragment key={keyword}>
-              <KeywordChip keyword={keyword} value={schema[keyword]} />
+              <KeywordChip
+                keyword={keyword}
+                value={
+                  keyword === 'required'
+                    ? requiredNames.join(', ')
+                    : schema[keyword]
+                }
+              />
+              <wbr />
+            </Fragment>
+          ))}
+          {requirements.map(requirement => (
+            <Fragment key={requirement.keyword}>
+              <Chip
+                label={requirementLabel(requirement)}
+                size="small"
+                variant="outlined"
+                sx={{
+                  height: 'auto',
+                  '& .MuiChip-label': { whiteSpace: 'normal' },
+                }}
+              />
               <wbr />
             </Fragment>
           ))}
