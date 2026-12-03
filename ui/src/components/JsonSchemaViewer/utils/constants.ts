@@ -1,14 +1,4 @@
 /**
- * Keywords used in schemas to define the basic types.
- */
-export const BASIC_TYPES: string[] = [
-  'string',
-  'integer',
-  'number',
-  'boolean',
-  'null',
-];
-/**
  * Keywords used in schema to define nested types.
  * Define schemas for structure with an open row, child rows, and close row.
  */
@@ -39,29 +29,6 @@ export const LITERAL_TYPES: Record<string, string> = {
  */
 export const ERROR_TYPE = 'error';
 /**
- * All the keywords used to define the possible types used for the schemaTable.
- */
-export const ALL_TYPES: string[] = [
-  ...BASIC_TYPES,
-  ...NESTED_TYPES,
-  ...COMBINATION_TYPES,
-  ...Object.values(LITERAL_TYPES),
-  REF_TYPE,
-  ERROR_TYPE,
-];
-/**
- * Custom keywords created within the schemas of the tree nodes.
- * An underscore is prefixed for these keywords in order to
- * distinguish them with the built-in keywords for schemas.
- */
-export const CUSTOM_KEYWORDS: string[] = [
-  '_type',
-  '_contains',
-  '_required',
-  '_name',
-  '_id',
-];
-/**
  * Keywords used in schemas that will be ignored when
  * creating lines for the rows in the left and right panels.
  * These are typically skipped over since they may already be
@@ -69,7 +36,6 @@ export const CUSTOM_KEYWORDS: string[] = [
    (ex. symbols in the left panel)
  */
 export const SKIP_KEYWORDS: string[] = [
-  ...CUSTOM_KEYWORDS,
   '$id',
   '$schema',
   'type',

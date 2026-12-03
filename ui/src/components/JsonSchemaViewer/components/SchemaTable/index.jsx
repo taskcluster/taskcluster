@@ -1,9 +1,7 @@
 import React from 'react';
-import { func, object } from 'prop-types';
 import TableLayout from './TableLayout';
 import LeftCell from './LeftCell';
 import RightCell from './RightCell';
-import { treeNodeTypes } from '../../utils/prop-types';
 import {
   createSchemaTree,
   expandRefNode,
@@ -23,7 +21,7 @@ function SchemaTable({ schemaTree, setSchemaTree, references }) {
    * of a left and right element
    */
   function createSingleRow(treeNode, refType = 'none') {
-    const { schema, path } = treeNode;
+    const { schema, path, name, type, required, contains } = treeNode;
     /**
      * If treeNode is $ref type, create ref expand/shrink action
      * to be used to expand or collapse a row depending on the refType prop.
@@ -40,21 +38,16 @@ function SchemaTable({ schemaTree, setSchemaTree, references }) {
       left: (
         <LeftCell
           key={`left-row-${rows.length + 1}`}
-          name={schema._name}
-          type={schema._type}
-          required={schema._required}
-          contains={schema._contains}
+          name={name}
+          type={type}
+          required={required}
+          contains={contains}
           depth={path.length}
           expanded={refType === 'expanded'}
           onToggle={onToggle}
         />
       ),
-      right: (
-        <RightCell
-          key={`right-row-${rows.length + 1}`}
-          schema={treeNode.schema}
-        />
-      ),
+      right: <RightCell key={`right-row-${rows.length + 1}`} schema={schema} />,
     };
   }
 
@@ -67,16 +60,13 @@ function SchemaTable({ schemaTree, setSchemaTree, references }) {
    *   to visually separate options.
    */
   function createLiteralRow(treeNode) {
-    const { schema, path } = treeNode;
-    const schemaType = schema._type;
-    const literalSchema = {
-      $id: schema._id,
-      type: LITERAL_TYPES[schemaType],
-    };
-    const literalPath = COMBINATION_TYPES.includes(schemaType)
-      ? [...path, 0]
-      : path;
-    const literalTreeNode = createSchemaTree(literalSchema, literalPath);
+    const { type, path, baseId } = treeNode;
+    const literalPath = COMBINATION_TYPES.includes(type) ? [...path, 0] : path;
+    const literalTreeNode = createSchemaTree(
+      { type: LITERAL_TYPES[type] },
+      literalPath,
+      { baseId }
+    );
 
     return createSingleRow(literalTreeNode);
   }
@@ -101,8 +91,7 @@ function SchemaTable({ schemaTree, setSchemaTree, references }) {
     /**
      * Create a single row based on the rootNode.
      */
-    const { schema, children } = rootNode;
-    const schemaType = schema._type;
+    const { type: schemaType, children } = rootNode;
     const rootNodeRow = createSingleRow(rootNode, refType);
 
     rows.push(rootNodeRow);
@@ -174,23 +163,5 @@ function SchemaTable({ schemaTree, setSchemaTree, references }) {
 
   return <TableLayout rows={rows} />;
 }
-
-SchemaTable.propTypes = {
-  /**
-   * Schema tree structure defining the overall structure
-   * for the schema table component.
-   */
-  schemaTree: treeNodeTypes.isRequired,
-  /**
-   * Function to update schemaTree structure.
-   * Used specifically for expanding or shrinking a $ref.
-   */
-  setSchemaTree: func.isRequired,
-  /**
-   * Object where all schemas are stored so that the table
-   * can reference to for dereferencing $ref schemas.
-   */
-  references: object.isRequired,
-};
 
 export default React.memo(SchemaTable);

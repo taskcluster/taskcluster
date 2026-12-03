@@ -21,7 +21,6 @@ describe('RightCell', () => {
         schema={{
           type: 'object',
           properties: {},
-          _name: 'name',
           pattern: '^a$',
           enum: ['a', 'b'],
           default: [],
