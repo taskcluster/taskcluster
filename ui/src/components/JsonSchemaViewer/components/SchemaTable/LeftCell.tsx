@@ -108,9 +108,17 @@ export default function LeftCell({
     <Typography
       component="span"
       variant="subtitle2"
-      sx={{ display: 'flex', alignItems: 'center', my: 1, ml: depth * 2 }}>
+      sx={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        my: 1,
+        ml: { xs: depth, sm: depth * 2 },
+      }}>
       {name && (
-        <Box component="span" sx={{ mr: 0.5, fontFamily: 'monospace' }}>
+        <Box
+          component="span"
+          sx={{ mr: 0.5, fontFamily: 'monospace', overflowWrap: 'anywhere' }}>
           {`${name}:`}
         </Box>
       )}
