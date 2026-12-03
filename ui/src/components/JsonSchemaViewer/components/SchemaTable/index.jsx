@@ -38,7 +38,10 @@ function SchemaTable({ schemaTree, setSchemaTree, references }) {
         />
       ),
       right: (
-        <RightCell key={`right-row-${rows.length + 1}`} treeNode={treeNode} />
+        <RightCell
+          key={`right-row-${rows.length + 1}`}
+          schema={treeNode.schema}
+        />
       ),
     };
   }
