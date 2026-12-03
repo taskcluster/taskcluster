@@ -108,6 +108,37 @@ describe('SchemaViewer', () => {
     expect(rows()).toEqual(['{', 'local:$ref', 'remote:$ref', '}']);
   });
 
+  it('expands $refs to $refs', () => {
+    renderSchema({
+      type: 'object',
+      properties: { a: { $ref: '#/definitions/b' } },
+      definitions: { b: { $ref: '#/definitions/c' }, c: { type: 'string' } },
+    });
+
+    toggle('a');
+    expect(rows()).toEqual(['{', 'a:string', '}']);
+
+    toggle('a');
+    expect(rows()).toEqual(['{', 'a:$ref', '}']);
+  });
+
+  it('shows an error row for circular $refs', () => {
+    renderSchema({
+      type: 'object',
+      properties: { a: { $ref: '#/definitions/b' } },
+      definitions: {
+        b: { $ref: '#/definitions/c' },
+        c: { $ref: '#/definitions/b' },
+      },
+    });
+
+    toggle('a');
+    expect(rows()).toEqual(['{', 'a:error', '}']);
+    expect(screen.getByText(/Circular/).textContent).toBe(
+      'Circular $ref to #/definitions/b.'
+    );
+  });
+
   it('shows an error row for $refs that cannot be resolved', () => {
     renderSchema({
       type: 'object',
@@ -175,5 +206,26 @@ describe('SchemaViewer', () => {
     toggle('b');
 
     expect(rows()).toEqual(['{', 'a:{', 'b:string', '}', '}']);
+  });
+
+  it('collapses $refs when the schema changes', () => {
+    const schemaWithX = (id: string, x: JsonSchema) => ({
+      $id: id,
+      type: 'object',
+      properties: { a: { $ref: '#/definitions/x' } },
+      definitions: { x },
+    });
+    const first = schemaWithX('/schemas/test/first.json#', { type: 'string' });
+    const second = schemaWithX('/schemas/test/second.json#', {
+      type: 'number',
+    });
+    const { rerender } = renderWithTheme(
+      <SchemaViewer schema={first} references={[first]} />
+    );
+
+    toggle('a');
+    rerender(<SchemaViewer schema={second} references={[second]} />);
+
+    expect(rows()).toEqual(['{', 'a:$ref', '}']);
   });
 });

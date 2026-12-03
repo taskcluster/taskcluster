@@ -17,26 +17,15 @@ export interface SchemaNode {
    *              also has depth of 2 for indent size.
    */
   path: number[];
-  children: TreeNode[];
+  children: SchemaNode[];
 }
-
-export interface RefNode {
-  /** the default node version when a $ref is shrunk */
-  defaultNode: SchemaNode;
-  /** the expanded node version when a $ref is expanded */
-  expandedNode: TreeNode | null;
-  /** whether the node is expanded or not */
-  isExpanded: boolean;
-}
-
-export type TreeNode = SchemaNode | RefNode;
 
 type NodeContext = Partial<
   Pick<SchemaNode, 'baseId' | 'name' | 'required' | 'contains'>
 >;
 
-export function isRefNode(node: TreeNode): node is RefNode {
-  return 'isExpanded' in node;
+export function isRef(node: SchemaNode) {
+  return '$ref' in node.schema;
 }
 
 function schemaType(schema: JsonSchema): SchemaNode['type'] {
@@ -63,7 +52,7 @@ export function createSchemaTree(
   schema: JsonSchema,
   path: number[] = [],
   context: NodeContext = {}
-): TreeNode {
+): SchemaNode {
   const node: SchemaNode = {
     ...context,
     schema,
@@ -73,9 +62,8 @@ export function createSchemaTree(
     children: [],
   };
 
-  // If schema is a $ref type, create a ref node object instead.
-  if ('$ref' in schema) {
-    return { defaultNode: node, expandedNode: null, isExpanded: false };
+  if (isRef(node)) {
+    return node;
   }
 
   const addChild = (subschema: JsonSchema, extra: NodeContext = {}) => {
@@ -116,105 +104,29 @@ export function createSchemaTree(
   return node;
 }
 
-/**
- * Update the ref node at `path`, copying the nodes leading to it so that
- * the original schemaTree is left untouched.
- */
-function updateRefNode(
-  node: TreeNode | null,
-  path: number[],
-  update: (refNode: RefNode) => RefNode
-): TreeNode {
-  if (!node) {
-    throw new Error('Cannot find the $ref node to update.');
-  }
-
-  if (path.length === 0) {
-    return update(node as RefNode);
-  }
-
-  if (isRefNode(node)) {
-    return {
-      ...node,
-      expandedNode: updateRefNode(node.expandedNode, path, update),
-    };
-  }
-
-  const [childIndex, ...rest] = path;
-
-  return {
-    ...node,
-    children: node.children.with(
-      childIndex,
-      updateRefNode(node.children[childIndex], rest, update)
-    ),
-  };
-}
-
-/**
- * Update the refNode's state to collapsed form.
- * (creates a new schemaTree object to maintain immutability
- *  of the original schemaTree state)
- */
-export function shrinkRefNode(
-  schemaTree: TreeNode,
-  refDefaultNode: SchemaNode
-) {
-  return updateRefNode(schemaTree, refDefaultNode.path, refNode => ({
-    ...refNode,
-    isExpanded: false,
-  }));
-}
-
-/**
- * Update the refNode's state to expanded form.
- * (creates a new schemaTree object to maintain immutability
- *  of the original schemaTree state)
- */
-export function expandRefNode(
-  schemaTree: TreeNode,
-  refDefaultNode: SchemaNode,
+export function expandRef(
+  refNode: SchemaNode,
   references: Record<string, unknown>
-) {
-  return updateRefNode(schemaTree, refDefaultNode.path, refNode => {
-    /**
-     * If ref tree node has never referenced the $ref schema before,
-     * fetch the schema and store in expandedNode field in order to
-     * cache the referenced schema within the ref node.
-     */
-    if (refNode.expandedNode) {
-      return { ...refNode, isExpanded: true };
+): SchemaNode {
+  const { name, required, contains, path } = refNode;
+  let { schema, baseId } = refNode;
+  const seen = new Set<unknown>();
+
+  try {
+    while ('$ref' in schema) {
+      const resolved = resolveRef(schema.$ref as string, baseId, references);
+
+      if (seen.has(resolved.schema)) {
+        throw new Error(`Circular \`$ref\` to \`${schema.$ref}\`.`);
+      }
+
+      seen.add(resolved.schema);
+      schema = resolved.schema as JsonSchema;
+      baseId = resolved.id;
     }
+  } catch (error) {
+    schema = { type: ERROR_TYPE, description: (error as Error).message };
+  }
 
-    const { baseId, name, required, contains, path } = refDefaultNode;
-    let referencedSchema: JsonSchema;
-    let referencedBaseId = baseId;
-
-    try {
-      const { id, schema } = resolveRef(
-        refDefaultNode.schema.$ref as string,
-        baseId,
-        references
-      );
-
-      referencedSchema = schema as JsonSchema;
-      referencedBaseId = id;
-    } catch (error) {
-      referencedSchema = {
-        type: ERROR_TYPE,
-        description: (error as Error).message,
-      };
-    }
-
-    return {
-      ...refNode,
-      isExpanded: true,
-      expandedNode: createSchemaTree(referencedSchema, path, {
-        baseId: referencedBaseId,
-        name,
-        required,
-        contains,
-      }),
-    };
-  });
+  return createSchemaTree(schema, path, { baseId, name, required, contains });
 }

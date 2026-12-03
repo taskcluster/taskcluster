@@ -16,10 +16,8 @@ function SchemaViewer({ schema, references = [] }: SchemaViewerProps) {
    * Create a tree structure based on the given schema.
    * This acts as an intermediary data structure to define the overall
    * structure the schemaTable component will create based upon.
-   * the entire tree structure will be updated to re-create and re-render
-   * the schema table when a $ref is expanded or shrunk.
    */
-  const [schemaTree, setSchemaTree] = useState(() => createSchemaTree(schema));
+  const schemaTree = useMemo(() => createSchemaTree(schema), [schema]);
   const [sourceMode, setSourceMode] = useState(false);
   /**
    * Create a reference map where all the references schemas are stored
@@ -42,8 +40,8 @@ function SchemaViewer({ schema, references = [] }: SchemaViewerProps) {
         <Code language="json">{JSON.stringify(schema, null, 2)}</Code>
       ) : (
         <SchemaTable
+          key={schema.$id}
           schemaTree={schemaTree}
-          setSchemaTree={setSchemaTree}
           references={referenceMap}
         />
       )}
