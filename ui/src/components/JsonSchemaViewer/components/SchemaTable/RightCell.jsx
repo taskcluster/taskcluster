@@ -5,8 +5,8 @@ import classNames from 'classnames';
 import InfoIcon from 'mdi-react/InformationOutlineIcon';
 import Typography from '@mui/material/Typography';
 import Markdown from '../../../Markdown';
-import Chip from '../Chip';
-import Tooltip from '../Tooltip';
+import Chip from '@mui/material/Chip';
+import Tooltip from '@mui/material/Tooltip';
 import { basicTreeNode } from '../../utils/prop-types';
 import { SKIP_KEYWORDS, TOOLTIP_DESCRIPTIONS } from '../../utils/constants';
 
@@ -55,7 +55,12 @@ function RightCell({ treeNode }) {
       return (
         <Fragment key={keyword}>
           <Tooltip key={keyword} title={tooltipTitle}>
-            <Chip label={keyword} icon={infoIcon} />
+            <Chip
+              label={keyword}
+              icon={infoIcon}
+              size="small"
+              variant="outlined"
+            />
           </Tooltip>
           <wbr />
         </Fragment>
@@ -86,7 +91,11 @@ function RightCell({ treeNode }) {
 
     return (
       <Fragment key={keyword}>
-        <Chip label={`${keyword}: ${keyValue}`} />
+        <Chip
+          label={`${keyword}: ${keyValue}`}
+          size="small"
+          variant="outlined"
+        />
         <wbr />
       </Fragment>
     );

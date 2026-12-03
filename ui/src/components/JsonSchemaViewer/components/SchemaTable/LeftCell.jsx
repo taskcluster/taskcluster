@@ -7,7 +7,7 @@ import IconButton from '@mui/material/IconButton';
 import ExpandIcon from 'mdi-react/MenuRightIcon';
 import ShrinkIcon from 'mdi-react/MenuDownIcon';
 import WarningIcon from 'mdi-react/AlertOutlineIcon';
-import Tooltip from '../Tooltip';
+import Tooltip from '@mui/material/Tooltip';
 import { basicTreeNode, NOOP } from '../../utils/prop-types';
 import { expandRefNode, shrinkRefNode } from '../../utils/schemaTree';
 import {
