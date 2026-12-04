@@ -10,6 +10,7 @@ it('should render AuthConsent page', () => {
       onExpirationChange={vi.fn()}
       onInputChange={vi.fn()}
       onScopesChange={vi.fn()}
+      actions={<button type="button">Allow</button>}
       formData={{
         expires: new Date('2022-02-02'),
         description: 'description',

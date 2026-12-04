@@ -1,16 +1,23 @@
-import type { ChangeEvent } from 'react';
+import type { ChangeEvent, ReactNode } from 'react';
 import { addYears } from 'date-fns';
+import Box from '@mui/material/Box';
+import Card from '@mui/material/Card';
+import CardActions from '@mui/material/CardActions';
+import CardContent from '@mui/material/CardContent';
 import CardHeader from '@mui/material/CardHeader';
+import Divider from '@mui/material/Divider';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import Stack from '@mui/material/Stack';
+import Switch from '@mui/material/Switch';
 import Typography from '@mui/material/Typography';
-import List from '@mui/material/List';
-import ListItem from '@mui/material/ListItem';
-import ListItemText from '@mui/material/ListItemText';
 import Accordion from '@mui/material/Accordion';
 import AccordionSummary from '@mui/material/AccordionSummary';
 import AccordionDetails from '@mui/material/AccordionDetails';
-import ExpandMoreIcon from 'mdi-react/ExpandMoreIcon';
 import TextField from '@mui/material/TextField';
+import type { SxProps, Theme } from '@mui/material/styles';
+import ExpandMoreIcon from 'mdi-react/ExpandMoreIcon';
 import DatePicker, { type DatePickerProps } from '../DatePicker';
+import WhitespaceHighlight from '../WhitespaceHighlight';
 import logo from '../../images/brandLogo.png';
 
 export interface AuthConsentFormData {
@@ -25,7 +32,38 @@ export interface AuthConsentProps {
   onExpirationChange: DatePickerProps['onChange'];
   onInputChange: (event: ChangeEvent<HTMLInputElement>) => void;
   onScopesChange: (scopes: string[]) => void;
+  onClientIdChange?: (clientId: string) => void;
+  deleteOnExpiration?: boolean;
+  onDeleteOnExpirationChange?: (deleteOnExpiration: boolean) => void;
+  actions: ReactNode;
   formData: AuthConsentFormData;
+}
+
+const monospace = 'Consolas, "Liberation Mono", Menlo, Courier, monospace';
+
+const scopeListSx: SxProps<Theme> = {
+  m: 0,
+  mt: 1,
+  py: 1,
+  px: 1.5,
+  listStyle: 'none',
+  maxHeight: 250,
+  overflow: 'auto',
+  border: 1,
+  borderColor: 'divider',
+  borderRadius: 1,
+  fontFamily: monospace,
+  fontSize: '0.875rem',
+  lineHeight: 1.8,
+  whiteSpace: 'pre',
+};
+
+function scopeCount(count: number) {
+  if (count === 0) {
+    return 'No scopes';
+  }
+
+  return count === 1 ? '1 scope' : `${count} scopes`;
 }
 
 export default function AuthConsent({
@@ -34,94 +72,118 @@ export default function AuthConsent({
   onExpirationChange,
   onInputChange,
   onScopesChange,
+  onClientIdChange,
+  deleteOnExpiration = true,
+  onDeleteOnExpirationChange,
+  actions,
   formData: { expires, description, scopes },
 }: AuthConsentProps) {
-  const handleScopeTextChange = ({
-    target: { value },
-  }: ChangeEvent<HTMLInputElement>) => {
-    onScopesChange(value.split('\n'));
-  };
+  const grantedScopes = scopes.filter(Boolean);
 
   return (
-    <div>
+    <Card sx={{ maxWidth: 860, mx: 'auto', mt: 2 }}>
       <CardHeader
-        sx={{ paddingLeft: 0 }}
-        component="div"
         avatar={<img alt="Logo" height={40} src={logo} />}
         title={requester}
+        slotProps={{ title: { variant: 'subtitle1' } }}
         subheader={
           <span>
             is requesting access to client ID <code>{clientId}</code>
           </span>
         }
       />
-      <Accordion elevation={2} defaultExpanded>
-        <AccordionSummary
-          expandIcon={<ExpandMoreIcon />}
-          aria-controls="panel1a-content"
-          id="panel1a-header">
-          <Typography variant="body2" component="span">
-            Client Details
-          </Typography>
+      <CardContent sx={{ pt: 0 }}>
+        <Typography variant="subtitle2" component="h2">
+          {scopeCount(grantedScopes.length)}
+        </Typography>
+        {grantedScopes.length > 0 && (
+          <Box component="ul" sx={scopeListSx}>
+            {grantedScopes.map(scope => (
+              <li key={scope}>
+                <WhitespaceHighlight text={scope} />
+              </li>
+            ))}
+          </Box>
+        )}
+      </CardContent>
+      <Accordion elevation={0} disableGutters sx={{ bgcolor: 'transparent' }}>
+        <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+          <Typography variant="body2">Edit client details</Typography>
         </AccordionSummary>
         <AccordionDetails>
-          <List sx={{ width: '100%' }}>
-            <ListItem>
-              <ListItemText
-                primary="Description"
-                secondary={
-                  <TextField
-                    name="description"
-                    onChange={onInputChange}
-                    fullWidth
-                    multiline
-                    rows={5}
-                    value={description}
+          <Stack spacing={3}>
+            {onClientIdChange && (
+              <TextField
+                variant="outlined"
+                label="Client ID"
+                onChange={({ target: { value } }) => onClientIdChange(value)}
+                fullWidth
+                spellCheck={false}
+                value={clientId}
+              />
+            )}
+            <TextField
+              variant="outlined"
+              label="Description"
+              name="description"
+              onChange={onInputChange}
+              fullWidth
+              multiline
+              minRows={3}
+              value={description}
+            />
+            <DatePicker
+              variant="outlined"
+              label="Expires"
+              name="expires"
+              value={expires}
+              onChange={onExpirationChange}
+              maxDate={addYears(new Date(), 1001)}
+            />
+            {onDeleteOnExpirationChange && (
+              <FormControlLabel
+                label="Delete on expiration"
+                control={
+                  <Switch
+                    checked={deleteOnExpiration}
+                    onChange={(_, checked) =>
+                      onDeleteOnExpirationChange(checked)
+                    }
                   />
                 }
-                slotProps={{
-                  secondary: { component: 'div' },
-                }}
               />
-            </ListItem>
-            <ListItem>
-              <ListItemText
-                primary="Expires"
-                secondary={
-                  <DatePicker
-                    name="expires"
-                    value={expires}
-                    onChange={onExpirationChange}
-                    maxDate={addYears(new Date(), 1001)}
-                  />
-                }
-                slotProps={{
-                  secondary: { component: 'div' },
-                }}
-              />
-            </ListItem>
-            <ListItem>
-              <ListItemText
-                primary="Scopes"
-                secondary={
-                  <TextField
-                    helperText="Enter each scope on its own line"
-                    onChange={handleScopeTextChange}
-                    fullWidth
-                    multiline
-                    spellCheck={false}
-                    placeholder="new-scope:for-something:*"
-                    value={scopes.join('\n')}
-                  />
-                }
-                slotProps={{
-                  secondary: { component: 'div' },
-                }}
-              />
-            </ListItem>
-          </List>
+            )}
+            <TextField
+              variant="outlined"
+              label="Scopes"
+              helperText="Enter each scope on its own line"
+              onChange={({ target: { value } }) =>
+                onScopesChange(value.split('\n'))
+              }
+              fullWidth
+              multiline
+              spellCheck={false}
+              placeholder="new-scope:for-something:*"
+              value={scopes.join('\n')}
+              // MUI's auto-sizing textarea hides the horizontal scrollbar
+              slotProps={{
+                input: { inputComponent: 'textarea' },
+                htmlInput: { rows: 8 },
+              }}
+              sx={{
+                '& textarea': {
+                  fontFamily: monospace,
+                  whiteSpace: 'pre',
+                },
+              }}
+            />
+          </Stack>
         </AccordionDetails>
       </Accordion>
-    </div>
+      <Divider />
+      <CardActions sx={{ justifyContent: 'space-between', px: 2, py: 1.5 }}>
+        {actions}
+      </CardActions>
+    </Card>
   );
 }

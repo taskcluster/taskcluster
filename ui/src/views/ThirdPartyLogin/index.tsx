@@ -5,8 +5,7 @@ import { scopeIntersection } from 'taskcluster-lib-scopes';
 import { parse } from 'qs';
 import Typography from '@mui/material/Typography';
 import CheckIcon from 'mdi-react/CheckIcon';
-import CloseIcon from 'mdi-react/CloseIcon';
-import Fab from '../../components/Fab';
+import Button from '../../components/Button';
 import Spinner from '../../components/Spinner';
 import AuthConsent, {
   type AuthConsentFormData,
@@ -67,7 +66,17 @@ export default function ThirdPartyLogin() {
     <Dashboard title="Third Party Login">
       {loading && <Spinner loading />}
       {formData && (
-        <form action="/login/oauth/authorize/decision" method="post">
+        <form
+          action="/login/oauth/authorize/decision"
+          method="post"
+          onKeyDown={event => {
+            if (
+              event.key === 'Enter' &&
+              event.target instanceof HTMLInputElement
+            ) {
+              event.preventDefault();
+            }
+          }}>
           <input
             name="transaction_id"
             type="hidden"
@@ -86,22 +95,21 @@ export default function ThirdPartyLogin() {
             }
             onScopesChange={scopes => setFormData({ ...formData, scopes })}
             formData={formData}
+            actions={
+              <>
+                <Button type="submit" name="cancel" value="Deny">
+                  Deny
+                </Button>
+                <Button
+                  type="submit"
+                  variant="contained"
+                  color="success"
+                  startIcon={<CheckIcon />}>
+                  Allow
+                </Button>
+              </>
+            }
           />
-          <Fab
-            type="submit"
-            name="cancel"
-            value="Deny"
-            tooltip="Deny"
-            color="secondary"
-            slot={1}>
-            <CloseIcon color="secondary" />
-          </Fab>
-          <Fab
-            type="submit"
-            tooltip="Allow"
-            sx={theme => theme.mixins.successIcon}>
-            <CheckIcon />
-          </Fab>
         </form>
       )}
       {!user && hasValidRedirect && (

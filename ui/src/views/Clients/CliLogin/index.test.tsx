@@ -90,6 +90,45 @@ describe('CliLogin', () => {
     });
   });
 
+  it('uses the edited client ID', async () => {
+    renderCliLogin('http://localhost:1234');
+    fireEvent.change(await screen.findByLabelText('Client ID'), {
+      target: { value: 'project/me/cli' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Allow' }));
+
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith(
+        'http://localhost:1234?clientId=project/me/cli&accessToken=new-token'
+      )
+    );
+    expect(client.createClient).toHaveBeenCalledWith(
+      'project/me/cli',
+      expect.anything()
+    );
+  });
+
+  it('can keep the client after it expires', async () => {
+    renderCliLogin('http://localhost:1234');
+    fireEvent.click(await screen.findByLabelText('Delete on expiration'));
+    fireEvent.click(screen.getByRole('button', { name: 'Allow' }));
+
+    await waitFor(() => expect(replace).toHaveBeenCalled());
+    expect(client.createClient).toHaveBeenCalledWith(
+      'static/me/cli-abc',
+      expect.objectContaining({ deleteOnExpiration: false })
+    );
+  });
+
+  it('creates nothing when cancelled', async () => {
+    renderCliLogin('http://localhost:1234');
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+
+    expect(screen.getByText('Sign-in cancelled')).toBeTruthy();
+    expect(client.createClient).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
   it('refuses callbacks that are not on localhost', () => {
     renderCliLogin('https://example.com');
 

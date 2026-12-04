@@ -4,13 +4,16 @@ import { parse } from 'qs';
 import { addYears } from 'date-fns';
 import { scopeIntersection } from 'taskcluster-lib-scopes';
 import { Auth, fromNow } from '@taskcluster/client-web';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import Typography from '@mui/material/Typography';
 import CheckIcon from 'mdi-react/CheckIcon';
 import AuthConsent, {
   type AuthConsentFormData,
 } from '../../../components/AuthConsent';
 import Dashboard from '../../../components/Dashboard';
 import ErrorPanel from '../../../components/ErrorPanel';
-import Fab from '../../../components/Fab';
+import Button from '../../../components/Button';
 import SignInDialog from '../../../components/SignInDialog';
 import Spinner from '../../../components/Spinner';
 import { useAuth } from '../../../utils/Auth';
@@ -30,10 +33,14 @@ export default function CliLogin() {
   const createTaskclusterClient = useTaskclusterClient();
   const [formData, setFormData] = useState<AuthConsentFormData | null>(null);
   const [loading, setLoading] = useState(false);
+  const [cancelled, setCancelled] = useState(false);
   const [error, setError] = useState<string | Error | null>(null);
   const query = parse(search.slice(1));
   const callbackUrl = String(query.callback_url);
-  const clientId = `${user?.credentials?.clientId}/${query.name}`;
+  const [editedClientId, setEditedClientId] = useState<string | null>(null);
+  const [deleteOnExpiration, setDeleteOnExpiration] = useState(true);
+  const clientId =
+    editedClientId ?? `${user?.credentials?.clientId}/${query.name}`;
 
   useEffect(() => {
     const query = parse(search.slice(1));
@@ -74,7 +81,7 @@ export default function CliLogin() {
         ...formData,
         expires: formData.expires,
         scopes: formData.scopes.filter(Boolean),
-        deleteOnExpiration: true,
+        deleteOnExpiration,
       });
 
       window.location.replace(
@@ -94,33 +101,55 @@ export default function CliLogin() {
     );
   }
 
+  if (cancelled) {
+    return (
+      <Dashboard title="CLI Login">
+        <Card sx={{ maxWidth: 560, mx: 'auto', mt: 2 }}>
+          <CardContent>
+            <Typography variant="subtitle1" component="h2" gutterBottom>
+              Sign-in cancelled
+            </Typography>
+            <Typography variant="body2">You can close this tab.</Typography>
+          </CardContent>
+        </Card>
+      </Dashboard>
+    );
+  }
+
   return (
     <Dashboard title="CLI Login">
       <ErrorPanel fixed error={error} />
       {!user && <SignInDialog open onClose={() => {}} />}
       {user && !formData && !error && <Spinner loading />}
       {formData && (
-        <>
-          <AuthConsent
-            requester={new URL(callbackUrl).origin}
-            clientId={clientId}
-            formData={formData}
-            onExpirationChange={expires =>
-              setFormData({ ...formData, expires })
-            }
-            onInputChange={({ target: { name, value } }) =>
-              setFormData({ ...formData, [name]: value })
-            }
-            onScopesChange={scopes => setFormData({ ...formData, scopes })}
-          />
-          <Fab
-            tooltip="Allow"
-            disabled={loading || !formData.expires}
-            onClick={handleAllow}
-            sx={theme => theme.mixins.successIcon}>
-            <CheckIcon />
-          </Fab>
-        </>
+        <AuthConsent
+          requester={new URL(callbackUrl).origin}
+          clientId={clientId}
+          onClientIdChange={setEditedClientId}
+          deleteOnExpiration={deleteOnExpiration}
+          onDeleteOnExpirationChange={setDeleteOnExpiration}
+          formData={formData}
+          onExpirationChange={expires => setFormData({ ...formData, expires })}
+          onInputChange={({ target: { name, value } }) =>
+            setFormData({ ...formData, [name]: value })
+          }
+          onScopesChange={scopes => setFormData({ ...formData, scopes })}
+          actions={
+            <>
+              <Button disabled={loading} onClick={() => setCancelled(true)}>
+                Cancel
+              </Button>
+              <Button
+                variant="contained"
+                color="success"
+                startIcon={<CheckIcon />}
+                disabled={loading || !formData.expires}
+                onClick={handleAllow}>
+                Allow
+              </Button>
+            </>
+          }
+        />
       )}
     </Dashboard>
   );
