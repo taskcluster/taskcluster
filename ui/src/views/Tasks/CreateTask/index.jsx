@@ -42,6 +42,7 @@ import {
   TASK_PAYLOAD_SCHEMAS,
 } from '../../../utils/constants';
 import urls from '../../../utils/urls';
+import { siteSpecificVariable } from '../../../utils/siteSpecific';
 import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 import Button from '../../../components/Button';
 import Fab from '../../../components/Fab';
@@ -348,11 +349,14 @@ export default class CreateTask extends Component {
                 : 'inspect the created task'}
               . Your task will be saved so you can come back and experiment with
               variations.
-              <SiteSpecific>
-                If you are just getting started, `%tutorial_worker_pool_id%` is
-                a good choice for `taskQueueId`.
-              </SiteSpecific>
             </Typography>
+            <SiteSpecific requires={['tutorial_worker_pool_id']}>
+              <Typography variant="body2">
+                If you are just getting started,{' '}
+                <code>{siteSpecificVariable('tutorial_worker_pool_id')}</code>{' '}
+                is a good choice for <code>taskQueueId</code>.
+              </Typography>
+            </SiteSpecific>
           </HelpView>
         }>
         {error ? (
