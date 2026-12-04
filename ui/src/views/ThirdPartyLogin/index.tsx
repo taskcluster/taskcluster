@@ -14,6 +14,61 @@ import Dashboard from '../../components/Dashboard';
 import { useAuth } from '../../utils/Auth';
 import { useTaskclusterClient } from '../../utils/TaskclusterClient';
 
+interface ThirdPartyConsentProps {
+  transactionID: string;
+  registeredClientId: string;
+  clientId: string;
+  initialFormData: AuthConsentFormData;
+}
+
+function ThirdPartyConsent({
+  transactionID,
+  registeredClientId,
+  clientId,
+  initialFormData,
+}: ThirdPartyConsentProps) {
+  const [formData, setFormData] = useState(initialFormData);
+
+  return (
+    <form
+      action="/login/oauth/authorize/decision"
+      method="post"
+      onKeyDown={event => {
+        if (event.key === 'Enter' && event.target instanceof HTMLInputElement) {
+          event.preventDefault();
+        }
+      }}>
+      <input name="transaction_id" type="hidden" value={transactionID} />
+      <input name="scope" type="hidden" value={formData.scopes.join(' ')} />
+      <input name="clientId" type="hidden" value={clientId} />
+      <AuthConsent
+        requester={registeredClientId}
+        clientId={clientId}
+        onExpirationChange={expires => setFormData({ ...formData, expires })}
+        onInputChange={({ target: { name, value } }) =>
+          setFormData({ ...formData, [name]: value })
+        }
+        onScopesChange={scopes => setFormData({ ...formData, scopes })}
+        formData={formData}
+        actions={
+          <>
+            <Button type="submit" name="cancel" value="Deny">
+              Deny
+            </Button>
+            <Button
+              type="submit"
+              variant="contained"
+              color="success"
+              startIcon={<CheckIcon />}>
+              Allow
+            </Button>
+          </>
+        }
+      />
+    </form>
+  );
+}
+
 export default function ThirdPartyLogin() {
   const { search } = useLocation();
   const { user } = useAuth();
@@ -66,51 +121,12 @@ export default function ThirdPartyLogin() {
     <Dashboard title="Third Party Login">
       {loading && <Spinner loading />}
       {formData && (
-        <form
-          action="/login/oauth/authorize/decision"
-          method="post"
-          onKeyDown={event => {
-            if (
-              event.key === 'Enter' &&
-              event.target instanceof HTMLInputElement
-            ) {
-              event.preventDefault();
-            }
-          }}>
-          <input
-            name="transaction_id"
-            type="hidden"
-            value={String(query.transactionID)}
-          />
-          <input name="scope" type="hidden" value={formData.scopes.join(' ')} />
-          <input name="clientId" type="hidden" value={String(query.clientId)} />
-          <AuthConsent
-            requester={String(query.client_id)}
-            clientId={String(query.clientId)}
-            onExpirationChange={expires =>
-              setFormData({ ...formData, expires })
-            }
-            onInputChange={({ target: { name, value } }) =>
-              setFormData({ ...formData, [name]: value })
-            }
-            onScopesChange={scopes => setFormData({ ...formData, scopes })}
-            formData={formData}
-            actions={
-              <>
-                <Button type="submit" name="cancel" value="Deny">
-                  Deny
-                </Button>
-                <Button
-                  type="submit"
-                  variant="contained"
-                  color="success"
-                  startIcon={<CheckIcon />}>
-                  Allow
-                </Button>
-              </>
-            }
-          />
-        </form>
+        <ThirdPartyConsent
+          transactionID={String(query.transactionID)}
+          registeredClientId={String(query.client_id)}
+          clientId={String(query.clientId)}
+          initialFormData={formData}
+        />
       )}
       {!user && hasValidRedirect && (
         <Typography variant="subtitle1">

@@ -27,47 +27,27 @@ import queryParamToArray from '../../../utils/queryParamToArray';
 const isAllowedCallback = (callbackUrl: string) =>
   /^https?:\/\/localhost(:[0-9]+)?(\/|$)/.test(callbackUrl);
 
-export default function CliLogin() {
-  const { search } = useLocation();
-  const { user } = useAuth();
+interface CliConsentProps {
+  callbackUrl: string;
+  initialClientId: string;
+  initialFormData: AuthConsentFormData;
+}
+
+function CliConsent({
+  callbackUrl,
+  initialClientId,
+  initialFormData,
+}: CliConsentProps) {
   const createTaskclusterClient = useTaskclusterClient();
-  const [formData, setFormData] = useState<AuthConsentFormData | null>(null);
+  const [clientId, setClientId] = useState(initialClientId);
+  const [deleteOnExpiration, setDeleteOnExpiration] = useState(true);
+  const [formData, setFormData] = useState(initialFormData);
   const [loading, setLoading] = useState(false);
   const [cancelled, setCancelled] = useState(false);
-  const [error, setError] = useState<string | Error | null>(null);
-  const query = parse(search.slice(1));
-  const callbackUrl = String(query.callback_url);
-  const [editedClientId, setEditedClientId] = useState<string | null>(null);
-  const [deleteOnExpiration, setDeleteOnExpiration] = useState(true);
-  const clientId =
-    editedClientId ?? `${user?.credentials?.clientId}/${query.name}`;
-
-  useEffect(() => {
-    const query = parse(search.slice(1));
-
-    if (!user || !isAllowedCallback(String(query.callback_url))) {
-      return;
-    }
-
-    createTaskclusterClient({ Class: Auth })
-      .currentScopes()
-      .then(({ scopes }) =>
-        setFormData(
-          formData =>
-            formData ?? {
-              description: String(query.description ?? ''),
-              expires: query.expires
-                ? fromNow(String(query.expires))
-                : addYears(new Date(), 1000),
-              scopes: scopeIntersection(queryParamToArray(query.scope), scopes),
-            }
-        )
-      )
-      .catch(setError);
-  }, [user, search, createTaskclusterClient]);
+  const [error, setError] = useState<Error | null>(null);
 
   const handleAllow = async () => {
-    if (!formData?.expires) {
+    if (!formData.expires) {
       return;
     }
 
@@ -78,7 +58,7 @@ export default function CliLogin() {
       const { accessToken } = await createTaskclusterClient({
         Class: Auth,
       }).createClient(clientId, {
-        ...formData,
+        description: formData.description,
         expires: formData.expires,
         scopes: formData.scopes.filter(Boolean),
         deleteOnExpiration,
@@ -93,25 +73,88 @@ export default function CliLogin() {
     }
   };
 
+  if (cancelled) {
+    return (
+      <Card sx={{ maxWidth: 560, mx: 'auto', mt: 2 }}>
+        <CardContent>
+          <Typography variant="subtitle1" component="h2" gutterBottom>
+            Sign-in cancelled
+          </Typography>
+          <Typography variant="body2">You can close this tab.</Typography>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <>
+      <ErrorPanel fixed error={error} />
+      <AuthConsent
+        requester={new URL(callbackUrl).origin}
+        clientId={clientId}
+        onClientIdChange={setClientId}
+        deleteOnExpiration={deleteOnExpiration}
+        onDeleteOnExpirationChange={setDeleteOnExpiration}
+        formData={formData}
+        onExpirationChange={expires => setFormData({ ...formData, expires })}
+        onInputChange={({ target: { name, value } }) =>
+          setFormData({ ...formData, [name]: value })
+        }
+        onScopesChange={scopes => setFormData({ ...formData, scopes })}
+        actions={
+          <>
+            <Button disabled={loading} onClick={() => setCancelled(true)}>
+              Cancel
+            </Button>
+            <Button
+              variant="contained"
+              color="success"
+              startIcon={<CheckIcon />}
+              disabled={loading || !formData.expires}
+              onClick={handleAllow}>
+              Allow
+            </Button>
+          </>
+        }
+      />
+    </>
+  );
+}
+
+export default function CliLogin() {
+  const { search } = useLocation();
+  const { user } = useAuth();
+  const createTaskclusterClient = useTaskclusterClient();
+  const [formData, setFormData] = useState<AuthConsentFormData | null>(null);
+  const [error, setError] = useState<Error | null>(null);
+  const query = parse(search.slice(1));
+  const callbackUrl = String(query.callback_url);
+
+  useEffect(() => {
+    const query = parse(search.slice(1));
+
+    if (!user || !isAllowedCallback(String(query.callback_url))) {
+      return;
+    }
+
+    createTaskclusterClient({ Class: Auth })
+      .currentScopes()
+      .then(({ scopes }) =>
+        setFormData({
+          description: String(query.description ?? ''),
+          expires: query.expires
+            ? fromNow(String(query.expires))
+            : addYears(new Date(), 1000),
+          scopes: scopeIntersection(queryParamToArray(query.scope), scopes),
+        })
+      )
+      .catch(setError);
+  }, [user, search, createTaskclusterClient]);
+
   if (!isAllowedCallback(callbackUrl)) {
     return (
       <Dashboard title="CLI Login">
         <ErrorPanel error={`Callback URL ${callbackUrl} is not allowed.`} />
-      </Dashboard>
-    );
-  }
-
-  if (cancelled) {
-    return (
-      <Dashboard title="CLI Login">
-        <Card sx={{ maxWidth: 560, mx: 'auto', mt: 2 }}>
-          <CardContent>
-            <Typography variant="subtitle1" component="h2" gutterBottom>
-              Sign-in cancelled
-            </Typography>
-            <Typography variant="body2">You can close this tab.</Typography>
-          </CardContent>
-        </Card>
       </Dashboard>
     );
   }
@@ -121,34 +164,11 @@ export default function CliLogin() {
       <ErrorPanel fixed error={error} />
       {!user && <SignInDialog open onClose={() => {}} />}
       {user && !formData && !error && <Spinner loading />}
-      {formData && (
-        <AuthConsent
-          requester={new URL(callbackUrl).origin}
-          clientId={clientId}
-          onClientIdChange={setEditedClientId}
-          deleteOnExpiration={deleteOnExpiration}
-          onDeleteOnExpirationChange={setDeleteOnExpiration}
-          formData={formData}
-          onExpirationChange={expires => setFormData({ ...formData, expires })}
-          onInputChange={({ target: { name, value } }) =>
-            setFormData({ ...formData, [name]: value })
-          }
-          onScopesChange={scopes => setFormData({ ...formData, scopes })}
-          actions={
-            <>
-              <Button disabled={loading} onClick={() => setCancelled(true)}>
-                Cancel
-              </Button>
-              <Button
-                variant="contained"
-                color="success"
-                startIcon={<CheckIcon />}
-                disabled={loading || !formData.expires}
-                onClick={handleAllow}>
-                Allow
-              </Button>
-            </>
-          }
+      {user && formData && (
+        <CliConsent
+          callbackUrl={callbackUrl}
+          initialClientId={`${user.credentials?.clientId}/${query.name}`}
+          initialFormData={formData}
         />
       )}
     </Dashboard>
