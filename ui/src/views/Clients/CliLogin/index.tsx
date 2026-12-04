@@ -25,8 +25,18 @@ import queryParamToArray from '../../../utils/queryParamToArray';
 // This tool is not intended for other uses
 // than setting up credentials via `taskcluster signin`,
 // which uses this URL format.
-const isAllowedCallback = (callbackUrl: string) =>
-  /^https?:\/\/localhost(:[0-9]+)?(\/|$)/.test(callbackUrl);
+const isAllowedCallback = (callbackUrl: string) => {
+  try {
+    const { protocol, hostname } = new URL(callbackUrl);
+
+    return (
+      (protocol === 'http:' || protocol === 'https:') &&
+      hostname === 'localhost'
+    );
+  } catch {
+    return false;
+  }
+};
 
 interface CliConsentProps {
   callbackUrl: string;
