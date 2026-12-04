@@ -56,6 +56,34 @@ helper.secrets.mockSuite(testing.suiteName(), ['aws'], (mock, skipping) => {
     assert(Date.now() - started >= 20 * 1000, 'Expected 20s sleep');
   });
 
+  test('claimWork from empty queue returns early on server shutdown', async () => {
+    helper.scopes(
+      `queue:claim-work:${taskQueueId}`,
+      'queue:worker-id:my-worker-group-extended-extended/my-worker-extended-extended'
+    );
+
+    // swap in a controller we can abort without stopping the server
+    const { locals } = (await helper.load('server')).app;
+    const original = locals.shutdownController;
+    locals.shutdownController = new AbortController();
+    try {
+      const started = Date.now();
+      const claim = helper.queue.claimWork(taskQueueId, {
+        workerGroup: 'my-worker-group-extended-extended',
+        workerId: 'my-worker-extended-extended',
+        tasks: 2,
+      });
+      await testing.sleep(1000);
+      locals.shutdownController.abort();
+
+      const result = await claim;
+      assert.deepEqual(result.tasks, []);
+      assert(Date.now() - started < 10 * 1000, 'Expected reply well before the 20s timeout');
+    } finally {
+      locals.shutdownController = original;
+    }
+  });
+
   test('claimWork requires scopes', async () => {
     // wrong taskQueueId scope
     helper.scopes(

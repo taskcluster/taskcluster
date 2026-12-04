@@ -136,4 +136,56 @@ suite(testing.suiteName(), () => {
 
     suiteTeardown(() => server.terminate());
   });
+
+  suite('graceful terminate', () => {
+    let server;
+    let port;
+    const url = path => `http://localhost:${port}${path}`;
+
+    setup(async () => {
+      const fakeApi = {
+        express(app) {
+          const router = express.Router();
+          router.get('/slow', (_req, res) => {
+            setTimeout(() => res.status(200).send('slow done'), 300);
+          });
+          router.get('/long-poll', (req, res) => {
+            req.shutdownSignal.addEventListener('abort', () => res.status(200).send('shutting down'));
+          });
+          app.use('/api/test/v1', router);
+        },
+      };
+      server = await App({
+        port: 0,
+        env: 'development',
+        forceSSL: false,
+        trustProxy: false,
+        apis: [fakeApi],
+      });
+      port = server.address().port;
+    });
+
+    teardown(() => server.terminate());
+
+    test('in-flight requests complete and long-polls are released', async () => {
+      // superagent only sends once `.then` is called
+      const slow = request.get(url('/api/test/v1/slow')).then(res => res);
+      const longPoll = request.get(url('/api/test/v1/long-poll')).then(res => res);
+      await testing.sleep(100); // let both requests reach the server
+
+      await server.terminate({ gracefulTimeoutMs: 10000 });
+
+      assert.equal((await slow).text, 'slow done');
+      assert.equal((await longPoll).text, 'shutting down');
+    });
+
+    test('connections still open after the timeout are closed', async () => {
+      const hung = request.get(url('/api/test/v1/slow')).then(res => res);
+      await testing.sleep(100);
+
+      await server.terminate({ gracefulTimeoutMs: 50 });
+
+      await assert.rejects(hung, err => err.code === 'ECONNRESET' || err.message === 'socket hang up');
+    });
+  });
 });

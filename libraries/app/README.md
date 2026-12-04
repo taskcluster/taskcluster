@@ -43,6 +43,17 @@ The resulting object is an express server, up and running on the given port.
 In testing, save this object and call its `terminate()` method to stop the
 server.
 
+## Shutdown
+
+On `SIGTERM` or `SIGINT` the server stops accepting connections, lets requests
+in progress finish (for up to 60 seconds), and then exits. Handlers that wait
+for a long time, such as long-polls, should listen to `req.shutdownSignal` (an
+`AbortSignal`) and reply as soon as it is aborted, rather than keep the process
+alive until their connection is force-closed.
+
+`terminate()` with no arguments, as used in tests, closes every connection
+immediately; `terminate({gracefulTimeoutMs})` behaves like the signal handler.
+
 ## Debugging Abuse
 
 To debug unexpected use of the server, enable `DEBUG=app:request` to see a log
