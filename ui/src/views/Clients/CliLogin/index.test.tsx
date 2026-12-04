@@ -18,13 +18,17 @@ const user = UserSession.create({
   identityProviderId: 'manual',
   credentials: { clientId: 'static/me', accessToken: 'secret' },
 });
+const otherUser = UserSession.create({
+  identityProviderId: 'manual',
+  credentials: { clientId: 'static/other', accessToken: 'secret' },
+});
 const client = {
   currentScopes: vi.fn(),
   createClient: vi.fn(),
 };
 const replace = vi.fn();
 
-function renderCliLogin(callbackUrl: string) {
+function cliLogin(callbackUrl: string, signedIn = user) {
   const search = new URLSearchParams([
     ['callback_url', callbackUrl],
     ['name', 'cli-abc'],
@@ -34,11 +38,11 @@ function renderCliLogin(callbackUrl: string) {
     ['scope', 'auth:create-client:*'],
   ]);
 
-  return renderWithTheme(
+  return (
     <MemoryRouter initialEntries={[`/auth/clients/create?${search}`]}>
       <AuthContext.Provider
         value={{
-          user,
+          user: signedIn,
           getCredentials: null,
           authorize: () => {},
           unauthorize: () => {},
@@ -50,6 +54,10 @@ function renderCliLogin(callbackUrl: string) {
       </AuthContext.Provider>
     </MemoryRouter>
   );
+}
+
+function renderCliLogin(callbackUrl: string) {
+  return renderWithTheme(cliLogin(callbackUrl));
 }
 
 describe('CliLogin', () => {
@@ -156,6 +164,18 @@ describe('CliLogin', () => {
         'http://localhost:1234/done?session=1&clientId=project%2Fa%2Bb&accessToken=new-token'
       )
     );
+  });
+
+  it('starts over when another user signs in', async () => {
+    const { rerender } = renderCliLogin('http://localhost:1234');
+
+    expect(await screen.findByText('static/me/cli-abc')).toBeTruthy();
+    client.currentScopes.mockResolvedValue({ scopes: ['hooks:*'] });
+    rerender(cliLogin('http://localhost:1234', otherUser));
+
+    expect(await screen.findByText('static/other/cli-abc')).toBeTruthy();
+    expect(screen.queryByText('static/me/cli-abc')).toBeNull();
+    expect(screen.getByText('No scopes')).toBeTruthy();
   });
 
   it('creates nothing when cancelled', async () => {

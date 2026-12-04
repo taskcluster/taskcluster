@@ -146,15 +146,24 @@ export default function CliLogin() {
   const [error, setError] = useState<Error | null>(null);
   const query = useMemo(() => parse(search.slice(1)), [search]);
   const callbackUrl = String(query.callback_url);
+  const userClientId = user?.credentials?.clientId;
 
   useEffect(() => {
-    if (!user || !isAllowedCallback(String(query.callback_url))) {
+    if (!userClientId || !isAllowedCallback(String(query.callback_url))) {
       return;
     }
 
+    let ignore = false;
+
+    setFormData(null);
+    setError(null);
     createTaskclusterClient({ Class: Auth })
       .currentScopes()
       .then(({ scopes }) => {
+        if (ignore) {
+          return;
+        }
+
         const requested = cleanScopes(queryParamToArray(query.scope));
 
         setMissingScopes(
@@ -168,8 +177,16 @@ export default function CliLogin() {
           scopes: scopeIntersection(requested, scopes),
         });
       })
-      .catch(setError);
-  }, [user, query, createTaskclusterClient]);
+      .catch(error => {
+        if (!ignore) {
+          setError(error);
+        }
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, [userClientId, query, createTaskclusterClient]);
 
   if (!isAllowedCallback(callbackUrl)) {
     return (
@@ -187,7 +204,7 @@ export default function CliLogin() {
       {user && formData && (
         <CliConsent
           callbackUrl={callbackUrl}
-          initialClientId={`${user.credentials?.clientId}/${query.name}`}
+          initialClientId={`${userClientId}/${query.name}`}
           initialFormData={formData}
           missingScopes={missingScopes}
         />
