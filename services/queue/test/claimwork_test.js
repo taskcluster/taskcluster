@@ -3,6 +3,7 @@ const debug = debugFactory('test:claim-work');
 import assert from 'node:assert';
 import slugid from 'slugid';
 import taskcluster from '@taskcluster/client';
+import { makeRequest } from '@taskcluster/client/src/client.js';
 import assume from 'assume';
 import helper from './helper.js';
 import testing from '@taskcluster/lib-testing';
@@ -68,7 +69,8 @@ helper.secrets.mockSuite(testing.suiteName(), ['aws'], (mock, skipping) => {
     locals.shutdownController = new AbortController();
     try {
       const started = Date.now();
-      const claim = helper.queue.claimWork(taskQueueId, {
+      const url = helper.queue.buildUrl(helper.queue.claimWork, taskQueueId);
+      const claim = makeRequest(helper.queue, 'post', url, {
         workerGroup: 'my-worker-group-extended-extended',
         workerId: 'my-worker-extended-extended',
         tasks: 2,
@@ -76,8 +78,10 @@ helper.secrets.mockSuite(testing.suiteName(), ['aws'], (mock, skipping) => {
       await testing.sleep(1000);
       locals.shutdownController.abort();
 
-      const result = await claim;
-      assert.deepEqual(result.tasks, []);
+      const response = await claim;
+      assert.equal(response.request.options.agent.http.keepAlive, true);
+      assert.equal(response.headers.connection, 'close');
+      assert.deepEqual(response.body.tasks, []);
       assert(Date.now() - started < 10 * 1000, 'Expected reply well before the 20s timeout');
     } finally {
       locals.shutdownController = original;
