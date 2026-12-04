@@ -6,7 +6,6 @@ import react from '@vitejs/plugin-react';
 import mdx from '@mdx-js/rollup';
 import { nodePolyfills } from 'vite-plugin-node-polyfills';
 import remarkGfm from 'remark-gfm';
-import rehypePrism from 'rehype-prism-plus';
 import { renderEnvJs } from './generate-env-js.js';
 
 const port = Number(process.env.PORT) || 5080;
@@ -67,7 +66,6 @@ const stripFrontmatter = () => ({
 const mdxOptions = {
   providerImportSource: '@mdx-js/react',
   remarkPlugins: [remarkGfm],
-  rehypePlugins: [[rehypePrism, { ignoreMissing: true }]],
 };
 
 // Exposes reference docs as `virtual:reference-descriptions`
