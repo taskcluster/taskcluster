@@ -88,7 +88,7 @@ describe('CliLogin', () => {
 
     await waitFor(() =>
       expect(replace).toHaveBeenCalledWith(
-        'http://localhost:1234?clientId=static/me/cli-abc&accessToken=new-token'
+        'http://localhost:1234/?clientId=static%2Fme%2Fcli-abc&accessToken=new-token'
       )
     );
     expect(client.createClient).toHaveBeenCalledWith('static/me/cli-abc', {
@@ -108,7 +108,7 @@ describe('CliLogin', () => {
 
     await waitFor(() =>
       expect(replace).toHaveBeenCalledWith(
-        'http://localhost:1234?clientId=project/me/cli&accessToken=new-token'
+        'http://localhost:1234/?clientId=project%2Fme%2Fcli&accessToken=new-token'
       )
     );
     expect(client.createClient).toHaveBeenCalledWith(
@@ -142,6 +142,20 @@ describe('CliLogin', () => {
       expect.objectContaining({ scopes: ['queue:create-task:*'] })
     );
     expect(screen.getByText('1 scope')).toBeTruthy();
+  });
+
+  it('keeps the callback query and encodes the credentials', async () => {
+    renderCliLogin('http://localhost:1234/done?session=1');
+    fireEvent.change(await screen.findByLabelText('Client ID'), {
+      target: { value: 'project/a+b' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Allow' }));
+
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith(
+        'http://localhost:1234/done?session=1&clientId=project%2Fa%2Bb&accessToken=new-token'
+      )
+    );
   });
 
   it('creates nothing when cancelled', async () => {

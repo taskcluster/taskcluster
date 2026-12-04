@@ -67,9 +67,11 @@ function CliConsent({
         deleteOnExpiration,
       });
 
-      window.location.replace(
-        `${callbackUrl}?clientId=${clientId}&accessToken=${accessToken}`
-      );
+      const url = new URL(callbackUrl);
+
+      url.searchParams.set('clientId', clientId);
+      url.searchParams.set('accessToken', accessToken);
+      window.location.replace(url.toString());
     } catch (error) {
       setError(error as Error);
       setLoading(false);
