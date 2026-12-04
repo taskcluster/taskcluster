@@ -2,308 +2,238 @@
 
 exports[`should render AuthConsent page 1`] = `
 <DocumentFragment>
-  <form
-    action="/login/oauth/authorize/decision"
-    method="post"
-  >
-    <input
-      name="transaction_id"
-      type="hidden"
-      value="transactionID"
-    />
-    <input
-      name="scope"
-      type="hidden"
-      value="scopes"
-    />
-    <input
-      name="clientId"
-      type="hidden"
-      value="clientId"
-    />
-    <div>
+  <div>
+    <div
+      class="MuiCardHeader-root css-mftae1-MuiCardHeader-root"
+    >
       <div
-        class="MuiCardHeader-root css-mftae1-MuiCardHeader-root"
+        class="MuiCardHeader-avatar css-1r9wl67-MuiCardHeader-avatar"
       >
-        <div
-          class="MuiCardHeader-avatar css-1r9wl67-MuiCardHeader-avatar"
-        >
-          <img
-            alt="Logo"
-            height="40"
-            src="/src/images/brandLogo.png"
-          />
-        </div>
-        <div
-          class="MuiCardHeader-content css-1jkp9bu-MuiCardHeader-content"
-        >
-          <span
-            class="MuiTypography-root MuiTypography-body2 MuiCardHeader-title css-1v0tnt4-MuiTypography-root"
-          >
-            registeredClientId
-          </span>
-          <span
-            class="MuiTypography-root MuiTypography-body2 MuiCardHeader-subheader css-1y00ooy-MuiTypography-root"
-          >
-            <span>
-              is requesting access to client ID 
-              <code>
-                clientId
-              </code>
-            </span>
-          </span>
-        </div>
+        <img
+          alt="Logo"
+          height="40"
+          src="/src/images/brandLogo.png"
+        />
       </div>
       <div
-        class="MuiPaper-root MuiPaper-elevation MuiPaper-rounded MuiPaper-elevation2 MuiAccordion-root MuiAccordion-rounded Mui-expanded MuiAccordion-gutters css-mg0j8d-MuiPaper-root-MuiAccordion-root"
-        style="--Paper-shadow: 0px 3px 1px -2px rgba(0,0,0,0.2),0px 2px 2px 0px rgba(0,0,0,0.14),0px 1px 5px 0px rgba(0,0,0,0.12); --Paper-overlay: linear-gradient(rgba(255, 255, 255, 0.069), rgba(255, 255, 255, 0.069));"
+        class="MuiCardHeader-content css-1jkp9bu-MuiCardHeader-content"
       >
-        <h3
-          class="MuiAccordion-heading css-cy7rkm-MuiAccordion-heading"
+        <span
+          class="MuiTypography-root MuiTypography-body2 MuiCardHeader-title css-1v0tnt4-MuiTypography-root"
         >
-          <button
-            aria-controls="panel1a-content"
-            aria-expanded="true"
-            class="MuiButtonBase-root MuiAccordionSummary-root Mui-expanded MuiAccordionSummary-gutters css-1mcd9ok-MuiButtonBase-root-MuiAccordionSummary-root"
-            id="panel1a-header"
-            tabindex="0"
-            type="button"
+          requester
+        </span>
+        <span
+          class="MuiTypography-root MuiTypography-body2 MuiCardHeader-subheader css-1y00ooy-MuiTypography-root"
+        >
+          <span>
+            is requesting access to client ID 
+            <code>
+              clientId
+            </code>
+          </span>
+        </span>
+      </div>
+    </div>
+    <div
+      class="MuiPaper-root MuiPaper-elevation MuiPaper-rounded MuiPaper-elevation2 MuiAccordion-root MuiAccordion-rounded Mui-expanded MuiAccordion-gutters css-mg0j8d-MuiPaper-root-MuiAccordion-root"
+      style="--Paper-shadow: 0px 3px 1px -2px rgba(0,0,0,0.2),0px 2px 2px 0px rgba(0,0,0,0.14),0px 1px 5px 0px rgba(0,0,0,0.12); --Paper-overlay: linear-gradient(rgba(255, 255, 255, 0.069), rgba(255, 255, 255, 0.069));"
+    >
+      <h3
+        class="MuiAccordion-heading css-cy7rkm-MuiAccordion-heading"
+      >
+        <button
+          aria-controls="panel1a-content"
+          aria-expanded="true"
+          class="MuiButtonBase-root MuiAccordionSummary-root Mui-expanded MuiAccordionSummary-gutters css-1mcd9ok-MuiButtonBase-root-MuiAccordionSummary-root"
+          id="panel1a-header"
+          tabindex="0"
+          type="button"
+        >
+          <span
+            class="MuiAccordionSummary-content Mui-expanded css-yfrx4k-MuiAccordionSummary-content"
           >
             <span
-              class="MuiAccordionSummary-content Mui-expanded css-yfrx4k-MuiAccordionSummary-content"
+              class="MuiTypography-root MuiTypography-body2 css-1v0tnt4-MuiTypography-root"
             >
-              <span
-                class="MuiTypography-root MuiTypography-body2 css-1v0tnt4-MuiTypography-root"
-              >
-                Client Details
-              </span>
+              Client Details
             </span>
-            <span
-              class="MuiAccordionSummary-expandIconWrapper Mui-expanded css-1prmyaj-MuiAccordionSummary-expandIconWrapper"
+          </span>
+          <span
+            class="MuiAccordionSummary-expandIconWrapper Mui-expanded css-1prmyaj-MuiAccordionSummary-expandIconWrapper"
+          >
+            <svg
+              class="mdi-icon "
+              fill="currentColor"
+              height="24"
+              viewBox="0 0 24 24"
+              width="24"
             >
-              <svg
-                class="mdi-icon "
-                fill="currentColor"
-                height="24"
-                viewBox="0 0 24 24"
-                width="24"
-              >
-                <path
-                  d="M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z"
-                />
-              </svg>
-            </span>
-          </button>
-        </h3>
+              <path
+                d="M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z"
+              />
+            </svg>
+          </span>
+        </button>
+      </h3>
+      <div
+        class="MuiCollapse-root MuiCollapse-vertical MuiCollapse-entered css-qr6njo-MuiCollapse-root"
+        style="min-height: 0px;"
+      >
         <div
-          class="MuiCollapse-root MuiCollapse-vertical MuiCollapse-entered css-qr6njo-MuiCollapse-root"
-          style="min-height: 0px;"
+          class="MuiCollapse-wrapper MuiCollapse-vertical css-1x6hinx-MuiCollapse-wrapper"
         >
           <div
-            class="MuiCollapse-wrapper MuiCollapse-vertical css-1x6hinx-MuiCollapse-wrapper"
+            class="MuiCollapse-wrapperInner MuiCollapse-vertical css-1i4ywhz-MuiCollapse-wrapperInner"
           >
             <div
-              class="MuiCollapse-wrapperInner MuiCollapse-vertical css-1i4ywhz-MuiCollapse-wrapperInner"
+              aria-labelledby="panel1a-header"
+              class="MuiAccordion-region css-at4ued-MuiAccordion-region"
+              id="panel1a-content"
+              role="region"
             >
               <div
-                aria-labelledby="panel1a-header"
-                class="MuiAccordion-region css-at4ued-MuiAccordion-region"
-                id="panel1a-content"
-                role="region"
+                class="MuiAccordionDetails-root css-1lj39kh-MuiAccordionDetails-root"
               >
-                <div
-                  class="MuiAccordionDetails-root css-1lj39kh-MuiAccordionDetails-root"
+                <ul
+                  class="MuiList-root MuiList-padding css-v54zg0-MuiList-root"
                 >
-                  <ul
-                    class="MuiList-root MuiList-padding css-v54zg0-MuiList-root"
+                  <li
+                    class="MuiListItem-root MuiListItem-gutters MuiListItem-padding css-1b6lr0m-MuiListItem-root"
                   >
-                    <li
-                      class="MuiListItem-root MuiListItem-gutters MuiListItem-padding css-1b6lr0m-MuiListItem-root"
+                    <div
+                      class="MuiListItemText-root MuiListItemText-multiline css-14ln1j6-MuiListItemText-root"
                     >
-                      <div
-                        class="MuiListItemText-root MuiListItemText-multiline css-14ln1j6-MuiListItemText-root"
+                      <span
+                        class="MuiTypography-root MuiTypography-body1 MuiListItemText-primary css-5ymzsq-MuiTypography-root"
                       >
-                        <span
-                          class="MuiTypography-root MuiTypography-body1 MuiListItemText-primary css-5ymzsq-MuiTypography-root"
-                        >
-                          Description
-                        </span>
+                        Description
+                      </span>
+                      <div
+                        class="MuiTypography-root MuiTypography-body2 MuiListItemText-secondary css-1y00ooy-MuiTypography-root"
+                      >
                         <div
-                          class="MuiTypography-root MuiTypography-body2 MuiListItemText-secondary css-1y00ooy-MuiTypography-root"
+                          class="MuiFormControl-root MuiFormControl-fullWidth MuiTextField-root css-cmpglg-MuiFormControl-root-MuiTextField-root"
                         >
                           <div
-                            class="MuiFormControl-root MuiFormControl-fullWidth MuiTextField-root css-cmpglg-MuiFormControl-root-MuiTextField-root"
+                            class="MuiInputBase-root MuiInput-root MuiInput-underline MuiInputBase-colorSecondary MuiInputBase-fullWidth MuiInputBase-formControl MuiInputBase-multiline css-kpshtp-MuiInputBase-root-MuiInput-root"
                           >
-                            <div
-                              class="MuiInputBase-root MuiInput-root MuiInput-underline MuiInputBase-colorSecondary MuiInputBase-fullWidth MuiInputBase-formControl MuiInputBase-multiline css-kpshtp-MuiInputBase-root-MuiInput-root"
+                            <textarea
+                              aria-invalid="false"
+                              class="MuiInputBase-input MuiInput-input css-mrd4be-MuiInputBase-input-MuiInput-input"
+                              id=":r1:"
+                              name="description"
+                              rows="5"
+                              style="height: 0px; overflow: hidden;"
                             >
-                              <textarea
-                                aria-invalid="false"
-                                class="MuiInputBase-input MuiInput-input css-mrd4be-MuiInputBase-input-MuiInput-input"
-                                id=":r1:"
-                                name="description"
-                                rows="5"
-                                style="height: 0px; overflow: hidden;"
-                              >
-                                description
-                              </textarea>
-                              <textarea
-                                aria-hidden="true"
-                                class="MuiInputBase-input MuiInput-input css-mrd4be-MuiInputBase-input-MuiInput-input"
-                                readonly=""
-                                style="visibility: hidden; position: absolute; overflow: hidden; height: 0px; top: 0px; left: 0px; transform: translateZ(0px); padding-top: 0px; padding-bottom: 0px; width: 100%;"
-                                tabindex="-1"
-                              />
-                            </div>
+                              description
+                            </textarea>
+                            <textarea
+                              aria-hidden="true"
+                              class="MuiInputBase-input MuiInput-input css-mrd4be-MuiInputBase-input-MuiInput-input"
+                              readonly=""
+                              style="visibility: hidden; position: absolute; overflow: hidden; height: 0px; top: 0px; left: 0px; transform: translateZ(0px); padding-top: 0px; padding-bottom: 0px; width: 100%;"
+                              tabindex="-1"
+                            />
                           </div>
                         </div>
                       </div>
-                    </li>
-                    <li
-                      class="MuiListItem-root MuiListItem-gutters MuiListItem-padding css-1b6lr0m-MuiListItem-root"
+                    </div>
+                  </li>
+                  <li
+                    class="MuiListItem-root MuiListItem-gutters MuiListItem-padding css-1b6lr0m-MuiListItem-root"
+                  >
+                    <div
+                      class="MuiListItemText-root MuiListItemText-multiline css-14ln1j6-MuiListItemText-root"
                     >
-                      <div
-                        class="MuiListItemText-root MuiListItemText-multiline css-14ln1j6-MuiListItemText-root"
+                      <span
+                        class="MuiTypography-root MuiTypography-body1 MuiListItemText-primary css-5ymzsq-MuiTypography-root"
                       >
-                        <span
-                          class="MuiTypography-root MuiTypography-body1 MuiListItemText-primary css-5ymzsq-MuiTypography-root"
-                        >
-                          Expires
-                        </span>
+                        Expires
+                      </span>
+                      <div
+                        class="MuiTypography-root MuiTypography-body2 MuiListItemText-secondary css-1y00ooy-MuiTypography-root"
+                      >
+                        <input
+                          name="expires"
+                          type="hidden"
+                          value="2022-02-02T00:00:00.000Z"
+                        />
                         <div
-                          class="MuiTypography-root MuiTypography-body2 MuiListItemText-secondary css-1y00ooy-MuiTypography-root"
+                          class="MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"
                         >
-                          <input
-                            name="expires"
-                            type="hidden"
-                            value="2022-02-02T00:00:00.000Z"
-                          />
                           <div
-                            class="MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"
+                            class="MuiInputBase-root MuiInput-root MuiInput-underline MuiInputBase-colorSecondary MuiInputBase-formControl css-397li-MuiInputBase-root-MuiInput-root"
                           >
-                            <div
-                              class="MuiInputBase-root MuiInput-root MuiInput-underline MuiInputBase-colorSecondary MuiInputBase-formControl css-397li-MuiInputBase-root-MuiInput-root"
-                            >
-                              <input
-                                aria-invalid="false"
-                                class="MuiInputBase-input MuiInput-input css-1bhm790-MuiInputBase-input-MuiInput-input"
-                                id=":r2:"
-                                max="3023-02-17T13:00"
-                                type="datetime-local"
-                                value="2022-02-02T01:00"
-                              />
-                            </div>
+                            <input
+                              aria-invalid="false"
+                              class="MuiInputBase-input MuiInput-input css-1bhm790-MuiInputBase-input-MuiInput-input"
+                              id=":r2:"
+                              max="3023-02-17T13:00"
+                              type="datetime-local"
+                              value="2022-02-02T01:00"
+                            />
                           </div>
                         </div>
                       </div>
-                    </li>
-                    <li
-                      class="MuiListItem-root MuiListItem-gutters MuiListItem-padding css-1b6lr0m-MuiListItem-root"
+                    </div>
+                  </li>
+                  <li
+                    class="MuiListItem-root MuiListItem-gutters MuiListItem-padding css-1b6lr0m-MuiListItem-root"
+                  >
+                    <div
+                      class="MuiListItemText-root MuiListItemText-multiline css-14ln1j6-MuiListItemText-root"
                     >
-                      <div
-                        class="MuiListItemText-root MuiListItemText-multiline css-14ln1j6-MuiListItemText-root"
+                      <span
+                        class="MuiTypography-root MuiTypography-body1 MuiListItemText-primary css-5ymzsq-MuiTypography-root"
                       >
-                        <span
-                          class="MuiTypography-root MuiTypography-body1 MuiListItemText-primary css-5ymzsq-MuiTypography-root"
-                        >
-                          Scopes
-                        </span>
+                        Scopes
+                      </span>
+                      <div
+                        class="MuiTypography-root MuiTypography-body2 MuiListItemText-secondary css-1y00ooy-MuiTypography-root"
+                      >
                         <div
-                          class="MuiTypography-root MuiTypography-body2 MuiListItemText-secondary css-1y00ooy-MuiTypography-root"
+                          class="MuiFormControl-root MuiFormControl-fullWidth MuiTextField-root css-cmpglg-MuiFormControl-root-MuiTextField-root"
+                          spellcheck="false"
                         >
                           <div
-                            class="MuiFormControl-root MuiFormControl-fullWidth MuiTextField-root css-cmpglg-MuiFormControl-root-MuiTextField-root"
-                            spellcheck="false"
+                            class="MuiInputBase-root MuiInput-root MuiInput-underline MuiInputBase-colorSecondary MuiInputBase-fullWidth MuiInputBase-formControl MuiInputBase-multiline css-kpshtp-MuiInputBase-root-MuiInput-root"
                           >
-                            <div
-                              class="MuiInputBase-root MuiInput-root MuiInput-underline MuiInputBase-colorSecondary MuiInputBase-fullWidth MuiInputBase-formControl MuiInputBase-multiline css-kpshtp-MuiInputBase-root-MuiInput-root"
+                            <textarea
+                              aria-describedby=":r3:-helper-text"
+                              aria-invalid="false"
+                              class="MuiInputBase-input MuiInput-input css-mrd4be-MuiInputBase-input-MuiInput-input"
+                              id=":r3:"
+                              placeholder="new-scope:for-something:*"
+                              style="height: 0px; overflow: hidden;"
                             >
-                              <textarea
-                                aria-describedby=":r3:-helper-text"
-                                aria-invalid="false"
-                                class="MuiInputBase-input MuiInput-input css-mrd4be-MuiInputBase-input-MuiInput-input"
-                                id=":r3:"
-                                placeholder="new-scope:for-something:*"
-                                style="height: 0px; overflow: hidden;"
-                              >
-                                scopes
-                              </textarea>
-                              <textarea
-                                aria-hidden="true"
-                                class="MuiInputBase-input MuiInput-input css-mrd4be-MuiInputBase-input-MuiInput-input"
-                                readonly=""
-                                style="visibility: hidden; position: absolute; overflow: hidden; height: 0px; top: 0px; left: 0px; transform: translateZ(0px); padding-top: 0px; padding-bottom: 0px; width: 100%;"
-                                tabindex="-1"
-                              />
-                            </div>
-                            <p
-                              class="MuiFormHelperText-root MuiFormHelperText-sizeMedium MuiFormHelperText-filled css-18o8zoh-MuiFormHelperText-root"
-                              id=":r3:-helper-text"
-                            >
-                              Enter each scope on its own line
-                            </p>
+                              scopes
+                            </textarea>
+                            <textarea
+                              aria-hidden="true"
+                              class="MuiInputBase-input MuiInput-input css-mrd4be-MuiInputBase-input-MuiInput-input"
+                              readonly=""
+                              style="visibility: hidden; position: absolute; overflow: hidden; height: 0px; top: 0px; left: 0px; transform: translateZ(0px); padding-top: 0px; padding-bottom: 0px; width: 100%;"
+                              tabindex="-1"
+                            />
                           </div>
+                          <p
+                            class="MuiFormHelperText-root MuiFormHelperText-sizeMedium MuiFormHelperText-filled css-18o8zoh-MuiFormHelperText-root"
+                            id=":r3:-helper-text"
+                          >
+                            Enter each scope on its own line
+                          </p>
                         </div>
                       </div>
-                    </li>
-                  </ul>
-                </div>
+                    </div>
+                  </li>
+                </ul>
               </div>
             </div>
           </div>
         </div>
       </div>
     </div>
-    <span
-      class="css-3zzcbn"
-      data-mui-internal-clone-element="true"
-      title="Deny"
-    >
-      <button
-        aria-label="Deny"
-        class="MuiButtonBase-root MuiFab-root MuiFab-circular MuiFab-sizeLarge MuiFab-secondary css-1v75y01-MuiButtonBase-root-MuiFab-root"
-        name="cancel"
-        tabindex="0"
-        type="submit"
-        value="Deny"
-      >
-        <svg
-          class="mdi-icon "
-          fill="secondary"
-          height="24"
-          viewBox="0 0 24 24"
-          width="24"
-        >
-          <path
-            d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"
-          />
-        </svg>
-      </button>
-    </span>
-    <span
-      class="css-1fzr2zs"
-      data-mui-internal-clone-element="true"
-      title="Allow"
-    >
-      <button
-        aria-label="Allow"
-        class="MuiButtonBase-root MuiFab-root MuiFab-circular MuiFab-sizeLarge MuiFab-default css-5n5jqt-MuiButtonBase-root-MuiFab-root"
-        tabindex="0"
-        type="submit"
-      >
-        <svg
-          class="mdi-icon "
-          fill="currentColor"
-          height="24"
-          viewBox="0 0 24 24"
-          width="24"
-        >
-          <path
-            d="M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z"
-          />
-        </svg>
-      </button>
-    </span>
-  </form>
+  </div>
 </DocumentFragment>
 `;

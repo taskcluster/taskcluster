@@ -4,6 +4,9 @@ import { Auth, fromNowJSON } from '@taskcluster/client-web';
 import { scopeIntersection } from 'taskcluster-lib-scopes';
 import { parse } from 'qs';
 import Typography from '@mui/material/Typography';
+import CheckIcon from 'mdi-react/CheckIcon';
+import CloseIcon from 'mdi-react/CloseIcon';
+import Fab from '../../components/Fab';
 import Spinner from '../../components/Spinner';
 import AuthConsent, {
   type AuthConsentFormData,
@@ -64,17 +67,42 @@ export default function ThirdPartyLogin() {
     <Dashboard title="Third Party Login">
       {loading && <Spinner loading />}
       {formData && (
-        <AuthConsent
-          transactionID={String(query.transactionID)}
-          registeredClientId={String(query.client_id)}
-          clientId={String(query.clientId)}
-          onExpirationChange={expires => setFormData({ ...formData, expires })}
-          onInputChange={({ target: { name, value } }) =>
-            setFormData({ ...formData, [name]: value })
-          }
-          onScopesChange={scopes => setFormData({ ...formData, scopes })}
-          formData={formData}
-        />
+        <form action="/login/oauth/authorize/decision" method="post">
+          <input
+            name="transaction_id"
+            type="hidden"
+            value={String(query.transactionID)}
+          />
+          <input name="scope" type="hidden" value={formData.scopes.join(' ')} />
+          <input name="clientId" type="hidden" value={String(query.clientId)} />
+          <AuthConsent
+            requester={String(query.client_id)}
+            clientId={String(query.clientId)}
+            onExpirationChange={expires =>
+              setFormData({ ...formData, expires })
+            }
+            onInputChange={({ target: { name, value } }) =>
+              setFormData({ ...formData, [name]: value })
+            }
+            onScopesChange={scopes => setFormData({ ...formData, scopes })}
+            formData={formData}
+          />
+          <Fab
+            type="submit"
+            name="cancel"
+            value="Deny"
+            tooltip="Deny"
+            color="secondary"
+            slot={1}>
+            <CloseIcon color="secondary" />
+          </Fab>
+          <Fab
+            type="submit"
+            tooltip="Allow"
+            sx={theme => theme.mixins.successIcon}>
+            <CheckIcon />
+          </Fab>
+        </form>
       )}
       {!user && hasValidRedirect && (
         <Typography variant="subtitle1">

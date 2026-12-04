@@ -5,8 +5,7 @@ import AuthConsent from '.';
 it('should render AuthConsent page', () => {
   const { asFragment } = render(
     <AuthConsent
-      transactionID="transactionID"
-      registeredClientId="registeredClientId"
+      requester="requester"
       clientId="clientId"
       onExpirationChange={vi.fn()}
       onInputChange={vi.fn()}
