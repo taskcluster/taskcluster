@@ -1,25 +1,31 @@
 /**
- * Keywords used in schemas to define the basic types.
- */
-export const BASIC_TYPES = ['string', 'integer', 'number', 'boolean', 'null'];
-/**
  * Keywords used in schema to define nested types.
  * Define schemas for structure with an open row, child rows, and close row.
  */
-export const NESTED_TYPES = ['object', 'array'];
+export const NESTED_TYPES: string[] = ['object', 'array'];
 /**
  * Keywords used in schema to define combination types.
  */
-export const COMBINATION_TYPES = ['allOf', 'anyOf', 'oneOf', 'not'];
+export const COMBINATION_TYPES: string[] = ['allOf', 'anyOf', 'oneOf', 'not'];
 /**
  * Keyword used in schema to define $ref types.
  */
 export const REF_TYPE = '$ref';
 /**
+ * Keywords next to a $ref that describe where it is used.
+ * They are kept when expanding the $ref.
+ */
+export const ANNOTATION_KEYWORDS: string[] = [
+  'title',
+  'description',
+  'default',
+  'examples',
+];
+/**
  * Custom type keywords used to define schemas used for literal schemas,
  * which are used to create literal rows, such as a closing or separating row.
  */
-export const LITERAL_TYPES = {
+export const LITERAL_TYPES: Record<string, string> = {
   array: 'closeArray',
   object: 'closeObject',
   allOf: 'and',
@@ -33,48 +39,13 @@ export const LITERAL_TYPES = {
  */
 export const ERROR_TYPE = 'error';
 /**
- * Types supported by json schemas:
- * https://json-schema.org/understanding-json-schema/reference/type.html#type
- */
-export const SUPPORTED_TYPES = [...BASIC_TYPES, ...NESTED_TYPES];
-/**
- * All the keywords used to define the possible types used for the schemaTable.
- */
-export const ALL_TYPES = [
-  ...BASIC_TYPES,
-  ...NESTED_TYPES,
-  ...COMBINATION_TYPES,
-  ...Object.values(LITERAL_TYPES),
-  REF_TYPE,
-  ERROR_TYPE,
-];
-/**
- * Keywords used in schema that are descriptors.
- * These are used to display in the rows of the right panel
- * in separation with specification keywords by a blank line.
- */
-export const DESCRIPTIVE_KEYWORDS = ['title', 'description'];
-/**
- * Custom keywords created within the schemas of the tree nodes.
- * An underscore is prefixed for these keywords in order to
- * distinguish them with the built-in keywords for schemas.
- */
-export const CUSTOM_KEYWORDS = [
-  '_type',
-  '_contains',
-  '_required',
-  '_name',
-  '_id',
-];
-/**
  * Keywords used in schemas that will be ignored when
  * creating lines for the rows in the left and right panels.
  * These are typically skipped over since they may already be
  * illustrated in other formats within the SchemaTable.
    (ex. symbols in the left panel)
  */
-export const SKIP_KEYWORDS = [
-  ...CUSTOM_KEYWORDS,
+export const SKIP_KEYWORDS: string[] = [
   '$id',
   '$schema',
   'type',
@@ -95,7 +66,7 @@ export const SKIP_KEYWORDS = [
 /**
  * Symbols used to display bracket types.
  */
-export const BRACKET_SYMBOLS = {
+export const BRACKET_SYMBOLS: Record<string, string> = {
   array: '[',
   object: '{',
   closeArray: ']',
@@ -104,7 +75,7 @@ export const BRACKET_SYMBOLS = {
 /**
  * Symbols (text) used to display combination types.
  */
-export const COMBINATION_SYMBOLS = {
+export const COMBINATION_SYMBOLS: Record<string, string> = {
   allOf: '// All of',
   anyOf: '// Any of',
   oneOf: '// One of',
@@ -113,10 +84,17 @@ export const COMBINATION_SYMBOLS = {
   or: '// or',
   nor: '// nor',
 };
+
+export const REQUIREMENT_LABELS: Record<string, string> = {
+  allOf: 'requires all of',
+  anyOf: 'requires at least one of',
+  oneOf: 'requires exactly one of',
+  not: 'must not have all of',
+};
 /**
  * Descriptions used for keywords displayed with tooltip.
  */
-export const TOOLTIP_DESCRIPTIONS = {
+export const TOOLTIP_DESCRIPTIONS: Record<string, string> = {
   additionalItems:
     'Additional items must match a sub-schema. See the JSON-schema source for details.',
   additionalProperties:
