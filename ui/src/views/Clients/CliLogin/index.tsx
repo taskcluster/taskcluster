@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { parse } from 'qs';
 import { addYears } from 'date-fns';
@@ -134,12 +134,10 @@ export default function CliLogin() {
   const [formData, setFormData] = useState<AuthConsentFormData | null>(null);
   const [missingScopes, setMissingScopes] = useState<string[]>([]);
   const [error, setError] = useState<Error | null>(null);
-  const query = parse(search.slice(1));
+  const query = useMemo(() => parse(search.slice(1)), [search]);
   const callbackUrl = String(query.callback_url);
 
   useEffect(() => {
-    const query = parse(search.slice(1));
-
     if (!user || !isAllowedCallback(String(query.callback_url))) {
       return;
     }
@@ -161,7 +159,7 @@ export default function CliLogin() {
         });
       })
       .catch(setError);
-  }, [user, search, createTaskclusterClient]);
+  }, [user, query, createTaskclusterClient]);
 
   if (!isAllowedCallback(callbackUrl)) {
     return (

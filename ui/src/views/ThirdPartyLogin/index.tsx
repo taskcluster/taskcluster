@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Auth, fromNowJSON } from '@taskcluster/client-web';
 import { satisfiesExpression, scopeIntersection } from 'taskcluster-lib-scopes';
@@ -86,7 +86,7 @@ export default function ThirdPartyLogin() {
   const [missingScopes, setMissingScopes] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
-  const query = parse(search.slice(1));
+  const query = useMemo(() => parse(search.slice(1)), [search]);
   const hasValidRedirect = !!query.redirect_uri;
   const getOrigin = () => {
     const { origin } = new URL(decodeURIComponent(String(query.redirect_uri)));
@@ -100,8 +100,6 @@ export default function ThirdPartyLogin() {
 
       return;
     }
-
-    const query = parse(search.slice(1));
 
     setLoading(true);
     setError(null);
@@ -132,7 +130,7 @@ export default function ThirdPartyLogin() {
         setError(error);
         setLoading(false);
       });
-  }, [user, search, createTaskclusterClient]);
+  }, [user, query, createTaskclusterClient]);
 
   return (
     <Dashboard title="Third Party Login">
