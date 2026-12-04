@@ -12,6 +12,7 @@ import AuthConsent, {
   cleanScopes,
 } from '../../components/AuthConsent';
 import Dashboard from '../../components/Dashboard';
+import ErrorPanel from '../../components/ErrorPanel';
 import { useAuth } from '../../utils/Auth';
 import { useTaskclusterClient } from '../../utils/TaskclusterClient';
 
@@ -84,6 +85,7 @@ export default function ThirdPartyLogin() {
   const [formData, setFormData] = useState<AuthConsentFormData | null>(null);
   const [missingScopes, setMissingScopes] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
   const query = parse(search.slice(1));
   const hasValidRedirect = !!query.redirect_uri;
   const getOrigin = () => {
@@ -102,6 +104,7 @@ export default function ThirdPartyLogin() {
     const query = parse(search.slice(1));
 
     setLoading(true);
+    setError(null);
     createTaskclusterClient({ Class: Auth })
       .currentScopes()
       .then(({ scopes }) => {
@@ -125,11 +128,15 @@ export default function ThirdPartyLogin() {
             }
         );
       })
-      .catch(() => setLoading(false));
+      .catch(error => {
+        setError(error);
+        setLoading(false);
+      });
   }, [user, search, createTaskclusterClient]);
 
   return (
     <Dashboard title="Third Party Login">
+      <ErrorPanel fixed error={error} />
       {loading && <Spinner loading />}
       {formData && (
         <ThirdPartyConsent
