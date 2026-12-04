@@ -28,7 +28,7 @@ RUN ./build.sh && \
   mv generic-worker-multiuser-* /generic-worker && \
   mv generic-worker-insecure-* /generic-worker-insecure
 
-FROM ubuntu:jammy
+FROM ubuntu:resolute
 
 RUN apt-get update && apt-get install -y \
   ca-certificates \
