@@ -7,6 +7,11 @@ spec:
   replicas: REPLICA_CONFIG_STRING
   selector:
       matchLabels: {$eval: labels}
+  # recreate: stop the old pod before starting the new one, for procs that must never overlap
+  strategy:
+    $if: 'recreate'
+    then:
+      type: Recreate
   template:
     metadata:
       annotations: POD_ANNOTATIONS_WITH_CHECKSUM_BLOCK

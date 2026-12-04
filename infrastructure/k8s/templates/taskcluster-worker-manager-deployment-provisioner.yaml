@@ -11,6 +11,8 @@ spec:
   replicas: {{ int (.Values.worker_manager.procs.provisioner.replicas) }}
   selector:
     matchLabels: *ref_0
+  strategy:
+    type: Recreate
   template:
     metadata:
       annotations: {{ merge (dict "checksum/secret" (include (print $.Template.BasePath "/taskcluster-worker-manager-secret.yaml") . | sha256sum)) (.Values.worker_manager.procs.provisioner.podAnnotations | default dict) (.Values.podAnnotations | default dict) | toJson }}
