@@ -180,10 +180,10 @@ export function cloneCaStore(originalCaStore) {
 }
 
 /**
- * ARM nests the actionable error inside `details`:
- * `err.response.parsedBody.error.details[0].details[0]`, while `err.message`
- * only carries a generic "see inner errors for details" summary. Return the
- * leaf errors as plain `{ code, target, message }` objects.
+ * ARM nests actionable errors under `details`. The response envelope can come
+ * from `err.response.parsedBody` or from `err.body`, where the deployment
+ * submission path stores the parsed response. Return the leaf errors as
+ * plain `{ code, target, message }` objects.
  *
  * @param {any} error
  * @param {number} [depth]

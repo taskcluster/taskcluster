@@ -786,12 +786,13 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
       };
       // sanitized shape of a real InvalidTemplateDeployment failure: the
       // actionable error is two `details` levels down, `err.innererror` is unset
-      fake.deploymentsClient.deployments.beginCreateOrUpdate = async () => {
+      fake.deploymentsClient.deployments.beginCreateOrUpdate = async (_group, _name, _parameters, options) => {
         const err = new Error("The template deployment 'deploy-x' is not valid. See inner errors for details.");
         err.name = 'RestError';
         err.code = 'InvalidTemplateDeployment';
         err.statusCode = 400;
-        err.response = {
+        err.response = { status: 400 };
+        options?.onResponse?.({
           status: 400,
           parsedBody: {
             error: {
@@ -812,7 +813,7 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
               ],
             },
           },
-        };
+        });
         throw err;
       };
 

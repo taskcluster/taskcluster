@@ -755,12 +755,29 @@ export class AzureProvider extends Provider {
 
     try {
       // triggering arm deployment right away
-      const deploymentRequest = await this._enqueue('query', () =>
-        this.deploymentsClient.deployments.beginCreateOrUpdate(resourceGroupName, deploymentName, {
-          properties: deploymentProperties,
-          tags,
-        })
-      );
+      const deploymentRequest = await this._enqueue('query', async () => {
+        let errorBody;
+        try {
+          return await this.deploymentsClient.deployments.beginCreateOrUpdate(
+            resourceGroupName,
+            deploymentName,
+            { properties: deploymentProperties, tags },
+            {
+              onResponse: ({ status, parsedBody }) => {
+                if (status >= 400) {
+                  errorBody = parsedBody;
+                }
+              },
+            }
+          );
+        } catch (err) {
+          // The SDK's poller error omits the parsed response with ARM's nested errors.
+          if (errorBody?.error && err.body == null) {
+            Object.defineProperty(err, 'body', { value: errorBody });
+          }
+          throw err;
+        }
+      });
 
       await worker.update(this.db, worker => {
         worker.providerData.deployment.operation = deploymentRequest.getOperationState()?.config?.operationLocation;
