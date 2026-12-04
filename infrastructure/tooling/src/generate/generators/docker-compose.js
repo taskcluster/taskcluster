@@ -289,7 +289,7 @@ tasks.push({
       },
       services: {
         rabbitmq: serviceDefinition('rabbitmq', {
-          image: 'rabbitmq:4.2.2-management',
+          image: 'rabbitmq:4.4.1-management',
           healthcheck: healthcheck('rabbitmq-diagnostics ping'),
           ports: ['5672:5672', '15672:15672'],
           environment: {

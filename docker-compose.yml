@@ -6,7 +6,7 @@ networks:
     driver: bridge
 services:
   rabbitmq:
-    image: rabbitmq:4.2.2-management
+    image: rabbitmq:4.4.1-management
     networks:
       - local
     healthcheck:
