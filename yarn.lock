@@ -449,7 +449,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@azure-rest/core-client@npm:^2.7.0":
+"@azure-rest/core-client@npm:^2.3.1, @azure-rest/core-client@npm:^2.7.0":
   version: 2.8.0
   resolution: "@azure-rest/core-client@npm:2.8.0"
   dependencies:
@@ -472,18 +472,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@azure/arm-compute@npm:^22.4.0":
-  version: 22.4.0
-  resolution: "@azure/arm-compute@npm:22.4.0"
+"@azure/arm-compute@npm:^25.3.0":
+  version: 25.3.0
+  resolution: "@azure/arm-compute@npm:25.3.0"
   dependencies:
+    "@azure-rest/core-client": "npm:^2.7.0"
     "@azure/abort-controller": "npm:^2.1.2"
     "@azure/core-auth": "npm:^1.9.0"
-    "@azure/core-client": "npm:^1.9.3"
-    "@azure/core-lro": "npm:^2.5.4"
-    "@azure/core-paging": "npm:^1.6.2"
-    "@azure/core-rest-pipeline": "npm:^1.19.1"
+    "@azure/core-lro": "npm:^3.1.0"
+    "@azure/core-rest-pipeline": "npm:^1.24.0"
+    "@azure/core-util": "npm:^1.12.0"
+    "@azure/logger": "npm:^1.2.0"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/219a35f96518379a217e47c16e989bf2b1d8ccb02ec30f996e0a9204d904549702248cf8eabdddf5fa77efe02e9f0a62dacde7724d604b5560b528cf2343839f
+  checksum: 10c0/e2163ab90ce1fcf74bb2e0ee38e5da55098c0446890f7a871b425cf5d02df3901070741f4fe9680799b35f99fc9d81e34419ae31ecbe8d23ebfbc0b32083e3c2
   languageName: node
   linkType: hard
 
@@ -503,33 +504,35 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@azure/arm-resources@npm:^7.0.0":
-  version: 7.0.0
-  resolution: "@azure/arm-resources@npm:7.0.0"
+"@azure/arm-resources@npm:^8.0.0":
+  version: 8.0.0
+  resolution: "@azure/arm-resources@npm:8.0.0"
   dependencies:
+    "@azure-rest/core-client": "npm:^2.3.1"
     "@azure/abort-controller": "npm:^2.1.2"
     "@azure/core-auth": "npm:^1.9.0"
-    "@azure/core-client": "npm:^1.9.2"
-    "@azure/core-lro": "npm:^2.5.4"
-    "@azure/core-paging": "npm:^1.6.2"
-    "@azure/core-rest-pipeline": "npm:^1.19.0"
+    "@azure/core-lro": "npm:^3.1.0"
+    "@azure/core-rest-pipeline": "npm:^1.20.0"
+    "@azure/core-util": "npm:^1.12.0"
+    "@azure/logger": "npm:^1.2.0"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/e6d226dec44f6f82fbfdb0fcfb774b8e64b49cb4263c103f31e2f74484f585be5f178eef43a27009a1d1dfc42126f81d7c161e9303d77f6f271fef073ec91fa0
+  checksum: 10c0/f029508c513308cdc413f970b1e2cbb2ff36c1c312214d3840da1b4014db70fef6215bc88df0c6cf5b3feb30a10349904cbffad85154231f56c8298efa5df8c7
   languageName: node
   linkType: hard
 
-"@azure/arm-resourcesdeployments@npm:1.0.0-beta.1":
-  version: 1.0.0-beta.1
-  resolution: "@azure/arm-resourcesdeployments@npm:1.0.0-beta.1"
+"@azure/arm-resourcesdeployments@npm:^2.0.0":
+  version: 2.0.0
+  resolution: "@azure/arm-resourcesdeployments@npm:2.0.0"
   dependencies:
+    "@azure-rest/core-client": "npm:^2.7.0"
     "@azure/abort-controller": "npm:^2.1.2"
     "@azure/core-auth": "npm:^1.9.0"
-    "@azure/core-client": "npm:^1.9.2"
-    "@azure/core-lro": "npm:^2.5.4"
-    "@azure/core-paging": "npm:^1.6.2"
-    "@azure/core-rest-pipeline": "npm:^1.19.0"
+    "@azure/core-lro": "npm:^3.1.0"
+    "@azure/core-rest-pipeline": "npm:^1.24.0"
+    "@azure/core-util": "npm:^1.12.0"
+    "@azure/logger": "npm:^1.2.0"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/001975cd78cdeaf8a205ec4d06e99efc23253a2c3b6181af63d8e8d4a02e5944e08b026ecc2ccff9529f18c32bbf12fbc2a5e72b6daeb3982464b517551bad28
+  checksum: 10c0/6008ace36c4cba75b39b85b21e963ce0000bbf5e0412ebe0472ee759e2ee2e1783610d6f945f242af782594092be8abb5a3ff31d0a17d0727a41b740cb5e6dda
   languageName: node
   linkType: hard
 
@@ -544,7 +547,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@azure/core-client@npm:^1.9.2, @azure/core-client@npm:^1.9.3":
+"@azure/core-client@npm:^1.9.2":
   version: 1.9.4
   resolution: "@azure/core-client@npm:1.9.4"
   dependencies:
@@ -556,18 +559,6 @@ __metadata:
     "@azure/logger": "npm:^1.0.0"
     tslib: "npm:^2.6.2"
   checksum: 10c0/c38c494c0bf085a89720d97c5bfc098cd1a2bbc5b9c41f8c32ecf2f3b81b476af1afe2f0d996d7e23900581415306e59280d507410bf0aa80804e0e411b8a2be
-  languageName: node
-  linkType: hard
-
-"@azure/core-lro@npm:^2.5.4":
-  version: 2.7.2
-  resolution: "@azure/core-lro@npm:2.7.2"
-  dependencies:
-    "@azure/abort-controller": "npm:^2.0.0"
-    "@azure/core-util": "npm:^1.2.0"
-    "@azure/logger": "npm:^1.0.0"
-    tslib: "npm:^2.6.2"
-  checksum: 10c0/bee809e47661b40021bbbedf88de54019715fdfcc95ac552b1d901719c29d78e293eeab51257b8f5155aac768eb4ea420715004d00d6e32109f5f97db5960d39
   languageName: node
   linkType: hard
 
@@ -583,15 +574,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@azure/core-paging@npm:^1.6.2":
-  version: 1.6.2
-  resolution: "@azure/core-paging@npm:1.6.2"
-  dependencies:
-    tslib: "npm:^2.6.2"
-  checksum: 10c0/c727782f8dc66eff50c03421af2ca55f497f33e14ec845f5918d76661c57bc8e3a7ca9fa3d39181287bfbfa45f28cb3d18b67c31fd36bbe34146387dbd07b440
-  languageName: node
-  linkType: hard
-
 "@azure/core-process@npm:^1.0.0":
   version: 1.0.0
   resolution: "@azure/core-process@npm:1.0.0"
@@ -599,7 +581,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@azure/core-rest-pipeline@npm:^1.17.0, @azure/core-rest-pipeline@npm:^1.19.0, @azure/core-rest-pipeline@npm:^1.19.1, @azure/core-rest-pipeline@npm:^1.20.0, @azure/core-rest-pipeline@npm:^1.24.0":
+"@azure/core-rest-pipeline@npm:^1.17.0, @azure/core-rest-pipeline@npm:^1.20.0, @azure/core-rest-pipeline@npm:^1.24.0":
   version: 1.25.0
   resolution: "@azure/core-rest-pipeline@npm:1.25.0"
   dependencies:
@@ -623,7 +605,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@azure/core-util@npm:^1.11.0, @azure/core-util@npm:^1.12.0, @azure/core-util@npm:^1.13.0, @azure/core-util@npm:^1.2.0, @azure/core-util@npm:^1.6.1":
+"@azure/core-util@npm:^1.11.0, @azure/core-util@npm:^1.12.0, @azure/core-util@npm:^1.13.0, @azure/core-util@npm:^1.6.1":
   version: 1.14.0
   resolution: "@azure/core-util@npm:1.14.0"
   dependencies:
@@ -664,7 +646,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@azure/ms-rest-azure-js@npm:^2.0.1":
+"@azure/ms-rest-azure-js@npm:^2.1.0":
   version: 2.1.0
   resolution: "@azure/ms-rest-azure-js@npm:2.1.0"
   dependencies:
@@ -675,7 +657,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@azure/ms-rest-js@npm:^2.2.0, @azure/ms-rest-js@npm:^2.6.6":
+"@azure/ms-rest-js@npm:^2.2.0, @azure/ms-rest-js@npm:^2.7.0":
   version: 2.7.0
   resolution: "@azure/ms-rest-js@npm:2.7.0"
   dependencies:
@@ -6784,13 +6766,13 @@ __metadata:
     "@aws-sdk/client-sts": "npm:^3.1176.0"
     "@aws-sdk/middleware-endpoint": "npm:^3.374.0"
     "@aws-sdk/s3-request-presigner": "npm:^3.1176.0"
-    "@azure/arm-compute": "npm:^22.4.0"
+    "@azure/arm-compute": "npm:^25.3.0"
     "@azure/arm-network": "npm:^39.2.0"
-    "@azure/arm-resources": "npm:^7.0.0"
-    "@azure/arm-resourcesdeployments": "npm:1.0.0-beta.1"
+    "@azure/arm-resources": "npm:^8.0.0"
+    "@azure/arm-resourcesdeployments": "npm:^2.0.0"
     "@azure/identity": "npm:^4.14.1"
-    "@azure/ms-rest-azure-js": "npm:^2.0.1"
-    "@azure/ms-rest-js": "npm:^2.6.6"
+    "@azure/ms-rest-azure-js": "npm:^2.1.0"
+    "@azure/ms-rest-js": "npm:^2.7.0"
     "@biomejs/biome": "npm:^2.6.6"
     "@googleapis/compute": "npm:^49.1.0"
     "@googleapis/iam": "npm:^42.4.0"
