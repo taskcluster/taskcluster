@@ -153,10 +153,16 @@ function getIssueCommentDetails(eventData) {
 async function installationAuthenticate(owner, db, github) {
   // Look up the installation ID in Azure. If no such owner in the table, no error thrown
   const [ownerInfo] = await db.fns.get_github_integration(owner);
-  if (ownerInfo) {
-    return await github.getInstallationGithub(ownerInfo.installation_id);
-  } else {
+  if (!ownerInfo) {
     return null;
+  }
+  try {
+    return await github.getInstallationGithub(ownerInfo.installation_id);
+  } catch (err) {
+    if (err.status === 404) {
+      return null;
+    }
+    throw err;
   }
 }
 
