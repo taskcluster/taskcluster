@@ -210,7 +210,11 @@ func (l *TaskclusterProxyTask) Start() *CommandExecutionError {
 	allowedUser := ""
 	allowedNetwork := ""
 	if l.task.Context.User != nil {
-		allowedUser = l.task.Context.User.Name
+		var err error
+		allowedUser, err = tcProxyAllowedUser(l.task)
+		if err != nil {
+			return executionError(internalError, errored, fmt.Errorf("could not determine taskcluster proxy allowed user: %v", err))
+		}
 		allowedNetwork = l.dockerSubnet
 	}
 

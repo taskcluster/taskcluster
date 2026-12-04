@@ -36,10 +36,10 @@ func newPlatformVerifier(username string) (ConnectionVerifier, error) {
 	}, nil
 }
 
-func (v *darwinVerifier) Verify(conn net.Conn) error {
+func (v *darwinVerifier) Verify(conn net.Conn) (bool, error) {
 	tcpAddr, ok := conn.RemoteAddr().(*net.TCPAddr)
 	if !ok {
-		return fmt.Errorf("connection is not TCP")
+		return false, fmt.Errorf("connection is not TCP")
 	}
 
 	// Verify is invoked once per accepted TCP connection
@@ -50,23 +50,25 @@ func (v *darwinVerifier) Verify(conn net.Conn) error {
 	// on the verified peer.
 	uid, err := lookupUIDWithLsof(tcpAddr, v.proxyPID)
 	if err != nil {
-		return fmt.Errorf("failed to look up UID for %s: %w", tcpAddr, err)
+		return false, fmt.Errorf("failed to look up UID for %s: %w", tcpAddr, err)
 	}
 
-	// Always allow root (UID 0) - the worker process runs as root and
-	// needs to reach tc-proxy for credential refresh and health checks.
+	if uid == v.allowedUID {
+		return false, nil
+	}
+
+	// Also allow root (UID 0) - the worker process runs as root and
+	// needs to reach tc-proxy for credential refresh. Mark it as the
+	// worker so it can't use any other endpoint (see Routes.ServeHTTP).
 	if uid == 0 {
-		return nil
+		return true, nil
 	}
 
-	if uid != v.allowedUID {
-		return &ErrUnauthorizedConnection{
-			ExpectedUser: v.username,
-			ActualUID:    strconv.FormatUint(uint64(uid), 10),
-			RemoteAddr:   conn.RemoteAddr().String(),
-		}
+	return false, &ErrUnauthorizedConnection{
+		ExpectedUser: v.username,
+		ActualUID:    strconv.FormatUint(uint64(uid), 10),
+		RemoteAddr:   conn.RemoteAddr().String(),
 	}
-	return nil
 }
 
 // lookupUIDWithLsof uses lsof to find the UID of the process that owns

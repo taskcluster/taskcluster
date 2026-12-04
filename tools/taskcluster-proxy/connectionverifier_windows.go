@@ -33,25 +33,30 @@ func newPlatformVerifier(username string) (ConnectionVerifier, error) {
 	}, nil
 }
 
-func (v *windowsVerifier) Verify(conn net.Conn) error {
+func (v *windowsVerifier) Verify(conn net.Conn) (bool, error) {
 	tcpAddr, ok := conn.RemoteAddr().(*net.TCPAddr)
 	if !ok {
-		return fmt.Errorf("connection is not TCP")
+		return false, fmt.Errorf("connection is not TCP")
 	}
 
 	pid, err := lookupPIDFromTcpTable(tcpAddr)
 	if err != nil {
-		return fmt.Errorf("failed to look up PID for %s: %w", tcpAddr, err)
+		return false, fmt.Errorf("failed to look up PID for %s: %w", tcpAddr, err)
 	}
 
 	sid, err := getProcessUserSID(pid)
 	if err != nil {
-		return fmt.Errorf("failed to get SID for PID %d: %w", pid, err)
+		return false, fmt.Errorf("failed to get SID for PID %d: %w", pid, err)
 	}
 
-	// Always allow SYSTEM (S-1-5-18) - the worker process runs as
-	// SYSTEM and needs to reach tc-proxy for credential refresh and
-	// health checks. The previous implementation also compared against
+	if v.allowedSID.Equals(sid) {
+		return false, nil
+	}
+
+	// Also allow SYSTEM (S-1-5-18) - the worker process runs as
+	// SYSTEM and needs to reach tc-proxy for credential refresh. Mark it
+	// as the worker so it can't use any other endpoint (see
+	// Routes.ServeHTTP). The previous implementation also compared against
 	// the Administrators *group* SID (S-1-5-32-544); that check was
 	// dead code because tokenUser.User.Sid is always a *user* SID.
 	// If we ever need to admit any process running with admin
@@ -59,17 +64,14 @@ func (v *windowsVerifier) Verify(conn net.Conn) error {
 	// GetTokenGroups, not to compare the user SID.
 	systemSID, _ := windows.StringToSid("S-1-5-18")
 	if systemSID != nil && sid.Equals(systemSID) {
-		return nil
+		return true, nil
 	}
 
-	if !v.allowedSID.Equals(sid) {
-		return &ErrUnauthorizedConnection{
-			ExpectedUser: v.username,
-			ActualUID:    sid.String(),
-			RemoteAddr:   conn.RemoteAddr().String(),
-		}
+	return false, &ErrUnauthorizedConnection{
+		ExpectedUser: v.username,
+		ActualUID:    sid.String(),
+		RemoteAddr:   conn.RemoteAddr().String(),
 	}
-	return nil
 }
 
 type mibTcpRowOwnerPid struct {
