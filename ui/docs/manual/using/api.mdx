@@ -53,18 +53,18 @@ Begin by setting the `TASKCLUSTER_ROOT_URL` to the root URL for the deployment y
 
 <SiteSpecific requires={['root_url']}>
 For this deployment, that means:
-```shell
+```bash
 export TASKCLUSTER_ROOT_URL=%root_url%
 ```
 </SiteSpecific>
 
-```shell
+```bash
 $ eval `taskcluster signin`
 ```
 
 You might make this easy to use with a shell function in ~/.bashrc:
 
-```shell
+```bash
 tc-signin() { eval `taskcluster signin "${@}"`; }
 ```
 
@@ -72,7 +72,7 @@ This will open a web browser to get credentials, then set the corresponding envi
 
 It's common to pass a `--name` (to help you differentiate clients from one another) and one or more `--scope` arguments:
 
-```shell
+```bash
 tc-signin --name smoketest --scope assume:project:taskcluster:smoketests
 ```
 

@@ -132,7 +132,7 @@ older key. This allows you to rotate your encryption keys. At the current time, 
 from older table formats.
 
 An easy way to create a random key, using a CSPRNG, is:
-```shell
+```bash
 $ echo "console.log(require('crypto').randomBytes(32).toString('base64'));" | node
 ```
 
@@ -157,7 +157,7 @@ Before running an upgrade, we recommend:
 To run an upgrade, run a docker container using the new Taskcluster image.
 Set `ADMIN_DB_URL` and `USERNAME_PREFIX` to the values described above and run:
 
-```shell
+```bash
 docker run -ti --rm -e ADMIN_DB_URL -e USERNAME_PREFIX taskcluster/taskcluster:1.2.3 script/db:upgrade
 ```
 
@@ -194,6 +194,6 @@ Then, determine the target database version.
 This should be the database version `<dbversion>` defined by the Taskcluster release to which you have (already!) rolled back.
 Then, run:
 
-```shell
+```bash
 docker run -ti --rm -e ADMIN_DB_URL -e USERNAME_PREFIX taskcluster/taskcluster:<tcversion> db:downgrade <dbversion>
 ```
