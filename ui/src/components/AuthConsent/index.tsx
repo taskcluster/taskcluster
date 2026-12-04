@@ -72,6 +72,10 @@ function ScopeList({ scopes }: { scopes: string[] }) {
   );
 }
 
+export function cleanScopes(scopes: string[]) {
+  return [...new Set(scopes.filter(scope => scope.trim()))];
+}
+
 function scopeCount(count: number) {
   if (count === 0) {
     return 'No scopes';
@@ -93,7 +97,7 @@ export default function AuthConsent({
   actions,
   formData: { expires, description, scopes },
 }: AuthConsentProps) {
-  const grantedScopes = scopes.filter(Boolean);
+  const grantedScopes = cleanScopes(scopes);
 
   return (
     <Card sx={{ maxWidth: 860, mx: 'auto', mt: 2 }}>

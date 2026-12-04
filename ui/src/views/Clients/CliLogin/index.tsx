@@ -10,6 +10,7 @@ import Typography from '@mui/material/Typography';
 import CheckIcon from 'mdi-react/CheckIcon';
 import AuthConsent, {
   type AuthConsentFormData,
+  cleanScopes,
 } from '../../../components/AuthConsent';
 import Dashboard from '../../../components/Dashboard';
 import ErrorPanel from '../../../components/ErrorPanel';
@@ -62,7 +63,7 @@ function CliConsent({
       }).createClient(clientId, {
         description: formData.description,
         expires: formData.expires,
-        scopes: formData.scopes.filter(Boolean),
+        scopes: cleanScopes(formData.scopes),
         deleteOnExpiration,
       });
 
@@ -144,7 +145,7 @@ export default function CliLogin() {
     createTaskclusterClient({ Class: Auth })
       .currentScopes()
       .then(({ scopes }) => {
-        const requested = queryParamToArray(query.scope).filter(Boolean);
+        const requested = cleanScopes(queryParamToArray(query.scope));
 
         setMissingScopes(
           requested.filter(scope => !satisfiesExpression(scopes, scope))

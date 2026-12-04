@@ -9,6 +9,7 @@ import Button from '../../components/Button';
 import Spinner from '../../components/Spinner';
 import AuthConsent, {
   type AuthConsentFormData,
+  cleanScopes,
 } from '../../components/AuthConsent';
 import Dashboard from '../../components/Dashboard';
 import { useAuth } from '../../utils/Auth';
@@ -41,7 +42,11 @@ function ThirdPartyConsent({
         }
       }}>
       <input name="transaction_id" type="hidden" value={transactionID} />
-      <input name="scope" type="hidden" value={formData.scopes.join(' ')} />
+      <input
+        name="scope"
+        type="hidden"
+        value={cleanScopes(formData.scopes).join(' ')}
+      />
       <input name="clientId" type="hidden" value={clientId} />
       <AuthConsent
         requester={registeredClientId}
@@ -106,9 +111,7 @@ export default function ThirdPartyLogin() {
           return;
         }
 
-        const requested = String(query.scope || '')
-          .split(' ')
-          .filter(Boolean);
+        const requested = cleanScopes(String(query.scope || '').split(' '));
 
         setMissingScopes(
           requested.filter(scope => !satisfiesExpression(scopes, scope))

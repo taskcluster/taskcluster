@@ -129,6 +129,21 @@ describe('CliLogin', () => {
     );
   });
 
+  it('sends each scope once, stripping empty ones', async () => {
+    renderCliLogin('http://localhost:1234');
+    fireEvent.change(await screen.findByLabelText('Scopes'), {
+      target: { value: 'queue:create-task:*\n\n  \nqueue:create-task:*\n' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Allow' }));
+
+    await waitFor(() => expect(replace).toHaveBeenCalled());
+    expect(client.createClient).toHaveBeenCalledWith(
+      'static/me/cli-abc',
+      expect.objectContaining({ scopes: ['queue:create-task:*'] })
+    );
+    expect(screen.getByText('1 scope')).toBeTruthy();
+  });
+
   it('creates nothing when cancelled', async () => {
     renderCliLogin('http://localhost:1234');
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
