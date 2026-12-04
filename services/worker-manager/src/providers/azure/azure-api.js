@@ -1,5 +1,5 @@
 import { ClientSecretCredential } from '@azure/identity';
-import { ComputeManagementClient, getContinuationToken as getComputeContinuationToken } from '@azure/arm-compute';
+import { ComputeManagementClient } from '@azure/arm-compute';
 import { NetworkManagementClient } from '@azure/arm-network';
 import { ResourceManagementClient, getContinuationToken as getResourcesContinuationToken } from '@azure/arm-resources';
 import { DeploymentsClient } from '@azure/arm-resourcesdeployments';
@@ -12,8 +12,7 @@ const azureApi = {
   NetworkManagementClient,
   ResourceManagementClient,
   DeploymentsClient,
-  // the compute and resources SDKs keep page tokens out of reach, unlike the network SDK
-  getComputeContinuationToken,
+  // The resources SDK exposes page tokens through this helper.
   getResourcesContinuationToken,
   msRestJS,
   AzureServiceClient,

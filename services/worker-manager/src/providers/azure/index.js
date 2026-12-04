@@ -2330,12 +2330,7 @@ export class AzureProvider extends Provider {
       workerPoolId: r.tags['worker-pool-id'] ?? null,
     });
 
-    for (const vm of (
-      await collect(
-        () => this.computeClient.virtualMachines.listAll(),
-        page => azureApi.getComputeContinuationToken(page)
-      )
-    ).filter(isManaged)) {
+    for (const vm of (await collect(() => this.computeClient.virtualMachines.listAll())).filter(isManaged)) {
       const workerPoolId = vm.tags['worker-pool-id'];
       const workerGroup = vm.tags['worker-group'] || vm.location;
       resources.push({
@@ -2346,12 +2341,7 @@ export class AzureProvider extends Provider {
       });
     }
 
-    for (const disk of (
-      await collect(
-        () => this.computeClient.disks.list(),
-        page => azureApi.getComputeContinuationToken(page)
-      )
-    ).filter(isManaged)) {
+    for (const disk of (await collect(() => this.computeClient.disks.list())).filter(isManaged)) {
       resources.push({
         ...base(disk),
         resourceType: 'disk',

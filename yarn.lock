@@ -472,18 +472,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@azure/arm-compute@npm:^22.4.0":
-  version: 22.4.0
-  resolution: "@azure/arm-compute@npm:22.4.0"
+"@azure/arm-compute@npm:^25.3.0":
+  version: 25.3.0
+  resolution: "@azure/arm-compute@npm:25.3.0"
   dependencies:
+    "@azure-rest/core-client": "npm:^2.7.0"
     "@azure/abort-controller": "npm:^2.1.2"
     "@azure/core-auth": "npm:^1.9.0"
-    "@azure/core-client": "npm:^1.9.3"
-    "@azure/core-lro": "npm:^2.5.4"
-    "@azure/core-paging": "npm:^1.6.2"
-    "@azure/core-rest-pipeline": "npm:^1.19.1"
+    "@azure/core-lro": "npm:^3.1.0"
+    "@azure/core-rest-pipeline": "npm:^1.24.0"
+    "@azure/core-util": "npm:^1.12.0"
+    "@azure/logger": "npm:^1.2.0"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/219a35f96518379a217e47c16e989bf2b1d8ccb02ec30f996e0a9204d904549702248cf8eabdddf5fa77efe02e9f0a62dacde7724d604b5560b528cf2343839f
+  checksum: 10c0/e2163ab90ce1fcf74bb2e0ee38e5da55098c0446890f7a871b425cf5d02df3901070741f4fe9680799b35f99fc9d81e34419ae31ecbe8d23ebfbc0b32083e3c2
   languageName: node
   linkType: hard
 
@@ -544,7 +545,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@azure/core-client@npm:^1.9.2, @azure/core-client@npm:^1.9.3":
+"@azure/core-client@npm:^1.9.2":
   version: 1.9.4
   resolution: "@azure/core-client@npm:1.9.4"
   dependencies:
@@ -599,7 +600,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@azure/core-rest-pipeline@npm:^1.17.0, @azure/core-rest-pipeline@npm:^1.19.0, @azure/core-rest-pipeline@npm:^1.19.1, @azure/core-rest-pipeline@npm:^1.20.0, @azure/core-rest-pipeline@npm:^1.24.0":
+"@azure/core-rest-pipeline@npm:^1.17.0, @azure/core-rest-pipeline@npm:^1.19.0, @azure/core-rest-pipeline@npm:^1.20.0, @azure/core-rest-pipeline@npm:^1.24.0":
   version: 1.25.0
   resolution: "@azure/core-rest-pipeline@npm:1.25.0"
   dependencies:
@@ -6784,7 +6785,7 @@ __metadata:
     "@aws-sdk/client-sts": "npm:^3.1176.0"
     "@aws-sdk/middleware-endpoint": "npm:^3.374.0"
     "@aws-sdk/s3-request-presigner": "npm:^3.1176.0"
-    "@azure/arm-compute": "npm:^22.4.0"
+    "@azure/arm-compute": "npm:^25.3.0"
     "@azure/arm-network": "npm:^39.2.0"
     "@azure/arm-resources": "npm:^7.0.0"
     "@azure/arm-resourcesdeployments": "npm:1.0.0-beta.1"
