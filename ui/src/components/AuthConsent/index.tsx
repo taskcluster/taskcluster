@@ -29,6 +29,7 @@ export interface AuthConsentFormData {
 
 export interface AuthConsentProps {
   requester: string;
+  requesterDetail?: ReactNode;
   clientId: string;
   onExpirationChange: DatePickerProps['onChange'];
   onInputChange: (event: ChangeEvent<HTMLInputElement>) => void;
@@ -86,6 +87,7 @@ function scopeCount(count: number) {
 
 export default function AuthConsent({
   requester,
+  requesterDetail,
   clientId,
   onExpirationChange,
   onInputChange,
@@ -106,9 +108,16 @@ export default function AuthConsent({
         title={requester}
         slotProps={{ title: { variant: 'subtitle1' } }}
         subheader={
-          <span>
-            is requesting access to client ID <code>{clientId}</code>
-          </span>
+          <>
+            <span>
+              is requesting access to client ID <code>{clientId}</code>
+            </span>
+            {requesterDetail && (
+              <Typography variant="caption" component="div" sx={{ mt: 0.5 }}>
+                {requesterDetail}
+              </Typography>
+            )}
+          </>
         }
       />
       <CardContent sx={{ pt: 0 }}>

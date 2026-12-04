@@ -105,7 +105,13 @@ function CliConsent({
     <>
       <ErrorPanel fixed error={error} />
       <AuthConsent
-        requester={new URL(callbackUrl).origin}
+        requester="An application on this computer"
+        requesterDetail={
+          <>
+            Credentials will be sent to{' '}
+            <code>{new URL(callbackUrl).origin}</code>
+          </>
+        }
         clientId={clientId}
         onClientIdChange={setClientId}
         deleteOnExpiration={deleteOnExpiration}
