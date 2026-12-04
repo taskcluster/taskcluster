@@ -1520,11 +1520,16 @@ builder.declare(
     const shutdownSignal = req.shutdownSignal;
     let onShutdown;
     const shutdown = new Promise(accept => {
-      onShutdown = accept;
-      if (shutdownSignal?.aborted) {
+      onShutdown = () => {
+        if (!res.headersSent) {
+          res.setHeader('Connection', 'close');
+        }
         accept();
+      };
+      if (shutdownSignal?.aborted) {
+        onShutdown();
       } else {
-        shutdownSignal?.addEventListener('abort', accept, { once: true });
+        shutdownSignal?.addEventListener('abort', onShutdown, { once: true });
       }
     });
     const waited = Promise.race([timeout, shutdown]);
