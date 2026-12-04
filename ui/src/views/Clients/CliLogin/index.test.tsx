@@ -1,0 +1,102 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import renderWithTheme from '../../../utils/renderWithTheme';
+import { AuthContext } from '../../../utils/Auth';
+import {
+  TaskclusterClientContext,
+  type TaskclusterClientFactory,
+} from '../../../utils/TaskclusterClient';
+import UserSession from '../../../auth/UserSession';
+import CliLogin from '.';
+
+vi.mock('../../../components/Dashboard', () => ({
+  default: ({ children }: { children: React.ReactNode }) => children,
+}));
+
+const user = UserSession.create({
+  identityProviderId: 'manual',
+  credentials: { clientId: 'static/me', accessToken: 'secret' },
+});
+const client = {
+  currentScopes: vi.fn(),
+  createClient: vi.fn(),
+};
+const replace = vi.fn();
+
+function renderCliLogin(callbackUrl: string) {
+  const search = new URLSearchParams([
+    ['callback_url', callbackUrl],
+    ['name', 'cli-abc'],
+    ['description', 'Temporary client'],
+    ['expires', '1 day'],
+    ['scope', 'queue:create-task:*'],
+    ['scope', 'auth:create-client:*'],
+  ]);
+
+  return renderWithTheme(
+    <MemoryRouter initialEntries={[`/auth/clients/create?${search}`]}>
+      <AuthContext.Provider
+        value={{
+          user,
+          getCredentials: null,
+          authorize: () => {},
+          unauthorize: () => {},
+        }}>
+        <TaskclusterClientContext.Provider
+          value={(() => client) as TaskclusterClientFactory}>
+          <CliLogin />
+        </TaskclusterClientContext.Provider>
+      </AuthContext.Provider>
+    </MemoryRouter>
+  );
+}
+
+describe('CliLogin', () => {
+  beforeEach(() => {
+    client.currentScopes.mockResolvedValue({ scopes: ['queue:*'] });
+    client.createClient.mockResolvedValue({ accessToken: 'new-token' });
+    vi.stubGlobal('location', { ...window.location, replace });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
+  });
+
+  it('only offers the requested scopes the user has', async () => {
+    renderCliLogin('http://localhost:1234');
+
+    expect(await screen.findByText('static/me/cli-abc')).toBeTruthy();
+    expect(screen.getByText('http://localhost:1234')).toBeTruthy();
+    expect(screen.getByDisplayValue('queue:create-task:*')).toBeTruthy();
+    expect(screen.queryByDisplayValue(/auth:create-client/)).toBeNull();
+  });
+
+  it('creates the client and sends its credentials to the callback', async () => {
+    renderCliLogin('http://localhost:1234');
+    fireEvent.click(await screen.findByRole('button', { name: 'Allow' }));
+
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith(
+        'http://localhost:1234?clientId=static/me/cli-abc&accessToken=new-token'
+      )
+    );
+    expect(client.createClient).toHaveBeenCalledWith('static/me/cli-abc', {
+      description: 'Temporary client',
+      expires: expect.any(Date),
+      scopes: ['queue:create-task:*'],
+      deleteOnExpiration: true,
+    });
+  });
+
+  it('refuses callbacks that are not on localhost', () => {
+    renderCliLogin('https://example.com');
+
+    expect(document.body.textContent).toContain(
+      'Callback URL https://example.com is not allowed.'
+    );
+    expect(screen.queryByRole('button', { name: 'Allow' })).toBeNull();
+    expect(client.currentScopes).not.toHaveBeenCalled();
+  });
+});

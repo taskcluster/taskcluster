@@ -10,7 +10,6 @@ import Collapse from '@mui/material/Collapse';
 import IconButton from '@mui/material/IconButton';
 import ClearIcon from 'mdi-react/ClearIcon';
 import { addYears } from 'date-fns';
-import { scopeIntersection } from 'taskcluster-lib-scopes';
 import { Auth, fromNow } from '@taskcluster/client-web';
 import { memoize } from '../../../utils/memoize';
 import Spinner from '../../../components/Spinner';
@@ -21,11 +20,9 @@ import ErrorPanel from '../../../components/ErrorPanel';
 import CopyToClipboardListItem from '../../../components/CopyToClipboardListItem';
 import { THEME } from '../../../utils/constants';
 import queryParamToArray from '../../../utils/queryParamToArray';
-import { withAuth } from '../../../utils/Auth';
 import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
-import SignInDialog from '../../../components/SignInDialog';
+import CliLogin from '../CliLogin';
 
-@withAuth
 @withTaskclusterClient
 @withStyles(theme => ({
   listItemButton: {
@@ -68,9 +65,6 @@ export default class ViewClient extends Component {
     client: null,
     clientLoading: false,
     clientError: null,
-    currentScopes: null,
-    currentScopesLoading: false,
-    currentScopesError: null,
     accessToken: this.props.location.state
       ? this.props.location.state.accessToken
       : null,
@@ -87,16 +81,11 @@ export default class ViewClient extends Component {
 
   componentDidMount() {
     this.loadClient();
-    this.loadCurrentScopes();
   }
 
   componentDidUpdate(prevProps) {
     if (this.getClientId() !== this.getClientId(prevProps)) {
       this.loadClient();
-    }
-
-    if (this.props.user !== prevProps.user) {
-      this.loadCurrentScopes();
     }
   }
 
@@ -126,30 +115,6 @@ export default class ViewClient extends Component {
       this.setState({ client, clientLoading: false, clientError: null });
     } catch (clientError) {
       this.setState({ client: null, clientLoading: false, clientError });
-    }
-  };
-
-  loadCurrentScopes = async () => {
-    if (!this.props.user) {
-      return;
-    }
-
-    this.setState({ currentScopesLoading: true, currentScopesError: null });
-
-    try {
-      const { scopes } = await this.authClient.currentScopes();
-
-      this.setState({
-        currentScopes: scopes,
-        currentScopesLoading: false,
-        currentScopesError: null,
-      });
-    } catch (currentScopesError) {
-      this.setState({
-        currentScopes: null,
-        currentScopesLoading: false,
-        currentScopesError,
-      });
     }
   };
 
@@ -212,26 +177,8 @@ export default class ViewClient extends Component {
     this.setState({ accessToken: null });
   };
 
-  // Only localhost callback_url's are allowed.
-  // This tool is not intended for other uses
-  // than setting up credentials via `taskcluster signin`,
-  // which uses this URL format.
-  isAllowedCallback = callbackUrl =>
-    /^https?:\/\/localhost(:[0-9]+)?(\/|$)/.test(callbackUrl);
-
   handleSaveClient = async (client, clientId) => {
     const { isNewClient } = this.props;
-    const queryString = parse(this.props.location.search.slice(1));
-    const callbackUrl = queryString.callback_url;
-
-    // Do not bother creating a client if CLI Login has bad url
-    if (callbackUrl && !this.isAllowedCallback(callbackUrl)) {
-      this.setState({
-        error: `Callback URL ${callbackUrl} is not allowed.`,
-      });
-
-      return;
-    }
 
     this.setState({ error: null, loading: true });
 
@@ -244,15 +191,6 @@ export default class ViewClient extends Component {
         error: null,
         loading: false,
       });
-
-      // CLI login
-      if (callbackUrl) {
-        window.location.replace(
-          `${callbackUrl}?clientId=${clientId}&accessToken=${result.accessToken}`
-        );
-
-        return;
-      }
 
       if (isNewClient) {
         this.props.history.replace({
@@ -307,12 +245,14 @@ export default class ViewClient extends Component {
       client,
       clientLoading,
       clientError,
-      currentScopes,
-      currentScopesLoading,
-      currentScopesError,
     } = this.state;
-    const { isNewClient, classes, location, user } = this.props;
+    const { isNewClient, classes, location } = this.props;
     const query = parse(location.search.slice(1));
+
+    if (isNewClient && query.callback_url) {
+      return <CliLogin />;
+    }
+
     const initialClient = {
       description: query.description,
       clientId: query.client_id,
@@ -324,16 +264,7 @@ export default class ViewClient extends Component {
       expandedScopes: null,
       disabled: false,
     };
-    const isCliLogin = Boolean(query.callback_url);
     const isClientDisabled = client?.disabled;
-
-    // CLI login
-    if (isCliLogin && user && currentScopes) {
-      Object.assign(initialClient, {
-        clientId: `${user.credentials.clientId}/${query.name}`,
-        scopes: scopeIntersection(initialClient.scopes, currentScopes),
-      });
-    }
 
     if (location.state?.accessToken) {
       const state = { ...location.state };
@@ -355,16 +286,11 @@ export default class ViewClient extends Component {
       </Fragment>
     ) : (
       <Fragment>
-        {(clientLoading || currentScopesLoading) && <Spinner loading />}
+        {clientLoading && <Spinner loading />}
         <ErrorPanel
           fixed
           warning={isClientDisabled}
-          error={
-            (isClientDisabled && 'Disabled') ||
-            error ||
-            clientError ||
-            currentScopesError
-          }
+          error={(isClientDisabled && 'Disabled') || error || clientError}
         />
         {client && (
           <ClientForm
@@ -419,7 +345,7 @@ export default class ViewClient extends Component {
             </CardContent>
           </Card>
         </Collapse>
-        {!isCliLogin || user ? clientContent : <SignInDialog open />}
+        {clientContent}
         <Snackbar onClose={this.handleSnackbarClose} {...snackbar} />
       </Dashboard>
     );
