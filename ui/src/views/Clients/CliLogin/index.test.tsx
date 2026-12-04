@@ -73,6 +73,15 @@ describe('CliLogin', () => {
     expect(screen.queryByDisplayValue(/auth:create-client/)).toBeNull();
   });
 
+  it('warns about the requested scopes the user does not have', async () => {
+    renderCliLogin('http://localhost:1234');
+
+    expect(
+      await screen.findByText("You're missing 1 of the requested scopes")
+    ).toBeTruthy();
+    expect(screen.getByText('auth:create-client:*')).toBeTruthy();
+  });
+
   it('creates the client and sends its credentials to the callback', async () => {
     renderCliLogin('http://localhost:1234');
     fireEvent.click(await screen.findByRole('button', { name: 'Allow' }));

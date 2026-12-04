@@ -3,6 +3,10 @@ declare module 'taskcluster-lib-scopes' {
     scopesetA: string[],
     scopesetB: string[]
   ): string[];
+  export function satisfiesExpression(
+    scopeset: string[],
+    expression: string
+  ): boolean;
 }
 
 declare module '@taskcluster/client-web' {

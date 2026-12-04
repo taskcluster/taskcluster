@@ -10,6 +10,7 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import Stack from '@mui/material/Stack';
 import Switch from '@mui/material/Switch';
 import Typography from '@mui/material/Typography';
+import Alert from '@mui/material/Alert';
 import Accordion from '@mui/material/Accordion';
 import AccordionSummary from '@mui/material/AccordionSummary';
 import AccordionDetails from '@mui/material/AccordionDetails';
@@ -35,6 +36,7 @@ export interface AuthConsentProps {
   onClientIdChange?: (clientId: string) => void;
   deleteOnExpiration?: boolean;
   onDeleteOnExpirationChange?: (deleteOnExpiration: boolean) => void;
+  missingScopes?: string[];
   actions: ReactNode;
   formData: AuthConsentFormData;
 }
@@ -58,6 +60,18 @@ const scopeListSx: SxProps<Theme> = {
   whiteSpace: 'pre',
 };
 
+function ScopeList({ scopes }: { scopes: string[] }) {
+  return (
+    <Box component="ul" sx={scopeListSx}>
+      {scopes.map(scope => (
+        <li key={scope}>
+          <WhitespaceHighlight text={scope} />
+        </li>
+      ))}
+    </Box>
+  );
+}
+
 function scopeCount(count: number) {
   if (count === 0) {
     return 'No scopes';
@@ -75,6 +89,7 @@ export default function AuthConsent({
   onClientIdChange,
   deleteOnExpiration = true,
   onDeleteOnExpirationChange,
+  missingScopes = [],
   actions,
   formData: { expires, description, scopes },
 }: AuthConsentProps) {
@@ -96,14 +111,15 @@ export default function AuthConsent({
         <Typography variant="subtitle2" component="h2">
           {scopeCount(grantedScopes.length)}
         </Typography>
-        {grantedScopes.length > 0 && (
-          <Box component="ul" sx={scopeListSx}>
-            {grantedScopes.map(scope => (
-              <li key={scope}>
-                <WhitespaceHighlight text={scope} />
-              </li>
-            ))}
-          </Box>
+        {grantedScopes.length > 0 && <ScopeList scopes={grantedScopes} />}
+        {missingScopes.length > 0 && (
+          <Alert
+            severity="warning"
+            icon={false}
+            sx={{ mt: 2, '& .MuiAlert-message': { flex: 1, minWidth: 0 } }}>
+            You're missing {missingScopes.length} of the requested scopes
+            <ScopeList scopes={missingScopes} />
+          </Alert>
         )}
       </CardContent>
       <Accordion elevation={0} disableGutters sx={{ bgcolor: 'transparent' }}>

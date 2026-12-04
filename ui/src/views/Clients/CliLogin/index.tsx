@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { parse } from 'qs';
 import { addYears } from 'date-fns';
-import { scopeIntersection } from 'taskcluster-lib-scopes';
+import { satisfiesExpression, scopeIntersection } from 'taskcluster-lib-scopes';
 import { Auth, fromNow } from '@taskcluster/client-web';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -31,12 +31,14 @@ interface CliConsentProps {
   callbackUrl: string;
   initialClientId: string;
   initialFormData: AuthConsentFormData;
+  missingScopes: string[];
 }
 
 function CliConsent({
   callbackUrl,
   initialClientId,
   initialFormData,
+  missingScopes,
 }: CliConsentProps) {
   const createTaskclusterClient = useTaskclusterClient();
   const [clientId, setClientId] = useState(initialClientId);
@@ -75,7 +77,7 @@ function CliConsent({
 
   if (cancelled) {
     return (
-      <Card sx={{ maxWidth: 560, mx: 'auto', mt: 2 }}>
+      <Card sx={{ maxWidth: 860, mx: 'auto', mt: 2 }}>
         <CardContent>
           <Typography variant="subtitle1" component="h2" gutterBottom>
             Sign-in cancelled
@@ -95,6 +97,7 @@ function CliConsent({
         onClientIdChange={setClientId}
         deleteOnExpiration={deleteOnExpiration}
         onDeleteOnExpirationChange={setDeleteOnExpiration}
+        missingScopes={missingScopes}
         formData={formData}
         onExpirationChange={expires => setFormData({ ...formData, expires })}
         onInputChange={({ target: { name, value } }) =>
@@ -126,6 +129,7 @@ export default function CliLogin() {
   const { user } = useAuth();
   const createTaskclusterClient = useTaskclusterClient();
   const [formData, setFormData] = useState<AuthConsentFormData | null>(null);
+  const [missingScopes, setMissingScopes] = useState<string[]>([]);
   const [error, setError] = useState<Error | null>(null);
   const query = parse(search.slice(1));
   const callbackUrl = String(query.callback_url);
@@ -139,15 +143,20 @@ export default function CliLogin() {
 
     createTaskclusterClient({ Class: Auth })
       .currentScopes()
-      .then(({ scopes }) =>
+      .then(({ scopes }) => {
+        const requested = queryParamToArray(query.scope).filter(Boolean);
+
+        setMissingScopes(
+          requested.filter(scope => !satisfiesExpression(scopes, scope))
+        );
         setFormData({
           description: String(query.description ?? ''),
           expires: query.expires
             ? fromNow(String(query.expires))
             : addYears(new Date(), 1000),
-          scopes: scopeIntersection(queryParamToArray(query.scope), scopes),
-        })
-      )
+          scopes: scopeIntersection(requested, scopes),
+        });
+      })
       .catch(setError);
   }, [user, search, createTaskclusterClient]);
 
@@ -169,6 +178,7 @@ export default function CliLogin() {
           callbackUrl={callbackUrl}
           initialClientId={`${user.credentials?.clientId}/${query.name}`}
           initialFormData={formData}
+          missingScopes={missingScopes}
         />
       )}
     </Dashboard>
