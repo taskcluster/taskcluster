@@ -23,7 +23,7 @@ exports[`should render AuthConsent page 1`] = `
     />
     <div>
       <div
-        class="MuiCardHeader-root css-i90hn7-MuiCardHeader-root-AuthConsent-header"
+        class="MuiCardHeader-root css-mftae1-MuiCardHeader-root"
       >
         <div
           class="MuiCardHeader-avatar css-1r9wl67-MuiCardHeader-avatar"
@@ -115,7 +115,7 @@ exports[`should render AuthConsent page 1`] = `
                   class="MuiAccordionDetails-root css-1lj39kh-MuiAccordionDetails-root"
                 >
                   <ul
-                    class="MuiList-root MuiList-padding css-tjwni4-MuiList-root-AuthConsent-list"
+                    class="MuiList-root MuiList-padding css-v54zg0-MuiList-root"
                   >
                     <li
                       class="MuiListItem-root MuiListItem-gutters MuiListItem-padding css-1b6lr0m-MuiListItem-root"
@@ -287,7 +287,7 @@ exports[`should render AuthConsent page 1`] = `
     >
       <button
         aria-label="Allow"
-        class="MuiButtonBase-root MuiFab-root MuiFab-circular MuiFab-sizeLarge MuiFab-default css-cr5cet-MuiButtonBase-root-MuiFab-root-AuthConsent-allowIcon"
+        class="MuiButtonBase-root MuiFab-root MuiFab-circular MuiFab-sizeLarge MuiFab-default css-5n5jqt-MuiButtonBase-root-MuiFab-root"
         tabindex="0"
         type="submit"
       >
