@@ -44,7 +44,7 @@ exports[`should render AuthConsent page 1`] = `
       <h2
         class="MuiTypography-root MuiTypography-subtitle2 css-18nka56-MuiTypography-root"
       >
-        1 scope
+        1 scope, expires in 28 days
       </h2>
       <ul
         class="MuiBox-root css-7jwt1b"
@@ -162,7 +162,7 @@ exports[`should render AuthConsent page 1`] = `
                   <input
                     name="expires"
                     type="hidden"
-                    value="2022-02-02T00:00:00.000Z"
+                    value="2022-03-17T00:00:00.000Z"
                   />
                   <div
                     class="MuiFormControl-root MuiTextField-root css-1xp5r68-MuiFormControl-root-MuiTextField-root"
@@ -184,7 +184,7 @@ exports[`should render AuthConsent page 1`] = `
                         id=":r2:"
                         max="3023-02-17T13:00"
                         type="datetime-local"
-                        value="2022-02-02T01:00"
+                        value="2022-03-17T01:00"
                       />
                       <fieldset
                         aria-hidden="true"

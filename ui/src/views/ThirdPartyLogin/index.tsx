@@ -10,6 +10,7 @@ import Spinner from '../../components/Spinner';
 import AuthConsent, {
   type AuthConsentFormData,
   cleanScopes,
+  isValidExpiry,
 } from '../../components/AuthConsent';
 import Dashboard from '../../components/Dashboard';
 import ErrorPanel from '../../components/ErrorPanel';
@@ -68,7 +69,8 @@ function ThirdPartyConsent({
               type="submit"
               variant="contained"
               color="success"
-              startIcon={<CheckIcon />}>
+              startIcon={<CheckIcon />}
+              disabled={!isValidExpiry(formData.expires)}>
               Allow
             </Button>
           </>

@@ -1,5 +1,5 @@
 import type { ChangeEvent, ReactNode } from 'react';
-import { addYears } from 'date-fns';
+import { addYears, isPast, isValid } from 'date-fns';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardActions from '@mui/material/CardActions';
@@ -17,6 +17,7 @@ import AccordionDetails from '@mui/material/AccordionDetails';
 import TextField from '@mui/material/TextField';
 import type { SxProps, Theme } from '@mui/material/styles';
 import ExpandMoreIcon from 'mdi-react/ExpandMoreIcon';
+import DateDistance from '../DateDistance';
 import DatePicker, { type DatePickerProps } from '../DatePicker';
 import WhitespaceHighlight from '../WhitespaceHighlight';
 import logo from '../../images/brandLogo.png';
@@ -73,6 +74,16 @@ function ScopeList({ scopes }: { scopes: string[] }) {
   );
 }
 
+function toExpiryDate(expires: AuthConsentFormData['expires']) {
+  const date = expires ? new Date(expires) : null;
+  return date && isValid(date) ? date : null;
+}
+
+export function isValidExpiry(expires: AuthConsentFormData['expires']) {
+  const date = toExpiryDate(expires);
+  return date !== null && !isPast(date);
+}
+
 export function cleanScopes(scopes: string[]) {
   return [...new Set(scopes.filter(scope => scope.trim()))];
 }
@@ -100,6 +111,7 @@ export default function AuthConsent({
   formData: { expires, description, scopes },
 }: AuthConsentProps) {
   const grantedScopes = cleanScopes(scopes);
+  const expiryDate = toExpiryDate(expires);
 
   return (
     <Card sx={{ maxWidth: 860, mx: 'auto', mt: 2 }}>
@@ -123,6 +135,20 @@ export default function AuthConsent({
       <CardContent sx={{ pt: 0 }}>
         <Typography variant="subtitle2" component="h2">
           {scopeCount(grantedScopes.length)}
+          {expiryDate && (
+            <>
+              ,{' '}
+              {isPast(expiryDate) ? (
+                <Box component="span" sx={{ color: 'error.main' }}>
+                  expiry is in the past
+                </Box>
+              ) : (
+                <>
+                  expires <DateDistance from={expiryDate} />
+                </>
+              )}
+            </>
+          )}
         </Typography>
         {grantedScopes.length > 0 && <ScopeList scopes={grantedScopes} />}
         {missingScopes.length > 0 && (

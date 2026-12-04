@@ -137,6 +137,19 @@ describe('CliLogin', () => {
     );
   });
 
+  it('blocks expiry dates in the past', async () => {
+    renderCliLogin('http://localhost:1234');
+    fireEvent.change(await screen.findByLabelText('Expires'), {
+      target: { value: '2000-01-01T00:00' },
+    });
+
+    expect(screen.getByText('expiry is in the past')).toBeTruthy();
+    expect(
+      (screen.getByRole('button', { name: 'Allow' }) as HTMLButtonElement)
+        .disabled
+    ).toBe(true);
+  });
+
   it('sends each scope once, stripping empty ones', async () => {
     renderCliLogin('http://localhost:1234');
     fireEvent.change(await screen.findByLabelText('Scopes'), {
@@ -149,7 +162,7 @@ describe('CliLogin', () => {
       'static/me/cli-abc',
       expect.objectContaining({ scopes: ['queue:create-task:*'] })
     );
-    expect(screen.getByText('1 scope')).toBeTruthy();
+    expect(screen.getByText(/^1 scope,/)).toBeTruthy();
   });
 
   it('keeps the callback query and encodes the credentials', async () => {
@@ -175,7 +188,7 @@ describe('CliLogin', () => {
 
     expect(await screen.findByText('static/other/cli-abc')).toBeTruthy();
     expect(screen.queryByText('static/me/cli-abc')).toBeNull();
-    expect(screen.getByText('No scopes')).toBeTruthy();
+    expect(screen.getByText(/^No scopes,/)).toBeTruthy();
   });
 
   it('creates nothing when cancelled', async () => {

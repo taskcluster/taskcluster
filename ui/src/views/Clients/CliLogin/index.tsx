@@ -11,6 +11,7 @@ import CheckIcon from 'mdi-react/CheckIcon';
 import AuthConsent, {
   type AuthConsentFormData,
   cleanScopes,
+  isValidExpiry,
 } from '../../../components/AuthConsent';
 import Dashboard from '../../../components/Dashboard';
 import ErrorPanel from '../../../components/ErrorPanel';
@@ -132,7 +133,7 @@ function CliConsent({
               variant="contained"
               color="success"
               startIcon={<CheckIcon />}
-              disabled={loading || !formData.expires}
+              disabled={loading || !isValidExpiry(formData.expires)}
               onClick={handleAllow}>
               Allow
             </Button>

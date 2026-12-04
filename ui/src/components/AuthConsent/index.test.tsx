@@ -12,7 +12,7 @@ it('should render AuthConsent page', () => {
       onScopesChange={vi.fn()}
       actions={<button type="button">Allow</button>}
       formData={{
-        expires: new Date('2022-02-02'),
+        expires: new Date('2022-03-17'),
         description: 'description',
         scopes: ['scopes'],
       }}
