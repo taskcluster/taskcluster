@@ -757,6 +757,7 @@ export class AzureProvider extends Provider {
     try {
       // triggering arm deployment right away
       const deploymentRequest = await this._enqueue('query', () => {
+        // reset per CloudAPI retry attempt so a stale body isn't reported
         errorBody = undefined;
         return this.deploymentsClient.deployments.beginCreateOrUpdate(
           resourceGroupName,
@@ -775,7 +776,6 @@ export class AzureProvider extends Provider {
           }
         );
       });
-      errorBody = undefined;
 
       await worker.update(this.db, worker => {
         worker.providerData.deployment.operation = deploymentRequest.getOperationState()?.config?.operationLocation;
