@@ -269,14 +269,6 @@ export const providersArray = arrayOf(
   })
 );
 
-export const provisioner = shape({
-  provisionerId: string,
-  stability,
-  description: string,
-  expires: date,
-  lastDateActive: date,
-});
-
 export const client = shape({
   clientId: string,
   expires: date,

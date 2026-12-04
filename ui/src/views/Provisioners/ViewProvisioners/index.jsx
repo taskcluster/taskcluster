@@ -17,7 +17,7 @@ export default class ViewProvisioners extends Component {
     provisioners: [],
     loading: true,
     error: null,
-    counts: undefined,
+    counts: 'loading',
     countsError: null,
   };
 
@@ -70,7 +70,7 @@ export default class ViewProvisioners extends Component {
         return;
       }
 
-      this.setState({ counts: null, countsError });
+      this.setState({ counts: 'failed', countsError });
     }
   };
 

@@ -1,6 +1,5 @@
 import React, { Component } from 'react';
 import { Hooks } from '@taskcluster/client-web';
-import withStyles from '../../../utils/withStyles';
 import PlusIcon from 'mdi-react/PlusIcon';
 import { parse, stringify } from 'qs';
 import Typography from '@mui/material/Typography';
@@ -14,18 +13,6 @@ import HookGroupsTable from '../../../components/HookGroupsTable';
 import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 
 @withTaskclusterClient
-@withStyles(theme => ({
-  hasErrors: {
-    '& td, & a': {
-      color: theme.palette.error.main,
-    },
-  },
-  noFires: {
-    '& td, & a': {
-      color: theme.palette.warning.light,
-    },
-  },
-}))
 export default class ListHookGroups extends Component {
   state = {
     loading: true,
@@ -69,7 +56,7 @@ export default class ListHookGroups extends Component {
   };
 
   render() {
-    const { classes, description } = this.props;
+    const { description } = this.props;
     const { loading, error, hookGroups } = this.state;
     const { search } = parse(window.location.search.slice(1));
 
@@ -88,11 +75,7 @@ export default class ListHookGroups extends Component {
         <ErrorPanel fixed error={error} />
         {!loading &&
           (hookGroups?.length ? (
-            <HookGroupsTable
-              searchTerm={search}
-              hookGroups={hookGroups}
-              classes={classes}
-            />
+            <HookGroupsTable searchTerm={search} hookGroups={hookGroups} />
           ) : (
             <Typography variant="subtitle1">
               No hook groups are defined
