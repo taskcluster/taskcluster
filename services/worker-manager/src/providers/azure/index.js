@@ -753,31 +753,29 @@ export class AzureProvider extends Provider {
       resourceGroup: providerData.resourceGroupName,
     });
 
+    let errorBody;
     try {
       // triggering arm deployment right away
-      const deploymentRequest = await this._enqueue('query', async () => {
-        let errorBody;
-        try {
-          return await this.deploymentsClient.deployments.beginCreateOrUpdate(
-            resourceGroupName,
-            deploymentName,
-            { properties: deploymentProperties, tags },
-            {
-              onResponse: ({ status, parsedBody }) => {
-                if (status >= 400) {
-                  errorBody = parsedBody;
-                }
-              },
-            }
-          );
-        } catch (err) {
-          // The SDK's poller error omits the parsed response with ARM's nested errors.
-          if (errorBody?.error && err.body == null) {
-            Object.defineProperty(err, 'body', { value: errorBody });
+      const deploymentRequest = await this._enqueue('query', () => {
+        errorBody = undefined;
+        return this.deploymentsClient.deployments.beginCreateOrUpdate(
+          resourceGroupName,
+          deploymentName,
+          { properties: deploymentProperties, tags },
+          {
+            onResponse: response => {
+              if (
+                response?.status >= 400 &&
+                response.parsedBody?.error &&
+                typeof response.parsedBody.error === 'object'
+              ) {
+                errorBody = response.parsedBody;
+              }
+            },
           }
-          throw err;
-        }
+        );
       });
+      errorBody = undefined;
 
       await worker.update(this.db, worker => {
         worker.providerData.deployment.operation = deploymentRequest.getOperationState()?.config?.operationLocation;
@@ -791,15 +789,20 @@ export class AzureProvider extends Provider {
         error: err,
       });
 
+      // Preserve the SDK error while supplying ARM details to the reporting helpers.
+      const reportError =
+        errorBody && !err?.response?.parsedBody?.error && !err?.body?.error
+          ? { body: errorBody, message: err?.message, code: err?.code, name: err?.name }
+          : err;
       this.#recordAzureArmDeploymentError({
         worker,
         errorKind: 'creation-error',
-        error: err,
+        error: reportError,
         statusCode: err?.statusCode ?? err?.response?.status,
         provisioningOperation: 'Create',
       });
 
-      const description = formatAzureError(err) || 'Failed to create ARM deployment';
+      const description = formatAzureError(reportError) || 'Failed to create ARM deployment';
 
       await this.reportError({
         workerPool,
@@ -807,7 +810,7 @@ export class AzureProvider extends Provider {
         title: 'Failed to create ARM deployment',
         description,
         extra: {
-          azureErrors: azureErrorDetails(err),
+          azureErrors: azureErrorDetails(reportError),
           innerError: err?.innererror ?? '',
           workerId: worker.workerId,
           workerGroup: workerGroup,

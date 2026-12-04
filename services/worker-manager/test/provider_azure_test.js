@@ -814,7 +814,7 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
             },
           },
         });
-        throw err;
+        throw Object.freeze(err);
       };
 
       try {
