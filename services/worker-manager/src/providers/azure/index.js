@@ -2308,13 +2308,13 @@ export class AzureProvider extends Provider {
     // One queued call per page, so a large subscription does not hit the per-call timeout.
     // A failed SDK page iterator is finished for good, so every attempt starts a new one
     // from the continuation token; retrying `next()` on the failed one would look like the end.
-    const collect = async (iterable, getToken = page => page.continuationToken) => {
+    const collect = async iterable => {
       const items = [];
       let continuationToken;
       do {
         const { page, token } = await this._enqueue('list', async () => {
           const { value, done } = await iterable().byPage({ continuationToken }).next();
-          return done ? { page: [], token: undefined } : { page: value, token: getToken(value) };
+          return done ? { page: [], token: undefined } : { page: value, token: value.continuationToken };
         });
         items.push(...page);
         continuationToken = token;
@@ -2353,9 +2353,8 @@ export class AzureProvider extends Provider {
     // NICs and IPs carry no creation time; the generic resources API has it
     const createdTimes = new Map();
     for (const type of ['Microsoft.Network/networkInterfaces', 'Microsoft.Network/publicIPAddresses']) {
-      const items = await collect(
-        () => this.resourcesClient.resources.list({ filter: `resourceType eq '${type}'`, expand: 'createdTime' }),
-        page => azureApi.getResourcesContinuationToken(page)
+      const items = await collect(() =>
+        this.resourcesClient.resources.list({ filter: `resourceType eq '${type}'`, expand: 'createdTime' })
       );
       for (const item of items) {
         createdTimes.set(item.id?.toLowerCase(), item.createdTime);

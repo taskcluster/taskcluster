@@ -5036,6 +5036,7 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
     nic.makeFakeResource('rgrp', 'nic-1', { tags, createdTime: created, virtualMachine: { id: 'id/vm-1' } });
     ip.makeFakeResource('rgrp', 'pip-1', { tags, createdTime: created });
     ip.makeFakeResource('rgrp', 'pip-nat', { tags, createdTime: created, natGateway: { id: 'id/nat' } });
+    ip.makeFakeResource('rgrp', 'pip-second-page', { tags, createdTime: created });
 
     const resources = await provider.listManagedResources();
     assert.deepEqual(
@@ -5053,6 +5054,7 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
         ['nic', 'nic-1', helper.rootUrl, undefined, true, created.toJSON()],
         ['ip', 'pip-1', helper.rootUrl, undefined, false, created.toJSON()],
         ['ip', 'pip-nat', helper.rootUrl, undefined, true, created.toJSON()],
+        ['ip', 'pip-second-page', helper.rootUrl, undefined, false, created.toJSON()],
       ]
     );
   });

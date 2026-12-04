@@ -33,7 +33,6 @@ export class FakeAzure extends FakeCloud {
       assert.equal(creds?.getToken()?.token, 'fake-credentials');
       return this.deploymentsClient;
     });
-    this.sinon.stub(azureApi, 'getResourcesContinuationToken').callsFake(page => hiddenTokens.get(page));
     this.sinon.stub(azureApi, 'ClientSecretCredential').returns({
       getToken() {
         return { token: 'fake-credentials', expiresOnTimestamp: Date.now() + 3600 * 1000 };
@@ -80,13 +79,11 @@ export class FakeAzure extends FakeCloud {
 
 /**
  * Like the SDK's paged iterators: async-iterable, and `byPage()` yields arrays
- * (two items per page, so pagination is exercised) carrying a `continuationToken`,
- * or with the token hidden for the generic resources SDK helper.
+ * (two items per page, so pagination is exercised) carrying a `continuationToken`.
  * Like the SDK, an iterator that threw is finished.  Errors in `failures` are
  * thrown, one per page fetch.
  */
-const hiddenTokens = new WeakMap();
-const pagedList = (map, convert, failures = [], hideToken = false) => {
+const pagedList = (map, convert, failures = []) => {
   const items = () => [...map].map(convert);
   return {
     async *[Symbol.asyncIterator]() {
@@ -99,12 +96,7 @@ const pagedList = (map, convert, failures = [], hideToken = false) => {
           throw failures.shift();
         }
         const page = all.slice(i, i + 2);
-        const token = i + 2 < all.length ? String(i + 2) : undefined;
-        if (hideToken) {
-          hiddenTokens.set(page, token);
-        } else {
-          page.continuationToken = token;
-        }
+        page.continuationToken = i + 2 < all.length ? String(i + 2) : undefined;
         yield page;
       }
     },
@@ -519,16 +511,11 @@ class GenericResources {
     };
     const manager = managers[filter];
     assert(manager, `unsupported filter ${filter}`);
-    return pagedList(
-      manager._resources,
-      ([key, res]) => ({
-        id: res.id,
-        name: key.split('/').pop(),
-        createdTime: res.createdTime,
-      }),
-      [],
-      true
-    );
+    return pagedList(manager._resources, ([key, res]) => ({
+      id: res.id,
+      name: key.split('/').pop(),
+      createdTime: res.createdTime,
+    }));
   }
 }
 

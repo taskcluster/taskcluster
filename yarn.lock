@@ -449,7 +449,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@azure-rest/core-client@npm:^2.7.0":
+"@azure-rest/core-client@npm:^2.3.1, @azure-rest/core-client@npm:^2.7.0":
   version: 2.8.0
   resolution: "@azure-rest/core-client@npm:2.8.0"
   dependencies:
@@ -504,18 +504,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@azure/arm-resources@npm:^7.0.0":
-  version: 7.0.0
-  resolution: "@azure/arm-resources@npm:7.0.0"
+"@azure/arm-resources@npm:^8.0.0":
+  version: 8.0.0
+  resolution: "@azure/arm-resources@npm:8.0.0"
   dependencies:
+    "@azure-rest/core-client": "npm:^2.3.1"
     "@azure/abort-controller": "npm:^2.1.2"
     "@azure/core-auth": "npm:^1.9.0"
-    "@azure/core-client": "npm:^1.9.2"
-    "@azure/core-lro": "npm:^2.5.4"
-    "@azure/core-paging": "npm:^1.6.2"
-    "@azure/core-rest-pipeline": "npm:^1.19.0"
+    "@azure/core-lro": "npm:^3.1.0"
+    "@azure/core-rest-pipeline": "npm:^1.20.0"
+    "@azure/core-util": "npm:^1.12.0"
+    "@azure/logger": "npm:^1.2.0"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/e6d226dec44f6f82fbfdb0fcfb774b8e64b49cb4263c103f31e2f74484f585be5f178eef43a27009a1d1dfc42126f81d7c161e9303d77f6f271fef073ec91fa0
+  checksum: 10c0/f029508c513308cdc413f970b1e2cbb2ff36c1c312214d3840da1b4014db70fef6215bc88df0c6cf5b3feb30a10349904cbffad85154231f56c8298efa5df8c7
   languageName: node
   linkType: hard
 
@@ -6787,7 +6788,7 @@ __metadata:
     "@aws-sdk/s3-request-presigner": "npm:^3.1176.0"
     "@azure/arm-compute": "npm:^25.3.0"
     "@azure/arm-network": "npm:^39.2.0"
-    "@azure/arm-resources": "npm:^7.0.0"
+    "@azure/arm-resources": "npm:^8.0.0"
     "@azure/arm-resourcesdeployments": "npm:1.0.0-beta.1"
     "@azure/identity": "npm:^4.14.1"
     "@azure/ms-rest-azure-js": "npm:^2.0.1"

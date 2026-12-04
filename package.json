@@ -22,7 +22,7 @@
     "@aws-sdk/s3-request-presigner": "^3.1176.0",
     "@azure/arm-compute": "^25.3.0",
     "@azure/arm-network": "^39.2.0",
-    "@azure/arm-resources": "^7.0.0",
+    "@azure/arm-resources": "^8.0.0",
     "@azure/arm-resourcesdeployments": "1.0.0-beta.1",
     "@azure/identity": "^4.14.1",
     "@azure/ms-rest-azure-js": "^2.0.1",
