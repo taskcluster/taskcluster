@@ -646,7 +646,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@azure/ms-rest-azure-js@npm:^2.0.1":
+"@azure/ms-rest-azure-js@npm:^2.1.0":
   version: 2.1.0
   resolution: "@azure/ms-rest-azure-js@npm:2.1.0"
   dependencies:
@@ -657,7 +657,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@azure/ms-rest-js@npm:^2.2.0, @azure/ms-rest-js@npm:^2.6.6":
+"@azure/ms-rest-js@npm:^2.2.0, @azure/ms-rest-js@npm:^2.7.0":
   version: 2.7.0
   resolution: "@azure/ms-rest-js@npm:2.7.0"
   dependencies:
@@ -6771,8 +6771,8 @@ __metadata:
     "@azure/arm-resources": "npm:^8.0.0"
     "@azure/arm-resourcesdeployments": "npm:^2.0.0"
     "@azure/identity": "npm:^4.14.1"
-    "@azure/ms-rest-azure-js": "npm:^2.0.1"
-    "@azure/ms-rest-js": "npm:^2.6.6"
+    "@azure/ms-rest-azure-js": "npm:^2.1.0"
+    "@azure/ms-rest-js": "npm:^2.7.0"
     "@biomejs/biome": "npm:^2.6.6"
     "@googleapis/compute": "npm:^49.1.0"
     "@googleapis/iam": "npm:^42.4.0"
