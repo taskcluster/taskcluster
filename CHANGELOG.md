@@ -3,6 +3,77 @@
 <!-- `yarn release` will insert the existing changelog snippets here: -->
 <!-- NEXT RELEASE HERE -->
 
+## v118.0.1
+
+### GENERAL
+
+▶ [patch]
+Upgrades uv to v0.13.12 to pick up [GHSA-vjvj-3m3f-fgmm](https://github.com/astral-sh/uv/security/advisories/GHSA-vjvj-3m3f-fgmm) from v0.13.10.
+
+### DEPLOYERS
+
+▶ [patch] [#9620](https://github.com/taskcluster/taskcluster/issues/9620)
+Background (non-web) deployments no longer have a liveness probe that randomly restarted pods after ~5 days.
+
+▶ [patch] [#9626](https://github.com/taskcluster/taskcluster/issues/9626)
+Web services now shut down gracefully on `SIGTERM`: requests in progress are allowed to finish (for up to 60 seconds) instead of having their connections closed immediately. Pending queue `claimWork` long-polls return an empty `tasks` list right away, so workers poll again against another instance.
+
+▶ [patch]
+Worker-manager Azure provider upgraded to the latest `@azure/*` SDKs, which use newer ARM API versions.
+
+▶ [patch] [#9578](https://github.com/taskcluster/taskcluster/issues/9578)
+Worker-manager provisioner improvements to avoid interrupted provisioning loops:
+
+* On `SIGTERM`/`SIGINT` it finishes the worker pool in progress, skips the rest and exits (Kubernetes still kills it after `terminationGracePeriodSeconds`, 210s).
+* A loop running longer than 5 minutes is waited for instead of failing with "provision loop interference". A slow loop that keeps finishing worker pools is given up on after ~50 minutes; a stuck one (no worker pool finished in 10 minutes) after ~12 minutes.
+* The deployment uses the `Recreate` strategy, so old and new pods never provision at the same time. This leaves a short provisioning gap during rollouts.
+
+### WORKER-DEPLOYERS
+
+▶ [patch]
+The `taskcluster/generic-worker` Docker image is now based on `ubuntu:resolute` (Ubuntu 26.04 LTS) instead of `ubuntu:jammy` (22.04).
+
+▶ [patch]
+Upgrades the `github.com/andybalholm/brotli` package to v1.2.7 to fix [GO-2026-6888](https://pkg.go.dev/vuln/GO-2026-6888).
+
+### USERS
+
+▶ [patch]
+Content rendered as markdown throughout the UI (such as task descriptions) will no longer auto link bare domains such as `build.sh` or `www.example.com`.
+
+▶ [patch] [#6835](https://github.com/taskcluster/taskcluster/issues/6835)
+Creating a hook whose ID contains a `/` no longer redirects to a 404 page.
+
+▶ [patch]
+Fix several bugs in the JSON schema viewer used throughout the documentation. Nested `$ref`s are now resolved against the right document, `$ref`s pointing to other `$ref`s can be expanded, expanding a `$ref` no longer shows the property name or required marker of another place it's used, and `allOf`/`anyOf`/`oneOf`/`not` next to a `type` are no longer hidden.
+
+▶ [patch] [#5282](https://github.com/taskcluster/taskcluster/issues/5282)
+Signing in can no longer garbles non-ASCII characters in the user's display name
+
+▶ [patch] [#4596](https://github.com/taskcluster/taskcluster/issues/4596)
+The UI now shows leading and trailing whitespace in role IDs and scopes with a subtle background, so a role like `project:example ` no longer looks the same as `project:example`.
+
+▶ [patch]
+The breadcrumb in the hook view now shows IDs containing `/` decoded instead of `%2F`
+
+▶ [patch]
+The docs now render code blocks with the same theme as the rest of the UI
+
+▶ [patch]
+The provisioners table doesn't list stability or a description anymore since they were unused
+
+▶ [patch]
+Third party logins and logins from tools such as `taskcluster signin` now show a simpler consent screen
+
+### DEVELOPERS
+
+▶ [patch]
+Upgrades the docker compose RabbitMQ image to v4.4.1.
+
+### OTHER
+
+▶ Additional changes not described here: [#9626](https://github.com/taskcluster/taskcluster/issues/9626), [#9517](https://github.com/taskcluster/taskcluster/issues/9517), [#7011](https://github.com/taskcluster/taskcluster/issues/7011), [#5943](https://github.com/taskcluster/taskcluster/issues/5943).
+
 ## v118.0.0
 
 ### DEPLOYERS
