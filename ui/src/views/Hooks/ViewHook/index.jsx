@@ -203,9 +203,11 @@ export default class ViewHook extends Component {
           <Link to={`/hooks/${match.params?.hookGroupId}`}>
             <Typography variant="body2">{match.params?.hookGroupId}</Typography>
           </Link>
-          <Typography variant="body2" color="textSecondary">
-            {match.params?.hookId}
-          </Typography>
+          {match.params?.hookId && (
+            <Typography variant="body2" color="textSecondary">
+              {decodeURIComponent(match.params.hookId)}
+            </Typography>
+          )}
         </Breadcrumbs>
         <ErrorPanel fixed error={error} />
         {isNewHook ? (
