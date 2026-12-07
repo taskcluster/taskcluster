@@ -274,10 +274,11 @@ func testChainOfTrustUpload(t *testing.T, signingKeysDir string) {
 	// blacklist is for artifacts that by design should not be included in
 	// chain of trust artifact list
 	blacklist := map[string]bool{
-		"public/logs/live.log":           true,
-		"public/logs/live_backing.log":   true,
-		"public/chain-of-trust.json":     true,
-		"public/chain-of-trust.json.sig": true,
+		"public/logs/live.log":                   true,
+		"public/logs/live_backing.log":           true,
+		"public/chain-of-trust.json":             true,
+		"public/chain-of-trust.json.sig":         true,
+		"public/chain-of-trust.json.mldsa65.sig": true,
 	}
 	for artifactName := range expectedArtifacts {
 		if _, inBlacklist := blacklist[artifactName]; !inBlacklist {
