@@ -18,6 +18,10 @@ func exitCode83() string {
 	return ""
 }
 
+func exitCode86() string {
+	return ""
+}
+
 func customTargetsSummary() string {
 	return ""
 }

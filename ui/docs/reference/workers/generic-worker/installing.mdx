@@ -84,7 +84,7 @@ documentation for full details.
 All platform installations follow the same general pattern:
 
 1. Install the four binaries
-2. Generate an ed25519 signing key
+2. Generate Chain of Trust signing keys
 3. Create a worker-runner configuration file
 4. Configure the system to run worker-runner on boot
 
@@ -107,14 +107,14 @@ launches generic-worker (set to demand-start) when work is available.
     | `taskcluster-proxy.exe` | `C:\generic-worker\` |
     | `start-worker.exe` | `C:\worker-runner\` |
 
- 2. Generate an ed25519 private key for signing artifacts:
+ 2. Generate private keys for signing Chain of Trust artifacts:
 
     ```
-    C:\generic-worker\generic-worker.exe new-ed25519-keypair --file C:\generic-worker\ed25519_key
+    C:\generic-worker\generic-worker.exe new-keypairs --dir C:\generic-worker\signing-keys
     ```
 
-    The public key will be written to standard out. Keep a copy if you wish to
-    validate artifact signatures.
+    The public keys are written to `*.pub` files in the same directory. Keep a
+    copy if you wish to validate artifact signatures.
 
  3. Install [NSSM](https://nssm.cc) (the Non-Sucking Service Manager). The
     easiest way is via [Chocolatey](https://chocolatey.org/):
@@ -204,8 +204,8 @@ launches generic-worker (set to demand-start) when work is available.
         protocolPipe: \\.\pipe\generic-worker
     cacheOverRestarts: C:\generic-worker\start-worker-cache.json
     workerConfig:
-        ed25519SigningKeyLocation: "C:\\generic-worker\\ed25519_key"
         livelogExecutable: "C:\\generic-worker\\livelog.exe"
+        signingKeysDir: "C:\\generic-worker\\signing-keys"
         taskclusterProxyExecutable: "C:\\generic-worker\\taskcluster-proxy.exe"
         taskclusterProxyPort: 8080
     ```
@@ -271,7 +271,7 @@ starting worker-runner.
     chmod a+x /usr/local/bin/{generic-worker,taskcluster-proxy,livelog,start-worker}
     ```
 
- 4. Generate an ed25519 private key for signing artifacts:
+ 4. Generate private keys for signing Chain of Trust artifacts:
 
     ```
     sudo mkdir -p /etc/generic-worker
@@ -280,11 +280,11 @@ starting worker-runner.
     __Insecure build only__: `sudo chown genericworker:staff /etc/generic-worker`
 
     ```
-    /usr/local/bin/generic-worker new-ed25519-keypair --file /etc/generic-worker/ed25519_key
+    /usr/local/bin/generic-worker new-keypairs --dir /etc/generic-worker/signing-keys
     ```
 
-    The public key will be written to standard out. Keep a copy if you wish to
-    validate artifact signatures.
+    The public keys are written to `*.pub` files in the same directory. Keep a
+    copy if you wish to validate artifact signatures.
 
  5. Create the file `/usr/local/bin/run-generic-worker.sh` with the following
     content. The `find` command cleans up temporary directories left behind by
@@ -354,9 +354,9 @@ starting worker-runner.
         cachesDir: "/Library/Caches/generic-worker/caches"
         cleanUpTaskDirs: true
         downloadsDir: "/Library/Caches/generic-worker/downloads"
-        ed25519SigningKeyLocation: "/etc/generic-worker/ed25519_key"
         livelogExecutable: "/usr/local/bin/livelog"
         reservedArtifactsDir: "/Library/Caches/generic-worker/reservedArtifacts"
+        signingKeysDir: "/etc/generic-worker/signing-keys"
         taskclusterProxyExecutable: "/usr/local/bin/taskcluster-proxy"
         taskclusterProxyPort: 8080
         tasksDir: "/Users"
@@ -497,14 +497,14 @@ manages the generic-worker process.
     /usr/local/bin/generic-worker --version
     ```
 
- 9. Generate an ed25519 private key for signing artifacts:
+ 9. Generate private keys for signing Chain of Trust artifacts:
 
     ```
-    /usr/local/bin/generic-worker new-ed25519-keypair --file /etc/generic-worker/ed25519_key
+    /usr/local/bin/generic-worker new-keypairs --dir /etc/generic-worker/signing-keys
     ```
 
-    The public key will be written to standard out. Keep a copy if you wish to
-    validate artifact signatures.
+    The public keys are written to `*.pub` files in the same directory. Keep a
+    copy if you wish to validate artifact signatures.
 
 10. Ensure host 'taskcluster' resolves to localhost:
 
@@ -546,8 +546,8 @@ manages the generic-worker process.
         configPath: /etc/generic-worker/config
     cacheOverRestarts: /etc/start-worker-cache.json
     workerConfig:
-        ed25519SigningKeyLocation: "/etc/generic-worker/ed25519_key"
         livelogExecutable: "/usr/local/bin/livelog"
+        signingKeysDir: "/etc/generic-worker/signing-keys"
         taskclusterProxyExecutable: "/usr/local/bin/taskcluster-proxy"
         taskclusterProxyPort: 8080
         tasksDir: "/home"

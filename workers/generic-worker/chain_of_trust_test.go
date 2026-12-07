@@ -4,11 +4,13 @@ package main
 
 import (
 	"crypto/ed25519"
+	"crypto/mldsa"
 	"encoding/base64"
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -26,12 +28,48 @@ func TestExitCodeMissingChainOfTrustKey(t *testing.T) {
 	}
 }
 
+func TestExitCodeMissingChainOfTrustKeyInSigningKeysDir(t *testing.T) {
+	setup(t)
+	config.Ed25519SigningKeyLocation = ""
+	config.SigningKeysDir = t.TempDir()
+	exitCode := RunWorker()
+	if exitCode != MISSING_ED25519_PRIVATE_KEY {
+		t.Fatalf("Was expecting exit code %v but got exit code %v", MISSING_ED25519_PRIVATE_KEY, exitCode)
+	}
+}
+
+func TestExitCodeInvalidMLDSA65Key(t *testing.T) {
+	setup(t)
+	config.SigningKeysDir = t.TempDir()
+	if err := os.WriteFile(filepath.Join(config.SigningKeysDir, "mldsa65.key"), []byte("not a valid key"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	exitCode := RunWorker()
+	if exitCode != INVALID_MLDSA65_PRIVATE_KEY {
+		t.Fatalf("Was expecting exit code %v but got exit code %v", INVALID_MLDSA65_PRIVATE_KEY, exitCode)
+	}
+}
+
+// TestChainOfTrustUpload tests Chain of Trust artifacts signed with both
+// ed25519 and ML-DSA-65.
 func TestChainOfTrustUpload(t *testing.T) {
+	testChainOfTrustUpload(t, filepath.Join(testdataDir, "signing-keys"))
+}
+
+// TestChainOfTrustUploadEd25519Only tests Chain of Trust artifacts signed
+// only with ed25519, when no ML-DSA-65 key is configured.
+func TestChainOfTrustUploadEd25519Only(t *testing.T) {
+	testChainOfTrustUpload(t, "")
+}
+
+func testChainOfTrustUpload(t *testing.T, signingKeysDir string) {
+	t.Helper()
 	if os.Getenv("GW_IN_DOCKER") == "1" {
 		t.Skip("Skipping in Docker: CoT key permission isolation requires a non-root environment")
 	}
 
 	setup(t)
+	config.SigningKeysDir = signingKeysDir
 
 	expires := tcclient.Time(time.Now().Add(time.Minute * 30))
 
@@ -129,6 +167,14 @@ func TestChainOfTrustUpload(t *testing.T) {
 		},
 	}
 
+	if signingKeysDir != "" {
+		expectedArtifacts["public/chain-of-trust.json.mldsa65.sig"] = ArtifactTraits{
+			ContentType:     "application/octet-stream",
+			ContentEncoding: "gzip",
+			Expires:         td.Expires,
+		}
+	}
+
 	expectedArtifacts.Validate(t, taskID, 0)
 
 	cotUnsignedBytes := getArtifactContent(t, taskID, "public/chain-of-trust.json")
@@ -150,6 +196,26 @@ func TestChainOfTrustUpload(t *testing.T) {
 	ed25519Verified := ed25519.Verify(ed25519Pubkey, cotUnsignedBytes, cotSignature)
 	if ed25519Verified != true {
 		t.Fatalf("Could not verify public/chain-of-trust.json.sig signature against public/chain-of-trust.json")
+	}
+
+	if signingKeysDir != "" {
+		mldsa65Signature := getArtifactContent(t, taskID, "public/chain-of-trust.json.mldsa65.sig")
+		base64MLDSA65Pubkey, err := os.ReadFile(filepath.Join(signingKeysDir, "mldsa65.pub"))
+		if err != nil {
+			t.Fatalf("Error opening ML-DSA-65 public key file: %v", err)
+		}
+		mldsa65PubkeyBytes, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(base64MLDSA65Pubkey)))
+		if err != nil {
+			t.Fatalf("Error base64-decoding ML-DSA-65 public key: %v", err)
+		}
+		mldsa65Pubkey, err := mldsa.NewPublicKey(mldsa.MLDSA65(), mldsa65PubkeyBytes)
+		if err != nil {
+			t.Fatalf("Error converting ML-DSA-65 public key to a valid pubkey: %v", err)
+		}
+		err = mldsa.Verify(mldsa65Pubkey, cotUnsignedBytes, mldsa65Signature, &mldsa.Options{Context: "taskcluster-chain-of-trust-v1"})
+		if err != nil {
+			t.Fatalf("Could not verify public/chain-of-trust.json.mldsa65.sig signature against public/chain-of-trust.json: %v", err)
+		}
 	}
 
 	// Read the task back from the queue for validation
@@ -563,7 +629,7 @@ func TestChainOfTrustKeyCheckFailsIfHelperCannotStart(t *testing.T) {
 		Context: taskContext,
 		pd:      pd,
 	}
-	cot := &ChainOfTrustTaskFeature{task: task}
+	cot := &ChainOfTrustTaskFeature{task: task, privateKeyFiles: []string{config.Ed25519SigningKeyLocation}}
 
 	err := cot.Start()
 	if err == nil {
@@ -588,7 +654,6 @@ func TestChainOfTrustKeyCheckPassesIfTaskUserCantReadKey(t *testing.T) {
 	if err := os.WriteFile(key, []byte("not a real key"), 0644); err != nil {
 		t.Fatalf("Could not write %v: %v", key, err)
 	}
-	config.Ed25519SigningKeyLocation = key
 	pd, err := platformDataForTaskContext(taskContext)
 	if err != nil {
 		t.Fatalf("Could not get platform data for task user: %v", err)
@@ -599,7 +664,7 @@ func TestChainOfTrustKeyCheckPassesIfTaskUserCantReadKey(t *testing.T) {
 			Context: taskContext,
 			pd:      pd,
 		}
-		cot := &ChainOfTrustTaskFeature{task: task}
+		cot := &ChainOfTrustTaskFeature{task: task, privateKeyFiles: []string{key}}
 		return cot.Start()
 	}
 
@@ -613,5 +678,40 @@ func TestChainOfTrustKeyCheckPassesIfTaskUserCantReadKey(t *testing.T) {
 	}
 	if err := startCot(); err != nil {
 		t.Fatalf("Expected chain of trust feature to start, but got %v: %v", err.Reason, err.Cause)
+	}
+}
+
+// TestChainOfTrustKeyCheckCoversEveryKey tests that the chain of trust feature
+// refuses to run a task if the task user can read any of the private keys,
+// not just the first one.
+func TestChainOfTrustKeyCheckCoversEveryKey(t *testing.T) {
+	if os.Getenv("GW_IN_DOCKER") == "1" {
+		t.Skip("Skipping in Docker: CoT key permission isolation requires a non-root environment")
+	}
+
+	setup(t)
+	dir := worldWritableTempDir(t, "cot-keys")
+	securedKey := filepath.Join(dir, "ed25519.key")
+	readableKey := filepath.Join(dir, "mldsa65.key")
+	for _, key := range []string{securedKey, readableKey} {
+		if err := os.WriteFile(key, []byte("not a real key"), 0644); err != nil {
+			t.Fatalf("Could not write %v: %v", key, err)
+		}
+	}
+	if err := fileutil.SecureFiles(securedKey); err != nil {
+		t.Fatalf("Could not secure %v: %v", securedKey, err)
+	}
+	pd, err := platformDataForTaskContext(taskContext)
+	if err != nil {
+		t.Fatalf("Could not get platform data for task user: %v", err)
+	}
+	task := &TaskRun{
+		TaskID:  "KTBKfEgxR5GdfIIREQIvFQ",
+		Context: taskContext,
+		pd:      pd,
+	}
+	cot := &ChainOfTrustTaskFeature{task: task, privateKeyFiles: []string{securedKey, readableKey}}
+	if cotErr := cot.Start(); cotErr == nil || cotErr.Reason != malformedPayload {
+		t.Fatalf("Expected malformed-payload since task user can read %v, but got %v", readableKey, cotErr)
 	}
 }

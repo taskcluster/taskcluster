@@ -124,3 +124,44 @@ func TestValidatePortConfiguration(t *testing.T) {
 		require.NoError(t, err)
 	})
 }
+
+func TestValidateSigningKeyConfig(t *testing.T) {
+	baseConfig := func() *Config {
+		return &Config{
+			Capacity:             1,
+			LiveLogPortBase:      60000,
+			InteractivePort:      53000,
+			TaskclusterProxyPort: 8080,
+			CachesDir:            "/tmp/caches",
+			ClientID:             "test-client",
+			DownloadsDir:         "/tmp/downloads",
+			LiveLogExecutable:    "/usr/bin/livelog",
+			ProvisionerID:        "test-provisioner",
+			ReservedArtifactsDir: "/tmp/reservedArtifacts",
+			RootURL:              "https://example.com",
+			TasksDir:             "/tmp/tasks",
+			WorkerGroup:          "test-group",
+			WorkerID:             "test-worker",
+			WorkerType:           "test-type",
+			AccessToken:          "test-token",
+		}
+	}
+
+	t.Run("neither ed25519SigningKeyLocation nor signingKeysDir", func(t *testing.T) {
+		err := baseConfig().Validate()
+		require.Error(t, err)
+		require.Contains(t, err.Error(), `"ed25519SigningKeyLocation" or "signingKeysDir" must be defined`)
+	})
+
+	t.Run("ed25519SigningKeyLocation only", func(t *testing.T) {
+		c := baseConfig()
+		c.Ed25519SigningKeyLocation = "/tmp/key"
+		require.NoError(t, c.Validate())
+	})
+
+	t.Run("signingKeysDir only", func(t *testing.T) {
+		c := baseConfig()
+		c.SigningKeysDir = "/tmp/keys"
+		require.NoError(t, c.Validate())
+	})
+}

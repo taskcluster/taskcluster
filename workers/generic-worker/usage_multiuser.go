@@ -5,6 +5,7 @@ package main
 const (
 	CANT_SECURE_CONFIG          ExitCode = 77
 	MISSING_ED25519_PRIVATE_KEY ExitCode = 82
+	INVALID_MLDSA65_PRIVATE_KEY ExitCode = 86
 )
 
 func headlessTasksUsage() string {
@@ -23,5 +24,12 @@ func exitCode77() string {
 
 func exitCode82() string {
 	return `
-    82     Missing ed25519 private key. Did you run generic-worker new-ed25519-keypair?`
+    82     Missing ed25519 private key. Did you run generic-worker new-keypairs (or
+           new-ed25519-keypair)?`
+}
+
+func exitCode86() string {
+	return `
+    86     The ML-DSA-65 private key mldsa65.key in config setting signingKeysDir is
+           invalid.`
 }
