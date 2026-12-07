@@ -753,14 +753,29 @@ export class AzureProvider extends Provider {
       resourceGroup: providerData.resourceGroupName,
     });
 
+    let errorBody;
     try {
       // triggering arm deployment right away
-      const deploymentRequest = await this._enqueue('query', () =>
-        this.deploymentsClient.deployments.beginCreateOrUpdate(resourceGroupName, deploymentName, {
-          properties: deploymentProperties,
-          tags,
-        })
-      );
+      const deploymentRequest = await this._enqueue('query', () => {
+        // reset per CloudAPI retry attempt so a stale body isn't reported
+        errorBody = undefined;
+        return this.deploymentsClient.deployments.beginCreateOrUpdate(
+          resourceGroupName,
+          deploymentName,
+          { properties: deploymentProperties, tags },
+          {
+            onResponse: response => {
+              if (
+                response?.status >= 400 &&
+                response.parsedBody?.error &&
+                typeof response.parsedBody.error === 'object'
+              ) {
+                errorBody = response.parsedBody;
+              }
+            },
+          }
+        );
+      });
 
       await worker.update(this.db, worker => {
         worker.providerData.deployment.operation = deploymentRequest.getOperationState()?.config?.operationLocation;
@@ -774,15 +789,20 @@ export class AzureProvider extends Provider {
         error: err,
       });
 
+      // Preserve the SDK error while supplying ARM details to the reporting helpers.
+      const reportError =
+        errorBody && !err?.response?.parsedBody?.error && !err?.body?.error
+          ? { body: errorBody, message: err?.message, code: err?.code, name: err?.name }
+          : err;
       this.#recordAzureArmDeploymentError({
         worker,
         errorKind: 'creation-error',
-        error: err,
+        error: reportError,
         statusCode: err?.statusCode ?? err?.response?.status,
         provisioningOperation: 'Create',
       });
 
-      const description = formatAzureError(err) || 'Failed to create ARM deployment';
+      const description = formatAzureError(reportError) || 'Failed to create ARM deployment';
 
       await this.reportError({
         workerPool,
@@ -790,7 +810,7 @@ export class AzureProvider extends Provider {
         title: 'Failed to create ARM deployment',
         description,
         extra: {
-          azureErrors: azureErrorDetails(err),
+          azureErrors: azureErrorDetails(reportError),
           innerError: err?.innererror ?? '',
           workerId: worker.workerId,
           workerGroup: workerGroup,
@@ -2308,13 +2328,13 @@ export class AzureProvider extends Provider {
     // One queued call per page, so a large subscription does not hit the per-call timeout.
     // A failed SDK page iterator is finished for good, so every attempt starts a new one
     // from the continuation token; retrying `next()` on the failed one would look like the end.
-    const collect = async (iterable, getToken = page => page.continuationToken) => {
+    const collect = async iterable => {
       const items = [];
       let continuationToken;
       do {
         const { page, token } = await this._enqueue('list', async () => {
           const { value, done } = await iterable().byPage({ continuationToken }).next();
-          return done ? { page: [], token: undefined } : { page: value, token: getToken(value) };
+          return done ? { page: [], token: undefined } : { page: value, token: value.continuationToken };
         });
         items.push(...page);
         continuationToken = token;
@@ -2330,12 +2350,7 @@ export class AzureProvider extends Provider {
       workerPoolId: r.tags['worker-pool-id'] ?? null,
     });
 
-    for (const vm of (
-      await collect(
-        () => this.computeClient.virtualMachines.listAll(),
-        page => azureApi.getComputeContinuationToken(page)
-      )
-    ).filter(isManaged)) {
+    for (const vm of (await collect(() => this.computeClient.virtualMachines.listAll())).filter(isManaged)) {
       const workerPoolId = vm.tags['worker-pool-id'];
       const workerGroup = vm.tags['worker-group'] || vm.location;
       resources.push({
@@ -2346,12 +2361,7 @@ export class AzureProvider extends Provider {
       });
     }
 
-    for (const disk of (
-      await collect(
-        () => this.computeClient.disks.list(),
-        page => azureApi.getComputeContinuationToken(page)
-      )
-    ).filter(isManaged)) {
+    for (const disk of (await collect(() => this.computeClient.disks.list())).filter(isManaged)) {
       resources.push({
         ...base(disk),
         resourceType: 'disk',
@@ -2363,9 +2373,8 @@ export class AzureProvider extends Provider {
     // NICs and IPs carry no creation time; the generic resources API has it
     const createdTimes = new Map();
     for (const type of ['Microsoft.Network/networkInterfaces', 'Microsoft.Network/publicIPAddresses']) {
-      const items = await collect(
-        () => this.resourcesClient.resources.list({ filter: `resourceType eq '${type}'`, expand: 'createdTime' }),
-        page => azureApi.getResourcesContinuationToken(page)
+      const items = await collect(() =>
+        this.resourcesClient.resources.list({ filter: `resourceType eq '${type}'`, expand: 'createdTime' })
       );
       for (const item of items) {
         createdTimes.set(item.id?.toLowerCase(), item.createdTime);
