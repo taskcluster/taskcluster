@@ -2,8 +2,6 @@ import React, { Component } from 'react';
 import withStyles from '../../utils/withStyles';
 import catchLinks from 'catch-links';
 import { MDXProvider } from '@mdx-js/react';
-import 'prismjs/themes/prism.css';
-import 'prism-themes/themes/prism-atom-dark.css';
 import Dashboard from '../../components/Dashboard';
 import NotFound from '../../components/NotFound';
 import DocSearch from '../../components/DocSearch';
