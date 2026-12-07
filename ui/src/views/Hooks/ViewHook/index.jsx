@@ -200,9 +200,13 @@ export default class ViewHook extends Component {
           <Link to="/hooks">
             <Typography variant="body2">Hooks</Typography>
           </Link>
-          <Link to={`/hooks/${match.params?.hookGroupId}`}>
-            <Typography variant="body2">{match.params?.hookGroupId}</Typography>
-          </Link>
+          {match.params?.hookGroupId && (
+            <Link to={`/hooks/${match.params?.hookGroupId}`}>
+              <Typography variant="body2">
+                {match.params.hookGroupId}
+              </Typography>
+            </Link>
+          )}
           {match.params?.hookId && (
             <Typography variant="body2" color="textSecondary">
               {decodeURIComponent(match.params.hookId)}
