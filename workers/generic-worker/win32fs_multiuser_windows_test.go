@@ -447,21 +447,34 @@ func TestGrantFullControl(t *testing.T) {
 			if err != nil {
 				t.Fatalf("could not read DACL of %q: %v", p, err)
 			}
-			if dacl.AceCount != 3 {
-				t.Errorf("%s has %d ACEs, want 3: %s", p, dacl.AceCount, sd.String())
+			if dacl.AceCount != 4 {
+				t.Errorf("%s has %d ACEs, want 4: %s", p, dacl.AceCount, sd.String())
 			}
+			restrictedRead := false
 			for i := uint16(0); i < dacl.AceCount; i++ {
 				var ace *windows.ACCESS_ALLOWED_ACE
 				if err := windows.GetAce(dacl, uint32(i), &ace); err != nil {
 					t.Fatalf("GetAce: %v", err)
 				}
 				sid := (*windows.SID)(unsafe.Pointer(&ace.SidStart))
-				if !sid.Equals(taskSID) && !sid.IsWellKnown(windows.WinBuiltinAdministratorsSid) && !sid.IsWellKnown(windows.WinLocalSystemSid) {
+				switch {
+				case sid.IsWellKnown(windows.WinRestrictedCodeSid):
+					// Sandboxed children of the task need to read the
+					// task directory (bug 2100393), but must not write it
+					if ace.Mask != windows.FILE_GENERIC_READ|windows.FILE_GENERIC_EXECUTE {
+						t.Errorf("%s grants RESTRICTED %#x, want read/execute only", p, ace.Mask)
+					}
+					restrictedRead = true
+				case sid.Equals(taskSID), sid.IsWellKnown(windows.WinBuiltinAdministratorsSid), sid.IsWellKnown(windows.WinLocalSystemSid):
+				default:
 					t.Errorf("%s kept an ACE for %s", p, sid)
 				}
 				if ace.Header.AceFlags != wantFlags {
 					t.Errorf("%s has an ACE for %s with flags %#x, want %#x", p, sid, ace.Header.AceFlags, wantFlags)
 				}
+			}
+			if !restrictedRead {
+				t.Errorf("%s does not grant RESTRICTED read access: %s", p, sd.String())
 			}
 		}
 	})

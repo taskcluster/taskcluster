@@ -78,7 +78,8 @@ func readOwner(handle windows.Handle, path string) (*windows.SID, error) {
 
 // grantFullControl replaces the DACL of path with a protected descriptor
 // granting inheritable full control to username, Administrators, and SYSTEM,
-// and takes ownership as username. Descendants are updated if recurse is set.
+// plus read/execute to RESTRICTED, and takes ownership as username.
+// Descendants are updated if recurse is set.
 func grantFullControl(path, username string, recurse bool) error {
 	if err := safefs.EnsurePrivileges(); err != nil {
 		return err
@@ -96,11 +97,23 @@ func grantFullControl(path, username string, recurse bool) error {
 	if err != nil {
 		return fmt.Errorf("could not look up the SID of SYSTEM: %w", err)
 	}
+	restricted, err := windows.CreateWellKnownSid(windows.WinRestrictedCodeSid)
+	if err != nil {
+		return fmt.Errorf("could not look up the SID of RESTRICTED: %w", err)
+	}
 	grantSD := func(inheritance uint32) (*windows.SECURITY_DESCRIPTOR, error) {
 		return protectedDescriptor(path, sid, []windows.EXPLICIT_ACCESS{
 			fullControlACE(sid, windows.TRUSTEE_IS_USER, inheritance),
 			fullControlACE(admins, windows.TRUSTEE_IS_GROUP, inheritance),
 			fullControlACE(system, windows.TRUSTEE_IS_USER, inheritance),
+			// Sandboxed processes (e.g. Firefox's) run with restricted
+			// tokens, which pass an access check only if both their normal
+			// SIDs and one of their restricting SIDs are granted access.
+			// Without this, the task's own sandboxed children can't read its
+			// files directly, which made Firefox cold starts ~300 ms slower
+			// (bug 2100393). Other users gain nothing: their normal SIDs
+			// still match no entry here.
+			readExecuteACE(restricted, inheritance),
 		})
 	}
 	// Inheritance flags only mean anything on something that can have children
@@ -160,6 +173,19 @@ func fullControlACE(sid *windows.SID, trusteeType windows.TRUSTEE_TYPE, inherita
 		Trustee: windows.TRUSTEE{
 			TrusteeForm:  windows.TRUSTEE_IS_SID,
 			TrusteeType:  trusteeType,
+			TrusteeValue: windows.TrusteeValueFromSID(sid),
+		},
+	}
+}
+
+func readExecuteACE(sid *windows.SID, inheritance uint32) windows.EXPLICIT_ACCESS {
+	return windows.EXPLICIT_ACCESS{
+		AccessPermissions: windows.FILE_GENERIC_READ | windows.FILE_GENERIC_EXECUTE,
+		AccessMode:        windows.GRANT_ACCESS,
+		Inheritance:       inheritance,
+		Trustee: windows.TRUSTEE{
+			TrusteeForm:  windows.TRUSTEE_IS_SID,
+			TrusteeType:  windows.TRUSTEE_IS_WELL_KNOWN_GROUP,
 			TrusteeValue: windows.TrusteeValueFromSID(sid),
 		},
 	}
