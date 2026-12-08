@@ -391,6 +391,8 @@ func featureInitFailure(err error) (exitCode ExitCode) {
 		exitCode = MISSING_ED25519_PRIVATE_KEY
 	case *InvalidMLDSA65PrivateKey:
 		exitCode = INVALID_MLDSA65_PRIVATE_KEY
+	case *InsecurePrivateKey:
+		exitCode = INSECURE_PRIVATE_KEY
 	default:
 		panic(err)
 	}

@@ -29,3 +29,7 @@ func customTargetsSummary() string {
 func customTargets() string {
 	return ""
 }
+
+func exitCode87() string {
+	return ""
+}

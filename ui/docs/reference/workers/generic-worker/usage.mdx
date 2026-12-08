@@ -451,5 +451,8 @@ and reports back results to the queue.
     85     Not able to create keypairs in --dir directory.
     86     The ML-DSA-65 private key mldsa65.key in config setting signingKeysDir is
            invalid.
+    87     A Chain of Trust private key, or a directory above it, can be read, created or
+           replaced by someone other than root (posix) or SYSTEM and Administrators
+           (Windows). The worker doesn't fix this itself, since the cause is unknown.
 ```
 {/* HELP END */}

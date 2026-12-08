@@ -19,7 +19,6 @@ import (
 	"github.com/taskcluster/taskcluster/v118/clients/client-go/tcqueue"
 	"github.com/taskcluster/taskcluster/v118/internal/scopes"
 	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/artifacts"
-	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/fileutil"
 	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/safefs"
 )
 
@@ -90,6 +89,12 @@ type (
 	InvalidMLDSA65PrivateKey struct {
 		Err error
 	}
+
+	// InsecurePrivateKey means a Chain of Trust private key, or a directory
+	// above it, could be read, created or replaced by unprivileged users.
+	InsecurePrivateKey struct {
+		Err error
+	}
 )
 
 func (m *MissingED25519PrivateKey) Error() string {
@@ -100,41 +105,61 @@ func (m *InvalidMLDSA65PrivateKey) Error() string {
 	return fmt.Sprintf("Invalid ML-DSA-65 Private Key: %v", m.Err)
 }
 
+func (m *InsecurePrivateKey) Error() string {
+	return fmt.Sprintf("Chain of Trust private key isn't protected from unprivileged users: %v", m.Err)
+}
+
+func (m *InsecurePrivateKey) Unwrap() error {
+	return m.Err
+}
+
 func (feature *ChainOfTrustFeature) Name() string {
 	return "Chain of Trust"
 }
 
-func (feature *ChainOfTrustFeature) Initialise() (err error) {
-	ed25519KeyFile := ed25519SigningKeyPath()
+func (feature *ChainOfTrustFeature) Initialise() error {
+	ed25519KeyFile, err := filepath.Abs(ed25519SigningKeyPath())
+	if err != nil {
+		return &MissingED25519PrivateKey{Err: err}
+	}
+	if err := safefs.CheckPrivateFile(ed25519KeyFile); err != nil {
+		if _, ok := errors.AsType[*safefs.UntrustedError](err); ok {
+			return &InsecurePrivateKey{Err: err}
+		}
+		return &MissingED25519PrivateKey{Err: err}
+	}
 	feature.Ed25519PrivateKey, err = readEd25519PrivateKeyFromFile(ed25519KeyFile)
 	if err != nil {
-		return &MissingED25519PrivateKey{
-			Err: err,
-		}
+		return &MissingED25519PrivateKey{Err: err}
 	}
 	feature.privateKeyFiles = []string{ed25519KeyFile}
 
 	// The ML-DSA-65 key is optional, so that it can be rolled out to
-	// workers gradually.
-	if mldsa65KeyFile := mldsa65SigningKeyPath(); mldsa65KeyFile != "" {
-		feature.MLDSA65PrivateKey, err = readMLDSA65PrivateKeyFromFile(mldsa65KeyFile)
+	// workers gradually. It may only be missing if nobody else could
+	// create it.
+	if path := mldsa65SigningKeyPath(); path != "" {
+		mldsa65KeyFile, err := filepath.Abs(path)
+		if err != nil {
+			return &InvalidMLDSA65PrivateKey{Err: err}
+		}
+		err = safefs.CheckPrivateFile(mldsa65KeyFile)
 		switch {
 		case errors.Is(err, fs.ErrNotExist):
 			log.Printf("WARNING: No ML-DSA-65 Chain of Trust signing key found at %v, so Chain of Trust artifacts will only be signed with ed25519", mldsa65KeyFile)
-			feature.MLDSA65PrivateKey = nil
+			return nil
 		case err != nil:
-			return &InvalidMLDSA65PrivateKey{
-				Err: err,
+			if _, ok := errors.AsType[*safefs.UntrustedError](err); ok {
+				return &InsecurePrivateKey{Err: err}
 			}
-		default:
-			feature.privateKeyFiles = append(feature.privateKeyFiles, mldsa65KeyFile)
+			return &InvalidMLDSA65PrivateKey{Err: err}
 		}
+		feature.MLDSA65PrivateKey, err = readMLDSA65PrivateKeyFromFile(mldsa65KeyFile)
+		if err != nil {
+			return &InvalidMLDSA65PrivateKey{Err: err}
+		}
+		feature.privateKeyFiles = append(feature.privateKeyFiles, mldsa65KeyFile)
 	}
-
-	// platform-specific mechanism to lock down file permissions
-	// of private signing keys
-	err = fileutil.SecureFiles(feature.privateKeyFiles...)
-	return
+	return nil
 }
 
 func (feature *ChainOfTrustFeature) IsEnabled() bool {

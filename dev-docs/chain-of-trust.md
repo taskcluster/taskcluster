@@ -87,7 +87,7 @@ Chain of Trust artifacts are not a mandatory behavior of workers, and can be con
 Chain of Trust is only as secure as the private keys. (The Chain of Trust signatures show the Chain of Trust artifact has not been tampered with.)
 
 - This is a second factor to help secure Taskcluster scopes. Therefore, maintainers should not be able to access this secret without some credentials other than Taskcluster scopes.
-- The files should be read-only, and only readable by the worker user. generic-worker locks down the permissions of the key files it uses when it starts.
+- Only root (posix) or SYSTEM and Administrators (Windows) may be able to read the files, or change them or any directory above them. generic-worker refuses to start otherwise, rather than fixing the permissions, since the cause isn't known. `new-keypairs` and `new-ed25519-keypair` create keys this way.
 - The task user must not be able to read the files. generic-worker checks this before running each task that uses the Chain of Trust feature.
 - Restricting access to, and usage of, workers with the private key will reduce the attack surface area.
 - Restricting access to the key by humans will also reduce the attack surface area.

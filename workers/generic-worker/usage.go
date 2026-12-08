@@ -409,6 +409,6 @@ and reports back results to the queue.
     80     Not able to create directory at --create-dir path.
     81     Not able to unarchive --archive-src to --archive-dst.` + exitCode82() + exitCode83() + `
     84     Not able to get worker status.
-    85     Not able to create keypairs in --dir directory.` + exitCode86() + `
+    85     Not able to create keypairs in --dir directory.` + exitCode86() + exitCode87() + `
 `
 }

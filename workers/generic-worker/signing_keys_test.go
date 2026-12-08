@@ -64,7 +64,7 @@ func checkKeypairs(t *testing.T, dir string) {
 }
 
 func TestGenerateKeypairs(t *testing.T) {
-	dir := filepath.Join(t.TempDir(), "does", "not", "exist", "yet")
+	dir := filepath.Join(keysTestDir(t), "does", "not", "exist", "yet")
 	var out bytes.Buffer
 	if err := generateKeypairs(dir, &out); err != nil {
 		t.Fatalf("Could not generate keypairs: %v", err)
@@ -79,13 +79,13 @@ func TestGenerateKeypairs(t *testing.T) {
 // missing keys, e.g. when an existing ed25519 key is upgraded to also have an
 // ML-DSA-65 key, and that running it again changes nothing.
 func TestGenerateKeypairsKeepsExistingKeys(t *testing.T) {
-	dir := t.TempDir()
+	dir := keysTestDir(t)
 	existingPub, existingKey, err := ed25519.GenerateKey(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	ed25519KeyFile := filepath.Join(dir, ed25519PrivateKeyFileName)
-	if err := os.WriteFile(ed25519KeyFile, []byte(base64.StdEncoding.EncodeToString(existingKey.Seed())+"\n"), 0600); err != nil {
+	if err := writePrivateFile(ed25519KeyFile, []byte(base64.StdEncoding.EncodeToString(existingKey.Seed())+"\n"), false); err != nil {
 		t.Fatal(err)
 	}
 
@@ -123,8 +123,8 @@ func TestGenerateKeypairsKeepsExistingKeys(t *testing.T) {
 // TestGenerateKeypairsRejectsInvalidKey tests that new-keypairs refuses to
 // touch a directory containing an invalid private key.
 func TestGenerateKeypairsRejectsInvalidKey(t *testing.T) {
-	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, mldsa65PrivateKeyFileName), []byte("not a key"), 0600); err != nil {
+	dir := keysTestDir(t)
+	if err := writePrivateFile(filepath.Join(dir, mldsa65PrivateKeyFileName), []byte("not a key"), false); err != nil {
 		t.Fatal(err)
 	}
 	err := generateKeypairs(dir, &bytes.Buffer{})

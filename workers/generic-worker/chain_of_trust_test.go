@@ -3,6 +3,7 @@
 package main
 
 import (
+	"bytes"
 	"crypto/ed25519"
 	"crypto/mldsa"
 	"encoding/base64"
@@ -17,11 +18,12 @@ import (
 	"github.com/mcuadros/go-defaults"
 	tcclient "github.com/taskcluster/taskcluster/v118/clients/client-go"
 	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/fileutil"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/safefs"
 )
 
 func TestExitCodeMissingChainOfTrustKey(t *testing.T) {
 	setup(t)
-	config.Ed25519SigningKeyLocation = "some bad path"
+	config.Ed25519SigningKeyLocation = filepath.Join(trustedKeysDir(t), "missing")
 	exitCode := RunWorker()
 	if exitCode != MISSING_ED25519_PRIVATE_KEY {
 		t.Fatalf("Was expecting exit code %v but got exit code %v", MISSING_ED25519_PRIVATE_KEY, exitCode)
@@ -31,7 +33,7 @@ func TestExitCodeMissingChainOfTrustKey(t *testing.T) {
 func TestExitCodeMissingChainOfTrustKeyInSigningKeysDir(t *testing.T) {
 	setup(t)
 	config.Ed25519SigningKeyLocation = ""
-	config.SigningKeysDir = t.TempDir()
+	config.SigningKeysDir = trustedKeysDir(t)
 	exitCode := RunWorker()
 	if exitCode != MISSING_ED25519_PRIVATE_KEY {
 		t.Fatalf("Was expecting exit code %v but got exit code %v", MISSING_ED25519_PRIVATE_KEY, exitCode)
@@ -40,13 +42,114 @@ func TestExitCodeMissingChainOfTrustKeyInSigningKeysDir(t *testing.T) {
 
 func TestExitCodeInvalidMLDSA65Key(t *testing.T) {
 	setup(t)
-	config.SigningKeysDir = t.TempDir()
-	if err := os.WriteFile(filepath.Join(config.SigningKeysDir, "mldsa65.key"), []byte("not a valid key"), 0600); err != nil {
+	config.SigningKeysDir = trustedKeysDir(t)
+	if err := writePrivateFile(filepath.Join(config.SigningKeysDir, "mldsa65.key"), []byte("not a valid key"), false); err != nil {
 		t.Fatal(err)
 	}
 	exitCode := RunWorker()
 	if exitCode != INVALID_MLDSA65_PRIVATE_KEY {
 		t.Fatalf("Was expecting exit code %v but got exit code %v", INVALID_MLDSA65_PRIVATE_KEY, exitCode)
+	}
+}
+
+// TestExitCodeReadableChainOfTrustKey tests that the worker refuses to start,
+// rather than fixing the permissions, if others can read the key.
+func TestExitCodeReadableChainOfTrustKey(t *testing.T) {
+	setup(t)
+	makeReadableByOthers(t, config.Ed25519SigningKeyLocation)
+	if exitCode := RunWorker(); exitCode != INSECURE_PRIVATE_KEY {
+		t.Fatalf("Was expecting exit code %v but got exit code %v", INSECURE_PRIVATE_KEY, exitCode)
+	}
+}
+
+// TestExitCodeChainOfTrustKeyInWritableDir tests that the worker refuses to
+// use a key that others could have replaced.
+func TestExitCodeChainOfTrustKeyInWritableDir(t *testing.T) {
+	setup(t)
+	config.Ed25519SigningKeyLocation = copyTestKey(t, config.Ed25519SigningKeyLocation, worldWritableTempDir(t, "cot-key"))
+	if exitCode := RunWorker(); exitCode != INSECURE_PRIVATE_KEY {
+		t.Fatalf("Was expecting exit code %v but got exit code %v", INSECURE_PRIVATE_KEY, exitCode)
+	}
+}
+
+// TestExitCodePlantableMLDSA65Key tests that a missing ML-DSA-65 key is only
+// accepted if nobody else could create it.
+func TestExitCodePlantableMLDSA65Key(t *testing.T) {
+	setup(t)
+	config.SigningKeysDir = worldWritableTempDir(t, "cot-keys")
+	if exitCode := RunWorker(); exitCode != INSECURE_PRIVATE_KEY {
+		t.Fatalf("Was expecting exit code %v but got exit code %v", INSECURE_PRIVATE_KEY, exitCode)
+	}
+}
+
+// TestExitCodeSigningKeysDirNotADirectory tests that a misconfigured
+// signingKeysDir is reported as invalid, not as insecure.
+func TestExitCodeSigningKeysDirNotADirectory(t *testing.T) {
+	setup(t)
+	notADir := filepath.Join(trustedKeysDir(t), "file")
+	if err := writePrivateFile(notADir, []byte("x"), false); err != nil {
+		t.Fatal(err)
+	}
+	config.SigningKeysDir = notADir
+	if exitCode := RunWorker(); exitCode != INVALID_MLDSA65_PRIVATE_KEY {
+		t.Fatalf("Was expecting exit code %v but got exit code %v", INVALID_MLDSA65_PRIVATE_KEY, exitCode)
+	}
+}
+
+// TestNewKeypairsRefusesInsecureExistingKey tests that new-keypairs checks
+// existing keys before adding any, so it doesn't leave a half populated
+// directory next to a key the worker would refuse.
+func TestNewKeypairsRefusesInsecureExistingKey(t *testing.T) {
+	dir := trustedKeysDir(t)
+	existing := filepath.Join(dir, mldsa65PrivateKeyFileName)
+	if err := os.WriteFile(existing, []byte(base64.StdEncoding.EncodeToString(make([]byte, 32))), 0644); err != nil {
+		t.Fatal(err)
+	}
+	makeReadableByOthers(t, existing)
+	if err := generateKeypairs(dir, &bytes.Buffer{}); err == nil {
+		t.Fatal("new-keypairs accepted an existing key that others can read")
+	}
+	if _, err := os.Stat(filepath.Join(dir, ed25519PrivateKeyFileName)); err == nil {
+		t.Fatal("new-keypairs created an ed25519 key next to an insecure ML-DSA-65 key")
+	}
+}
+
+// TestNewEd25519KeypairReplacesKeyPrivately tests that new-ed25519-keypair
+// replaces an existing key with a new file that only privileged users can
+// read, rather than keeping the old file's permissions.
+func TestNewEd25519KeypairReplacesKeyPrivately(t *testing.T) {
+	key := filepath.Join(trustedKeysDir(t), "ed25519_private_key")
+	if err := os.WriteFile(key, []byte("old"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	makeReadableByOthers(t, key)
+	if err := generateEd25519Keypair(key); err != nil {
+		t.Fatalf("Could not generate key: %v", err)
+	}
+	if err := safefs.CheckPrivateFile(key); err != nil {
+		t.Fatalf("Generated key isn't private: %v", err)
+	}
+	if _, err := readEd25519PrivateKeyFromFile(key); err != nil {
+		t.Fatalf("Generated key is invalid: %v", err)
+	}
+}
+
+// TestNewKeypairsRefusesWritableDir tests that the key generators don't write
+// keys where others could replace them.
+func TestNewKeypairsRefusesWritableDir(t *testing.T) {
+	dir := worldWritableTempDir(t, "cot-keys")
+	if err := generateKeypairs(dir, &bytes.Buffer{}); err == nil {
+		t.Fatal("new-keypairs wrote keys to a world writable directory")
+	}
+	if err := generateEd25519Keypair(filepath.Join(dir, "ed25519_private_key")); err == nil {
+		t.Fatal("new-ed25519-keypair wrote a key to a world writable directory")
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 0 {
+		t.Fatalf("Expected no files in %v, but found %v", dir, entries)
 	}
 }
 
@@ -69,7 +172,17 @@ func testChainOfTrustUpload(t *testing.T, signingKeysDir string) {
 	}
 
 	setup(t)
-	config.SigningKeysDir = signingKeysDir
+	config.SigningKeysDir = ""
+	if signingKeysDir != "" {
+		config.SigningKeysDir = trustedKeysDir(t)
+		entries, err := os.ReadDir(signingKeysDir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, e := range entries {
+			copyTestKey(t, filepath.Join(signingKeysDir, e.Name()), config.SigningKeysDir)
+		}
+	}
 
 	expires := tcclient.Time(time.Now().Add(time.Minute * 30))
 

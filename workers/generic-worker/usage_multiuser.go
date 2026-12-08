@@ -6,6 +6,7 @@ const (
 	CANT_SECURE_CONFIG          ExitCode = 77
 	MISSING_ED25519_PRIVATE_KEY ExitCode = 82
 	INVALID_MLDSA65_PRIVATE_KEY ExitCode = 86
+	INSECURE_PRIVATE_KEY        ExitCode = 87
 )
 
 func headlessTasksUsage() string {
@@ -32,4 +33,11 @@ func exitCode86() string {
 	return `
     86     The ML-DSA-65 private key mldsa65.key in config setting signingKeysDir is
            invalid.`
+}
+
+func exitCode87() string {
+	return `
+    87     A Chain of Trust private key, or a directory above it, can be read, created or
+           replaced by someone other than root (posix) or SYSTEM and Administrators
+           (Windows). The worker doesn't fix this itself, since the cause is unknown.`
 }

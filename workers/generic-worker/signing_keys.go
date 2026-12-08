@@ -31,21 +31,22 @@ const (
 )
 
 func generateEd25519Keypair(privateKeyFile string) error {
+	privateKeyFile, err := filepath.Abs(privateKeyFile)
+	if err != nil {
+		return err
+	}
+	if err := checkKeyDir(filepath.Dir(privateKeyFile)); err != nil {
+		return err
+	}
 	publicKey, privateKey, err := ed25519.GenerateKey(nil)
 	if err != nil {
 		return err
 	}
-	// os.Create (rather than writeNewFile) for backward compatibility: this
-	// target has always overwritten an existing file.
-	f, err := os.Create(privateKeyFile)
-	if err != nil {
+	// This target has always replaced an existing key.
+	if err := writePrivateFile(privateKeyFile, []byte(base64.StdEncoding.EncodeToString(privateKey.Seed())), true); err != nil {
 		return err
 	}
-	_, err = f.WriteString(base64.StdEncoding.EncodeToString(privateKey.Seed()))
-	if closeErr := f.Close(); err == nil {
-		err = closeErr
-	}
-	if err != nil {
+	if err := checkPrivateKey(privateKeyFile); err != nil {
 		return err
 	}
 	_, _ = io.WriteString(os.Stdout, base64.StdEncoding.EncodeToString(publicKey))
@@ -133,14 +134,25 @@ var keypairs = []keypair{
 // to add keys for newly supported algorithms. Public key files are always
 // rewritten from the private keys. A summary is written to out.
 func generateKeypairs(dir string, out io.Writer) error {
-	if err := os.MkdirAll(dir, 0700); err != nil {
+	dir, err := filepath.Abs(dir)
+	if err != nil {
+		return err
+	}
+	if err := mkdirPrivate(dir); err != nil {
+		return err
+	}
+	if err := checkKeyDir(dir); err != nil {
 		return err
 	}
 	// Check all existing keys before creating any, so that an invalid key
 	// doesn't leave the directory half populated.
 	seeds := make([][]byte, len(keypairs))
 	for i, kp := range keypairs {
-		seed, err := readBase64Seed(filepath.Join(dir, kp.privateKeyFile), kp.seedSize)
+		path := filepath.Join(dir, kp.privateKeyFile)
+		if err := checkPrivateKey(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		seed, err := readBase64Seed(path, kp.seedSize)
 		switch {
 		case errors.Is(err, fs.ErrNotExist):
 		case err != nil:
@@ -158,9 +170,12 @@ func generateKeypairs(dir string, out io.Writer) error {
 			action = "Created"
 			seed = make([]byte, kp.seedSize)
 			_, _ = rand.Read(seed)
-			if err := writeNewFile(privateKeyPath, []byte(base64.StdEncoding.EncodeToString(seed)), 0600); err != nil {
+			if err := writePrivateFile(privateKeyPath, []byte(base64.StdEncoding.EncodeToString(seed)), false); err != nil {
 				return err
 			}
+		}
+		if err := checkPrivateKey(privateKeyPath); err != nil {
+			return err
 		}
 		publicKey, err := kp.publicKey(seed)
 		if err != nil {
@@ -172,19 +187,6 @@ func generateKeypairs(dir string, out io.Writer) error {
 		_, _ = fmt.Fprintf(out, "%v %v private key %v (public key: %v)\n", action, kp.name, privateKeyPath, publicKeyPath)
 	}
 	return nil
-}
-
-// writeNewFile writes data to a file that must not already exist.
-func writeNewFile(path string, data []byte, perm os.FileMode) error {
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, perm)
-	if err != nil {
-		return err
-	}
-	_, err = f.Write(data)
-	if closeErr := f.Close(); err == nil {
-		err = closeErr
-	}
-	return err
 }
 
 // ed25519SigningKeyPath returns the location of the ed25519 Chain of Trust
