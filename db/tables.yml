@@ -38,6 +38,7 @@ github_builds:
   event_type: text not null
   event_id: text not null
   pull_request_number: integer
+  expires: timestamp with time zone
 github_integrations:
   installation_id: integer not null
   owner: text not null

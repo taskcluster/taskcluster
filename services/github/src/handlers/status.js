@@ -76,7 +76,7 @@ export async function statusHandler(message) {
   }
   const checkRunStatus = conclusion ? CHECK_RUN_STATES.COMPLETED : TASK_STATE_TO_CHECK_RUN_STATE[state];
 
-  const [build] = await this.context.db.fns.get_github_build_pr(taskGroupId);
+  const [build] = await this.context.db.fns.get_github_build_2(taskGroupId);
   if (!build) {
     debug(
       `No github build is associated with task group ${taskGroupId}. Most likely this was triggered by periodic cron hook, which doesn't require github event / check suite.`

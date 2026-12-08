@@ -175,10 +175,12 @@ CREATE TABLE github_builds (
     installation_id integer NOT NULL,
     event_type text NOT NULL,
     event_id text NOT NULL,
-    pull_request_number integer
+    pull_request_number integer,
+    expires timestamp with time zone DEFAULT (now() + '1 year'::interval)
 );
 ALTER TABLE github_builds
     ADD CONSTRAINT github_builds_pkey PRIMARY KEY (task_group_id);
+CREATE INDEX github_builds_expires_idx ON github_builds USING btree (expires);
 CREATE INDEX github_builds_organization_repository_sha_idx ON github_builds USING btree (organization, repository, sha);
 CREATE INDEX github_builds_pr ON github_builds USING btree (organization, repository, pull_request_number);
 ```

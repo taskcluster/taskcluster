@@ -486,6 +486,29 @@
         "procs": {
           "additionalProperties": false,
           "properties": {
+            "expireBuilds": {
+              "additionalProperties": false,
+              "properties": {
+                "cpu": {
+                  "type": "string"
+                },
+                "memory": {
+                  "type": "string"
+                },
+                "podAnnotations": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "description": "Annotations merged with global podAnnotations for this process; matching keys override global values.",
+                  "type": "object"
+                }
+              },
+              "required": [
+                "memory",
+                "cpu"
+              ],
+              "type": "object"
+            },
             "sync": {
               "additionalProperties": false,
               "properties": {
@@ -573,7 +596,8 @@
           "required": [
             "web",
             "worker",
-            "sync"
+            "sync",
+            "expireBuilds"
           ],
           "title": "Process settings for this service",
           "type": "object"

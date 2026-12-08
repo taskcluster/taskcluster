@@ -208,6 +208,36 @@ const load = loader(
       },
     },
 
+    expireBuilds: {
+      requires: ['db', 'monitor'],
+      setup: ({ db, monitor }, ownName) => {
+        return monitor.oneShot(ownName, async () => {
+          const started = Date.now();
+          const now = new Date();
+          const batchSize = 500;
+          let deletedBuilds = 0;
+          let refreshedBuilds = 0;
+          let deletedChecks = 0;
+          for (;;) {
+            const [row] = await db.fns.expire_github_builds(now, batchSize);
+            deletedBuilds += row.deleted_builds;
+            refreshedBuilds += row.refreshed_builds;
+            deletedChecks += row.deleted_checks;
+            if (row.deleted_builds + row.refreshed_builds < batchSize) {
+              break;
+            }
+          }
+          monitor.info({
+            message: 'expired github builds',
+            deletedBuilds,
+            refreshedBuilds,
+            deletedChecks,
+            durationMs: Date.now() - started,
+          });
+        });
+      },
+    },
+
     handlers: {
       requires: [
         'cfg',
@@ -249,6 +279,7 @@ const load = loader(
           resultStatusQueueName: cfg.app.resultStatusQueue,
           rerunQueueName: cfg.app.rerunQueue,
           taskclusterYmlQueueName: cfg.app.taskclusterYmlQueue,
+          taskGroupExpiryQueueName: cfg.app.taskGroupExpiryQueue,
           context: { cfg, github, schemaset, db, publisher, hooksClient, authClient },
           pulseClient,
           queueClient,

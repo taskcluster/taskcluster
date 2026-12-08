@@ -13,6 +13,7 @@ import { statusHandler } from './status.js';
 import { jobHandler } from './job.js';
 import { rerunHandler } from './rerun.js';
 import { taskclusterYmlHandler } from './taskclusterYml.js';
+import { taskGroupExpiryHandler } from './taskGroupExpiry.js';
 import { POLICIES } from './policies.js';
 import { GITHUB_BUILD_STATES, USER_YAML_SCHEMA } from '../constants.js';
 import { v1ToV6 } from 'uuid';
@@ -36,6 +37,7 @@ class Handlers {
       resultStatusQueueName,
       rerunQueueName,
       taskclusterYmlQueueName,
+      taskGroupExpiryQueueName,
       intree,
       context,
       pulseClient,
@@ -57,6 +59,7 @@ class Handlers {
     this.jobQueueName = jobQueueName;
     this.rerunQueueName = rerunQueueName;
     this.taskclusterYmlQueueName = taskclusterYmlQueueName;
+    this.taskGroupExpiryQueueName = taskGroupExpiryQueueName;
     this.deprecatedInitialStatusQueueName = deprecatedInitialStatusQueueName;
     this.context = context;
     this.pulseClient = pulseClient;
@@ -72,6 +75,7 @@ class Handlers {
     this.deprecatedInitialStatusPq = null;
     this.rerunPq = null;
     this.taskclusterYmlPq = null;
+    this.taskGroupExpiryPq = null;
 
     this.queueClient = queueClient;
 
@@ -90,6 +94,7 @@ class Handlers {
     assert(!this.deprecatedInitialStatusPq, 'Cannot setup twice!');
     assert(!this.rerunPq, 'Cannot setup twice!');
     assert(!this.taskclusterYmlPq, 'Cannot setup twice!');
+    assert(!this.taskGroupExpiryPq, 'Cannot setup twice!');
 
     // Listen for new jobs created via the api webhook endpoint
     const GithubEvents = taskcluster.createClient(this.reference);
@@ -134,6 +139,10 @@ class Handlers {
       queueEvents.taskException(`route.${this.context.cfg.app.statusTaskRoute}`),
       queueEvents.taskGroupResolved({ schedulerId }),
     ];
+
+    // Listen for every resolved task group, for all schedulers (hooks and
+    // .taskcluster.yml tasks may use their own), to track build expiration
+    const taskGroupExpiryBindings = [queueEvents.taskGroupResolved()];
 
     // Listen for taskGroupCreationRequested event to create initial status on github
     const deprecatedInitialStatusBindings = [
@@ -222,6 +231,15 @@ class Handlers {
       callHandler('taskclusterYml', taskclusterYmlHandler)
     );
 
+    this.taskGroupExpiryPq = await consume(
+      {
+        client: this.pulseClient,
+        bindings: taskGroupExpiryBindings,
+        queueName: this.taskGroupExpiryQueueName,
+      },
+      callHandler('taskGroupExpiry', taskGroupExpiryHandler)
+    );
+
     this.reportHandlersCount = setInterval(() => this._reportHandlersCount(), 60 * 1000);
   }
 
@@ -243,6 +261,9 @@ class Handlers {
     }
     if (this.taskclusterYmlPq) {
       await this.taskclusterYmlPq.stop();
+    }
+    if (this.taskGroupExpiryPq) {
+      await this.taskGroupExpiryPq.stop();
     }
     if (this.reportHandlersCount) {
       clearInterval(this.reportHandlersCount);

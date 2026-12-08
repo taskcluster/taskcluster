@@ -13,6 +13,7 @@ built-in-workers/write-docs) exec node services/built-in-workers/src/main.js wri
 github/web) exec node services/github/src/main.js server;;
 github/worker) exec node services/github/src/main.js worker;;
 github/sync) exec node services/github/src/main.js syncInstallations;;
+github/expireBuilds) exec node services/github/src/main.js expireBuilds;;
 github/write-docs) exec node services/github/src/main.js writeDocs;;
 hooks/web) exec node services/hooks/src/main.js server;;
 hooks/scheduler) exec node services/hooks/src/main.js scheduler;;

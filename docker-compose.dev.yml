@@ -147,6 +147,23 @@ services:
       - github-cron
     command: ''
     entrypoint: /bin/sh -c "nodemon --delay 3 --watch services --watch libraries --watch services/github services/github/src/main.js syncInstallations"
+  github-cron-expireBuilds:
+    image: ${IMAGE_DEV}
+    environment:
+      NODE_ENV: development
+      DEBUG: '*'
+    volumes:
+      - ./db:/app/db
+      - ./generated:/app/generated
+      - ./clients:/app/clients
+      - ./libraries:/app/libraries
+      - ./services/github:/app/services/github
+    profiles:
+      - cron
+      - github
+      - github-cron
+    command: ''
+    entrypoint: /bin/sh -c "nodemon --delay 3 --watch services --watch libraries --watch services/github services/github/src/main.js expireBuilds"
   hooks-web:
     image: ${IMAGE_DEV}
     environment:

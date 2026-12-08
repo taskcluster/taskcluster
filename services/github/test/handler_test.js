@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { v1 as uuidv1 } from 'uuid';
 import { formatBytes } from '../src/handlers/utils.js';
+import { taskGroupExpiryHandler } from '../src/handlers/taskGroupExpiry.js';
 
 const dataDir = new URL('./data', import.meta.url).pathname;
 const loadJson = filename => JSON.parse(fs.readFileSync(path.join(dataDir, filename), 'utf8'));
@@ -208,6 +209,8 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
     // fake pulse message reaches every consumer that matches it.  Stopping it
     // keeps these tests to the handlers they are about.
     await handlers.taskclusterYmlPq.stop();
+    // likewise the task group expiry handler binds to every task-group-resolved message
+    await handlers.taskGroupExpiryPq.stop();
 
     // stub out `createTasks` so that we don't actually create tasks
     handlers.realCreateTasks = handlers.createTasks;
@@ -573,8 +576,8 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
 
       // builds should still be cancelled in db
       const [[buildA], [buildB]] = await Promise.all([
-        helper.db.fns.get_github_build_pr('aa'),
-        helper.db.fns.get_github_build_pr('bb'),
+        helper.db.fns.get_github_build_2('aa'),
+        helper.db.fns.get_github_build_2('bb'),
       ]);
       assert.equal(buildA.state, 'cancelled');
       assert.equal(buildB.state, 'pending');
@@ -611,10 +614,10 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
 
       assert.deepEqual(sealedTaskGroups, ['old-group']);
       assert.deepEqual(cancelledTaskGroups, ['old-group']);
-      const [oldBuild] = await helper.db.fns.get_github_build_pr('old-group');
+      const [oldBuild] = await helper.db.fns.get_github_build_2('old-group');
       assert.equal(oldBuild.state, 'cancelled');
       for (const taskGroupId of ['new-group-a', 'new-group-b']) {
-        const [build] = await helper.db.fns.get_github_build_pr(taskGroupId);
+        const [build] = await helper.db.fns.get_github_build_2(taskGroupId);
         assert.equal(build.state, 'pending');
       }
     });
@@ -878,7 +881,7 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
       assert(handlers.createTasks.calledWith({ scopes: sinon.match.array, tasks: sinon.match.array }));
       const args = handlers.createTasks.firstCall.args[0];
       const taskGroupId = args.tasks[0].task.taskGroupId;
-      const [build] = await helper.db.fns.get_github_build_pr(taskGroupId);
+      const [build] = await helper.db.fns.get_github_build_2(taskGroupId);
       assert.equal(build.organization, 'TaskclusterRobot');
       assert.equal(build.repository, 'hooks-testing');
       assert.equal(build.sha, COMMIT_SHA);
@@ -915,8 +918,8 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
 
       assert(handlers.createTasks.calledOnce, 'createTasks should be called once');
 
-      const [buildA] = await helper.db.fns.get_github_build_pr(GROUP_A);
-      const [buildB] = await helper.db.fns.get_github_build_pr(GROUP_B);
+      const [buildA] = await helper.db.fns.get_github_build_2(GROUP_A);
+      const [buildB] = await helper.db.fns.get_github_build_2(GROUP_B);
       assert.ok(buildA, 'build record for group A should exist');
       assert.ok(buildB, 'build record for group B should exist');
       assert.equal(buildA.state, 'pending');
@@ -925,6 +928,36 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
       assert.equal(buildB.organization, 'TaskclusterRobot');
       assert.equal(buildA.sha, COMMIT_SHA);
       assert.equal(buildB.sha, COMMIT_SHA);
+    });
+
+    test('reuses a task group whose build has expired', async () => {
+      const now = new Date();
+      await helper.db.fns.create_github_build_pr(
+        'other-org',
+        'other-repo',
+        'abcdef0123456789abcdef0123456789abcdef01',
+        GROUP_B,
+        'pending',
+        now,
+        now,
+        9988,
+        'push',
+        uuidv1(),
+        null
+      );
+      await helper.db.fns.set_github_build_expires(GROUP_B, new Date(Date.now() - 1000));
+      github.inst(INST_ID).setTaskclusterYml({
+        owner: 'TaskclusterRobot',
+        repo: 'hooks-testing',
+        ref: COMMIT_SHA,
+        content: multiGroupConfig(),
+      });
+
+      await simulateJobMessage({ user: 'TaskclusterRobot' });
+
+      assert(handlers.createTasks.calledOnce, 'tasks should be created');
+      const [buildB] = await helper.db.fns.get_github_build_2(GROUP_B);
+      assert.equal(buildB.organization, 'TaskclusterRobot');
     });
 
     test('refuses to create tasks in a task group owned by another build', async () => {
@@ -957,9 +990,9 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
       assert(body.includes(`Task group \`${GROUP_B}\` is already used by another build`));
       assert(!body.includes('other-org'), 'comment should not reveal the other build');
 
-      const [buildA] = await helper.db.fns.get_github_build_pr(GROUP_A);
+      const [buildA] = await helper.db.fns.get_github_build_2(GROUP_A);
       assert.equal(buildA, undefined, 'no build record should be created for any group');
-      const [buildB] = await helper.db.fns.get_github_build_pr(GROUP_B);
+      const [buildB] = await helper.db.fns.get_github_build_2(GROUP_B);
       assert.equal(buildB.organization, 'other-org');
     });
 
@@ -1065,11 +1098,11 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
       assert.deepEqual(await handlers.cancelSupersededTaskGroups.firstCall.returnValue, cancelled);
       helper.assertNoPulseMessage('task-group-creation-requested');
       for (const taskGroupId of [GROUP_A, GROUP_B]) {
-        const [build] = await helper.db.fns.get_github_build_pr(taskGroupId);
+        const [build] = await helper.db.fns.get_github_build_2(taskGroupId);
         assert.equal(build.state, 'cancelled');
       }
       for (const taskGroupId of [olderGroupId, newerGroupId]) {
-        const [build] = await helper.db.fns.get_github_build_pr(taskGroupId);
+        const [build] = await helper.db.fns.get_github_build_2(taskGroupId);
         assert.equal(build.state, 'pending');
       }
       assert(instGithub.issues.createComment.notCalled);
@@ -1184,7 +1217,7 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
       assert(handlers.createTasks.calledWith({ scopes: sinon.match.array, tasks: sinon.match.array }));
       const args = handlers.createTasks.firstCall.args[0];
       const taskGroupId = args.tasks[0].task.taskGroupId;
-      const [build] = await helper.db.fns.get_github_build_pr(taskGroupId);
+      const [build] = await helper.db.fns.get_github_build_2(taskGroupId);
       assert.equal(build.organization, 'TaskclusterRobot');
       assert.equal(build.repository, 'hooks-testing');
       assert.equal(build.sha, COMMIT_SHA);
@@ -1234,7 +1267,7 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
       assert.ok(args.scopes.includes('assume:repo:github.com/TaskclusterRobot/hooks-testing:pull-request'));
 
       const taskGroupId = args.tasks[0].task.taskGroupId;
-      const [build] = await helper.db.fns.get_github_build_pr(taskGroupId);
+      const [build] = await helper.db.fns.get_github_build_2(taskGroupId);
       assert.equal(build.organization, 'TaskclusterRobot');
       assert.equal(build.repository, 'hooks-testing');
       assert.equal(build.sha, COMMIT_SHA);
@@ -1265,7 +1298,7 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
       assert.ok(args.scopes.includes('assume:repo:github.com/TaskclusterRobot/hooks-testing:pull-request-untrusted'));
 
       const taskGroupId = args.tasks[0].task.taskGroupId;
-      const [build] = await helper.db.fns.get_github_build_pr(taskGroupId);
+      const [build] = await helper.db.fns.get_github_build_2(taskGroupId);
       assert.equal(build.organization, 'TaskclusterRobot');
       assert.equal(build.repository, 'hooks-testing');
       assert.equal(build.sha, COMMIT_SHA);
@@ -1309,7 +1342,7 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
       assert(handlers.createTasks.calledWith({ scopes: sinon.match.array, tasks: sinon.match.array }));
       const args = handlers.createTasks.firstCall.args[0];
       const taskGroupId = args.tasks[0].task.taskGroupId;
-      const [build] = await helper.db.fns.get_github_build_pr(taskGroupId);
+      const [build] = await helper.db.fns.get_github_build_2(taskGroupId);
       assert.equal(build.organization, 'TaskclusterRobot');
       assert.equal(build.repository, 'hooks-testing');
       assert.equal(build.sha, COMMIT_SHA);
@@ -1332,7 +1365,7 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
       assert(handlers.createTasks.calledWith({ scopes: sinon.match.array, tasks: sinon.match.array }));
       const args = handlers.createTasks.firstCall.args[0];
       const taskGroupId = args.tasks[0].task.taskGroupId;
-      const [build] = await helper.db.fns.get_github_build_pr(taskGroupId);
+      const [build] = await helper.db.fns.get_github_build_2(taskGroupId);
       assert.equal(build.organization, 'TaskclusterRobot');
       assert.equal(build.repository, 'hooks-testing');
       assert.equal(build.sha, COMMIT_SHA);
@@ -1505,7 +1538,7 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
         assert(handlers.createTasks.calledWith({ scopes: sinon.match.array, tasks: sinon.match.array }));
         const args = handlers.createTasks.firstCall.args[0];
         const taskGroupId = args.tasks[0].task.taskGroupId;
-        const [build] = await helper.db.fns.get_github_build_pr(taskGroupId);
+        const [build] = await helper.db.fns.get_github_build_2(taskGroupId);
         assert.equal(build.organization, 'taskcluster');
         assert.equal(build.repository, 'tc-dev-integration-test');
         assert.equal(build.sha, COMMIT_SHA);
@@ -1585,7 +1618,7 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
         assert(handlers.createTasks.calledWith({ scopes: sinon.match.array, tasks: sinon.match.array }));
         const args = handlers.createTasks.firstCall.args[0];
         const taskGroupId = args.tasks[0].task.taskGroupId;
-        const [build] = await helper.db.fns.get_github_build_pr(taskGroupId);
+        const [build] = await helper.db.fns.get_github_build_2(taskGroupId);
         assert.equal(build.organization, 'TaskclusterRobot');
         assert.equal(build.repository, 'hooks-testing');
         assert.equal(build.sha, 'development');
@@ -1903,7 +1936,7 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
         assert(mockUse.calledOnce);
         assert.deepEqual(mockUse.firstCall.args[0].authorizedScopes, ['hooks:trigger-hook:project-test/decision-hook']);
 
-        const [build] = await helper.db.fns.get_github_build_pr(payload.taskId);
+        const [build] = await helper.db.fns.get_github_build_2(payload.taskId);
         assert.ok(build, 'build record should exist');
         assert.equal(build.organization, 'TaskclusterRobot');
         assert.equal(build.repository, 'hooks-testing');
@@ -1932,7 +1965,7 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
 
         assert(mockTriggerHook.calledOnce);
         const taskGroupId = mockTriggerHook.firstCall.args[2].taskId;
-        const builds = await helper.db.fns.get_github_build_pr(taskGroupId);
+        const builds = await helper.db.fns.get_github_build_2(taskGroupId);
         assert.deepEqual(builds, [], 'build record should be deleted when hook returns no taskId');
         assert(handlers.cancelSupersededTaskGroups.notCalled);
       });
@@ -1955,8 +1988,8 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
         const taskGroupId2 = mockTriggerHook.secondCall.args[2].taskId;
         assert.notEqual(taskGroupId1, taskGroupId2, 'each hook should get a unique taskGroupId');
 
-        const [build1] = await helper.db.fns.get_github_build_pr(taskGroupId1);
-        const [build2] = await helper.db.fns.get_github_build_pr(taskGroupId2);
+        const [build1] = await helper.db.fns.get_github_build_2(taskGroupId1);
+        const [build2] = await helper.db.fns.get_github_build_2(taskGroupId2);
         assert.ok(build1, 'build record for hook-one should exist');
         assert.ok(build2, 'build record for hook-two should exist');
         assert(handlers.createTasks.notCalled);
@@ -2052,7 +2085,7 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
         assert(args.body.includes('hook error details'));
 
         const taskGroupId = mockTriggerHook.firstCall.args[2].taskId;
-        const builds = await helper.db.fns.get_github_build_pr(taskGroupId);
+        const builds = await helper.db.fns.get_github_build_2(taskGroupId);
         assert.deepEqual(builds, [], 'build record should be deleted when hook trigger fails');
         assert(handlers.cancelSupersededTaskGroups.notCalled);
       });
@@ -2161,6 +2194,34 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
     });
   });
 
+  suite('task group expiry handler', () => {
+    test('sets build expiration from the resolved task group', async () => {
+      const taskGroupId = 'dSlITZ4yQgmvxxAi4A8fHQ';
+      const now = new Date();
+      await helper.db.fns.create_github_build_pr(
+        'org',
+        'repo',
+        COMMIT_SHA,
+        taskGroupId,
+        'pending',
+        now,
+        now,
+        INST_ID,
+        'push',
+        uuidv1(),
+        null
+      );
+      const expires = new Date(Date.now() - 1000);
+      await taskGroupExpiryHandler.call(handlers, {
+        payload: { taskGroupId: taskGroupId, schedulerId: 'some-hook-scheduler', expires: expires.toJSON() },
+      });
+
+      // the build now counts as expired, so the cron removes it
+      const [row] = await helper.db.fns.expire_github_builds(new Date(), 10);
+      assert.equal(row.deleted_builds, 1);
+    });
+  });
+
   suite('Statuses API: result status handler', () => {
     const TASKGROUPID = 'AXB-sjV-SoCyibyq3P32o1';
 
@@ -2187,7 +2248,7 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
     }
 
     async function assertBuildState(state) {
-      const [build] = await helper.db.fns.get_github_build_pr(TASKGROUPID);
+      const [build] = await helper.db.fns.get_github_build_2(TASKGROUPID);
       assert.equal(build.state, state);
     }
 

@@ -408,7 +408,7 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
   suite('cancel builds', () => {
     setup(async () => {
       // reset build states
-      const builds = await helper.db.fns.get_github_builds_pr(null, null, null, null, null, null);
+      const builds = await helper.db.fns.get_github_builds_2(null, null, null, null, null, null);
       await Promise.all(builds.map(build => helper.db.fns.set_github_build_state(build.task_group_id, 'pending')));
     });
     test('nothing to cancel', async () => {

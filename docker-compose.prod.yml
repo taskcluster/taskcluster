@@ -43,6 +43,13 @@ services:
       - cron
       - github
       - github-cron
+  github-cron-expireBuilds:
+    environment:
+      NODE_ENV: production
+    profiles:
+      - cron
+      - github
+      - github-cron
   hooks-web:
     environment:
       NODE_ENV: production

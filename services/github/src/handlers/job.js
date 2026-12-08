@@ -57,7 +57,7 @@ async function createGithubBuildRecord({
       throw err;
     }
     debug(`github_build_pr record already exists for taskGroupId ${taskGroupId}`);
-    const [build] = await context.db.fns.get_github_build_pr(taskGroupId);
+    const [build] = await context.db.fns.get_github_build_2(taskGroupId);
     assert.equal(
       build.state,
       groupState,
@@ -453,30 +453,45 @@ export async function jobHandler(message) {
     }
 
     // Tasks may set their own taskGroupId, we refuse groups that already belong to another build
-    // redeliveries of the same event are allowed
     for (const taskGroupId of taskGroupMap.keys()) {
-      const [existing] = await context.db.fns.get_github_build_pr(taskGroupId);
-      if (
-        existing &&
-        (existing.organization !== organization ||
-          existing.repository !== repository ||
-          existing.sha !== sha ||
-          existing.event_id !== message.payload.eventId)
-      ) {
-        debug(`taskGroupId ${taskGroupId} already belongs to another build, refusing to create tasks`);
-        return await this.createExceptionComment({
-          debug,
-          instGithub,
-          organization,
-          repository,
-          sha,
-          error: new Error(
-            `Task group \`${taskGroupId}\` is already used by another build. ` +
-              'Tasks in `.taskcluster.yml` cannot be added to task groups created for other builds.'
-          ),
-          pullNumber,
-        });
+      const [existing] = await context.db.fns.get_github_build_2(taskGroupId);
+      if (!existing) {
+        continue;
       }
+
+      // redeliveries of the same event are allowed
+      if (
+        existing.organization === organization &&
+        existing.repository === repository &&
+        existing.sha === sha &&
+        existing.event_id === message.payload.eventId
+      ) {
+        continue;
+      }
+
+      // the build's task group has expired in Queue, so its id can be reused
+      // (expires is null only for builds not yet backfilled by the db upgrade)
+      const now = new Date();
+      if (existing.expires && existing.expires < now) {
+        const [{ expire_github_build: released }] = await context.db.fns.expire_github_build(taskGroupId, now);
+        if (released) {
+          continue;
+        }
+      }
+
+      debug(`taskGroupId ${taskGroupId} already belongs to another build, refusing to create tasks`);
+      return await this.createExceptionComment({
+        debug,
+        instGithub,
+        organization,
+        repository,
+        sha,
+        error: new Error(
+          `Task group \`${taskGroupId}\` is already used by another build. ` +
+            'Tasks in `.taskcluster.yml` cannot be added to task groups created for other builds.'
+        ),
+        pullNumber,
+      });
     }
 
     const builds = [];

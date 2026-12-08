@@ -40,7 +40,7 @@ suite(testing.suiteName(), () => {
       pull_request_number_in: 2345,
     });
 
-    const builds = await db.fns.get_github_builds_pr({
+    const builds = await db.deprecatedFns.get_github_builds_pr({
       page_size_in: 10,
       page_offset_in: 0,
       organization_in: 'org2',
@@ -52,7 +52,7 @@ suite(testing.suiteName(), () => {
     assert.equal(builds.length, 1);
     assert.equal(builds[0].pull_request_number, 2345);
 
-    const [build] = await db.fns.get_github_build_pr(builds[0].task_group_id);
+    const [build] = await db.deprecatedFns.get_github_build_pr(builds[0].task_group_id);
     assert.equal(build.pull_request_number, 2345);
   });
 });

@@ -142,13 +142,13 @@ suite(testing.suiteName(), () => {
 
     helper.dbTest('create and get', async (db, _isFake) => {
       await create_build(db, builds[0]);
-      const [fetched] = await db.fns.get_github_build_pr(builds[0].task_group_id);
+      const [fetched] = await db.deprecatedFns.get_github_build_pr(builds[0].task_group_id);
       assert(fetched.etag);
       delete fetched.etag;
       assert.deepEqual(fetched, builds[0]);
 
-      assert.deepEqual([], await db.fns.get_github_build_pr(null));
-      assert.deepEqual([], await db.fns.get_github_build_pr('doesntexist'));
+      assert.deepEqual([], await db.deprecatedFns.get_github_build_pr(null));
+      assert.deepEqual([], await db.deprecatedFns.get_github_build_pr('doesntexist'));
 
       await assert.rejects(async () => {
         await create_build(db, builds[0]);
@@ -158,7 +158,7 @@ suite(testing.suiteName(), () => {
       for (let i = 0; i < 10; i++) {
         await create_build(db, builds[i]);
       }
-      const fetched = await db.fns.get_github_builds_pr(null, null, null, null, null, null);
+      const fetched = await db.deprecatedFns.get_github_builds_pr(null, null, null, null, null, null);
       assert.equal(fetched.length, 10);
       fetched.forEach((build, i) => {
         assert(build.etag);
@@ -167,7 +167,14 @@ suite(testing.suiteName(), () => {
       });
 
       // list by PR
-      const prBuilds = await db.fns.get_github_builds_pr(null, null, null, null, null, builds[0].pull_request_number);
+      const prBuilds = await db.deprecatedFns.get_github_builds_pr(
+        null,
+        null,
+        null,
+        null,
+        null,
+        builds[0].pull_request_number
+      );
       assert.equal(prBuilds.length, 1);
       assert.deepEqual(prBuilds[0].pull_request_number, builds[0].pull_request_number);
     });
@@ -192,18 +199,18 @@ suite(testing.suiteName(), () => {
     });
     helper.dbTest('delete', async (db, _isFake) => {
       await create_build(db, builds[0]);
-      const [fetched] = await db.fns.get_github_build_pr(builds[0].task_group_id);
+      const [fetched] = await db.deprecatedFns.get_github_build_pr(builds[0].task_group_id);
       assert(fetched.etag);
       delete fetched.etag;
       assert.deepEqual(fetched, builds[0]);
       await db.fns.delete_github_build(builds[0].task_group_id);
-      assert.deepEqual(await db.fns.get_github_build_pr(builds[0].task_group_id), []);
+      assert.deepEqual(await db.deprecatedFns.get_github_build_pr(builds[0].task_group_id), []);
     });
     helper.dbTest('set state', async (db, _isFake) => {
       await create_build(db, builds[0]);
-      const [fetched] = await db.fns.get_github_build_pr(builds[0].task_group_id);
+      const [fetched] = await db.deprecatedFns.get_github_build_pr(builds[0].task_group_id);
       await db.fns.set_github_build_state(builds[0].task_group_id, 'huh');
-      const [updated] = await db.fns.get_github_build_pr(builds[0].task_group_id);
+      const [updated] = await db.deprecatedFns.get_github_build_pr(builds[0].task_group_id);
       assert.notEqual(fetched.etag, updated.etag);
       assert.notEqual(fetched.updated, updated.updated);
       assert.equal(fetched.state, 'success');
@@ -322,6 +329,124 @@ suite(testing.suiteName(), () => {
           task_group_id_in: '-not-a-task-group-id',
         })
       );
+    });
+  });
+
+  suite('build expiry', () => {
+    const addBuild = async (db, task_group_id, expires) => {
+      const now = new Date();
+      await db.fns.create_github_build_pr(
+        'org',
+        'repo',
+        'sha',
+        task_group_id,
+        'pending',
+        now,
+        now,
+        1,
+        'push',
+        'evt',
+        null
+      );
+      if (expires) {
+        await db.fns.set_github_build_expires(task_group_id, expires);
+      }
+      await db.fns.create_github_check(task_group_id, 'task', 'suite', 'run');
+    };
+    const expiresOf = async (db, task_group_id) => (await db.fns.get_github_build_2(task_group_id))[0]?.expires;
+    const checksOf = async task_group_id =>
+      helper.withDbClient(
+        async c =>
+          (await c.query('select count(*)::int n from github_checks where task_group_id = $1', [task_group_id])).rows[0]
+            .n
+      );
+
+    setup(async () => {
+      await helper.withDbClient(async c => {
+        await c.query('delete from github_checks');
+        await c.query('delete from task_groups');
+      });
+    });
+
+    helper.dbTest('new builds expire like a default Queue task, until set', async db => {
+      await addBuild(db, 'tg');
+      const expires = await expiresOf(db, 'tg');
+      assert(expires > fromNow('364 days') && expires < fromNow('366 days'));
+
+      const groupExpires = fromNow('30 days');
+      await db.fns.set_github_build_expires('tg', groupExpires);
+      assert.deepEqual(await expiresOf(db, 'tg'), groupExpires);
+    });
+
+    helper.dbTest('expire_github_builds deletes expired builds and their checks in batches', async db => {
+      await addBuild(db, 'old1', fromNow('-2 days'));
+      await addBuild(db, 'old2', fromNow('-1 day'));
+      await addBuild(db, 'live', fromNow('1 day'));
+
+      let [r] = await db.fns.expire_github_builds(new Date(), 1);
+      assert.deepEqual([r.deleted_builds, r.deleted_checks], [1, 1]);
+      assert.equal(await expiresOf(db, 'old1'), undefined);
+      [r] = await db.fns.expire_github_builds(new Date(), 1);
+      assert.deepEqual([r.deleted_builds, r.deleted_checks], [1, 1]);
+      [r] = await db.fns.expire_github_builds(new Date(), 1);
+      assert.deepEqual([r.deleted_builds, r.deleted_checks], [0, 0]);
+
+      assert.equal(await checksOf('old2'), 0);
+      assert.equal(await checksOf('live'), 1);
+    });
+
+    helper.dbTest('expire_github_build releases only an expired build', async db => {
+      await addBuild(db, 'old', fromNow('-1 day'));
+      await addBuild(db, 'live', fromNow('1 day'));
+
+      assert.deepEqual(await db.fns.expire_github_build('live', new Date()), [{ expire_github_build: false }]);
+      assert.deepEqual(await db.fns.expire_github_build('old', new Date()), [{ expire_github_build: true }]);
+      assert.equal(await checksOf('old'), 0);
+      assert.deepEqual(await db.fns.expire_github_build('old', new Date()), [{ expire_github_build: true }]);
+    });
+
+    helper.dbTest('expired builds are not listed, but can still be fetched by task group', async db => {
+      await addBuild(db, 'old', fromNow('-1 day'));
+      await addBuild(db, 'live', fromNow('1 day'));
+
+      const listed = await db.fns.get_github_builds_2(null, null, 'org', 'repo', null, null);
+      assert.deepEqual(
+        listed.map(b => b.task_group_id),
+        ['live']
+      );
+      const pending = await db.fns.get_pending_github_builds(null, null, 'org', 'repo', null, null);
+      assert.deepEqual(
+        pending.map(b => b.task_group_id),
+        ['live']
+      );
+      assert.equal((await db.fns.get_github_build_2('old')).length, 1);
+    });
+
+    helper.dbTest('a build whose Queue task group was extended is refreshed, not deleted', async db => {
+      const groupExpires = fromNow('30 days');
+      await helper.withDbClient(c =>
+        c.query(
+          "insert into task_groups (task_group_id, scheduler_id, expires) values ('extended', 's', $1), ('ended', 's', $2)",
+          [groupExpires, fromNow('-1 hour')]
+        )
+      );
+      await addBuild(db, 'extended', fromNow('-1 day'));
+      await addBuild(db, 'ended', fromNow('-1 day'));
+
+      assert.deepEqual(await db.fns.expire_github_build('extended', new Date()), [{ expire_github_build: false }]);
+      assert.deepEqual(await expiresOf(db, 'extended'), groupExpires);
+
+      await db.fns.set_github_build_expires('extended', fromNow('-1 day'));
+      const [r] = await db.fns.expire_github_builds(new Date(), 10);
+      assert.deepEqual([r.deleted_builds, r.refreshed_builds, r.deleted_checks], [1, 1, 1]);
+      assert.deepEqual(await expiresOf(db, 'extended'), groupExpires);
+      assert.equal(await expiresOf(db, 'ended'), undefined);
+    });
+
+    helper.dbTest('delete_github_build also deletes checks', async db => {
+      await addBuild(db, 'tg');
+      await db.fns.delete_github_build('tg');
+      assert.equal(await checksOf('tg'), 0);
     });
   });
 });
