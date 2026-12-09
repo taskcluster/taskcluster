@@ -28,6 +28,14 @@ func Run(name string, arg ...string) (err error) {
 	return
 }
 
+// CombinedOutputWithStdin is like CombinedOutput but feeds stdin to the
+// command's standard input.
+func CombinedOutputWithStdin(stdin, name string, arg ...string) (combinedOutput string, err error) {
+	cmd := exec.Command(name, arg...)
+	cmd.Stdin = strings.NewReader(stdin)
+	return runCommand(cmd)
+}
+
 // CombinedOutput is equivalent to exec.Command(name, arg...).CombinedOutput()
 // but with logging.
 func CombinedOutput(name string, arg ...string) (combinedOutput string, err error) {
