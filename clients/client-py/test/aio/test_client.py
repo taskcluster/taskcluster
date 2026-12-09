@@ -3,9 +3,11 @@ import os
 from datetime import timezone
 
 import base
+import httptest
 import pytest
 
 import taskcluster.aio.auth as subjectAsync
+import taskcluster.exceptions as exc
 
 pytestmark = [
     pytest.mark.skipif(
@@ -61,3 +63,53 @@ async def test_async_works_with_temporary_credentials():
         }
     )
     assert result == {"scopes": ["assume:anonymous", "test:xyz"], "clientId": "tester"}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "status, contentType, body, error, message",
+    [
+        (
+            406,
+            "text/html",
+            b"Not Acceptable",
+            exc.TaskclusterRestFailure,
+            "Unknown Server Error 406\nNot Acceptable",
+        ),
+        (
+            406,
+            "application/json",
+            b'{"foo": "bar"}',
+            exc.TaskclusterRestFailure,
+            'Unknown Server Error 406\n{"foo": "bar"}',
+        ),
+        (
+            401,
+            "text/plain",
+            b"absolutely not",
+            exc.TaskclusterAuthFailure,
+            "Authentication Error",
+        ),
+        (
+            404,
+            "application/json",
+            b'{"message": "msg"}',
+            exc.TaskclusterRestFailure,
+            "msg",
+        ),
+    ],
+)
+async def test_async_failure_message(status, contentType, body, error, message):
+    class Server(httptest.Handler):
+        def do_POST(self):
+            self.send_response(status)
+            self.send_header("Content-Type", contentType)
+            self.end_headers()
+            self.wfile.write(body)
+
+    with httptest.Server(Server) as ts:
+        client = subjectAsync.Auth({"rootUrl": ts.url().rstrip("/")})
+        with pytest.raises(error) as err:
+            await client.testAuthenticate({})
+        assert message == str(err.value)
+        assert status == err.value.status_code

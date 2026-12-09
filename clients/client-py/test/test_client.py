@@ -350,6 +350,7 @@ class ObjWithDotJson:
     def __init__(self, status_code, x):
         self.status_code = status_code
         self.x = x
+        self.text = json.dumps(x)
 
     def json(self):
         return self.x
@@ -481,6 +482,45 @@ def test_failure_status_code(client, apiPath):
         with pytest.raises(exc.TaskclusterRestFailure):
             client._makeHttpRequest("GET", "test", None)
         p.assert_has_calls(expectedCalls)
+
+
+class ObjWithInvalidJson(ObjWithDotJson):
+    def __init__(self, status_code, text):
+        super().__init__(status_code, None)
+        self.text = text
+
+    def json(self):
+        raise ValueError("not json")
+
+
+@pytest.mark.parametrize(
+    "response, error, message",
+    [
+        (
+            ObjWithInvalidJson(406, "Not Acceptable"),
+            exc.TaskclusterRestFailure,
+            "Unknown Server Error 406\nNot Acceptable",
+        ),
+        (
+            ObjWithDotJson(406, {"foo": "bar"}),
+            exc.TaskclusterRestFailure,
+            'Unknown Server Error 406\n{"foo": "bar"}',
+        ),
+        (
+            ObjWithInvalidJson(401, "absolutely not"),
+            exc.TaskclusterAuthFailure,
+            "Authentication Error",
+        ),
+        (ObjWithDotJson(404, {"message": "msg"}), exc.TaskclusterRestFailure, "msg"),
+    ],
+)
+def test_failure_message(client, response, error, message):
+    with mock.patch.object(utils, "makeSingleHttpRequest") as p:
+        p.return_value = response
+        with pytest.raises(error) as err:
+            client._makeHttpRequest("GET", "test", None)
+        assert message == str(err.value)
+        assert response.status_code == err.value.status_code
 
 
 def test_failure_connection_errors(client, apiPath):
