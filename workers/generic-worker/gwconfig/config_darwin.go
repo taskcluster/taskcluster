@@ -1,5 +1,3 @@
-//go:build darwin || freebsd
-
 package gwconfig
 
 import "testing"
@@ -16,7 +14,7 @@ func (c *PublicPlatformConfig) D2GEnabled() bool {
 }
 
 // Helper method used to enable D2G
-// during testing. Does nothing on Darwin or FreeBSD.
+// during testing. Does nothing on Darwin.
 func (c *PublicPlatformConfig) EnableD2G(t *testing.T) {
 	t.Helper()
 }

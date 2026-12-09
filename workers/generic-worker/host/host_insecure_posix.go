@@ -1,4 +1,4 @@
-//go:build insecure && (darwin || linux || freebsd)
+//go:build insecure && (darwin || linux)
 
 package host
 

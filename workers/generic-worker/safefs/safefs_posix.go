@@ -1,4 +1,4 @@
-//go:build darwin || linux || freebsd
+//go:build darwin || linux
 
 package safefs
 
@@ -87,7 +87,7 @@ func walkDirs(path string, depth int) (int, error) {
 			continue
 		}
 
-		// O_NOFOLLOW on a symlink is ELOOP, or EMLINK on freebsd, or ENOTDIR
+		// O_NOFOLLOW on a symlink is ELOOP, or ENOTDIR
 		// when O_DIRECTORY got there first. Ask what the component is rather
 		// than trying to map that back.
 		if !isSymlinkAt(fd, name) {
