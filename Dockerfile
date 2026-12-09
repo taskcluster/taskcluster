@@ -1,7 +1,7 @@
 ##
 # Build /app
 
-FROM node:26.13.1 AS build
+FROM node:26.15.0 AS build
 
 RUN mkdir -p /base/cache
 ENV YARN_CACHE_FOLDER=/base/cache
@@ -21,7 +21,7 @@ COPY /.yarn /base/yarn-client/.yarn/
 
 # install all dependencies
 WORKDIR /base/yarn-client
-RUN npm install -g corepack@0.36.0 && \
+RUN npm install -g corepack@0.37.0 && \
     yarn workspaces focus --all --production
 WORKDIR /base/yarn
 RUN yarn workspaces focus --all --production
@@ -62,7 +62,7 @@ RUN /bin/bash -c "\
 ##
 # build the final image
 
-FROM node:26.13.1-alpine AS image
+FROM node:26.15.0-alpine AS image
 RUN apk --no-cache add --update bash nginx nginx-mod-http-brotli
 # node:26 images no longer ship yarn; yarn classic defers to the vendored
 # release in .yarnrc.yml's yarnPath
