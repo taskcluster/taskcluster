@@ -7,9 +7,9 @@ import (
 	"syscall"
 )
 
-// WriteFilePrivateToOwnerAndSystem is the same as WritePrivateFile on posix,
-// where root can access any file.
-func WriteFilePrivateToOwnerAndSystem(filename string, content []byte) error {
+// WritePrivateFileForService is the same as WritePrivateFile on posix, where
+// root can access any file.
+func WritePrivateFileForService(filename string, content []byte) error {
 	return WritePrivateFile(filename, content)
 }
 

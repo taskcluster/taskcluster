@@ -112,13 +112,14 @@ func (d *genericworker) UseCachedRun(state *run.State) error {
 
 // writeConfig writes out generic-worker's config file, which holds the
 // worker's credentials, readable only by the current user (and, on Windows,
-// by Local System, which the generic-worker service may run as).
+// by Local System and Administrators, as the generic-worker service may run
+// as another account).
 func (d *genericworker) writeConfig(state *run.State) error {
 	content, err := json.MarshalIndent(state.WorkerConfig, "", "  ")
 	if err != nil {
 		return fmt.Errorf("error constructing worker config: %v", err)
 	}
-	err = perms.WriteFilePrivateToOwnerAndSystem(d.wicfg.ConfigPath, content)
+	err = perms.WritePrivateFileForService(d.wicfg.ConfigPath, content)
 	if err != nil {
 		return fmt.Errorf("error writing worker config to %s: %v", d.wicfg.ConfigPath, err)
 	}

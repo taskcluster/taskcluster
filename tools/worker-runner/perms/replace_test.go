@@ -10,8 +10,8 @@ import (
 )
 
 var writers = map[string]func(string, []byte) error{
-	"WritePrivateFile":                 WritePrivateFile,
-	"WriteFilePrivateToOwnerAndSystem": WriteFilePrivateToOwnerAndSystem,
+	"WritePrivateFile":           WritePrivateFile,
+	"WritePrivateFileForService": WritePrivateFileForService,
 }
 
 // A reader that opened the file before it was rewritten must not see the new
@@ -63,10 +63,10 @@ func TestWriteLeavesNoTempFile(t *testing.T) {
 }
 
 func TestCreatePrivateRefusesExistingFile(t *testing.T) {
-	for _, allowSystem := range []bool{false, true} {
+	for _, forService := range []bool{false, true} {
 		filename := filepath.Join(t.TempDir(), "file")
 		require.NoError(t, os.WriteFile(filename, []byte("old"), 0644))
-		f, err := createPrivate(filename, allowSystem)
+		f, err := createPrivate(filename, forService)
 		if err == nil {
 			f.Close()
 		}

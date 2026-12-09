@@ -10,14 +10,15 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// OWNER_AND_SYSTEM_SDDL is OWNER_ONLY_SDDL, plus full access (FA) for Local
-// System (SY).
-const OWNER_AND_SYSTEM_SDDL = "D:PAI(A;;FA;;;OW)(A;;FA;;;SY)"
+// SERVICE_SDDL is OWNER_ONLY_SDDL, plus full access (FA) for Local System
+// (SY) and the Administrators group (BA).
+const SERVICE_SDDL = "D:PAI(A;;FA;;;OW)(A;;FA;;;SY)(A;;FA;;;BA)"
 
-// WriteFilePrivateToOwnerAndSystem is like WritePrivateFile, but also gives
-// Local System full access to the file, for services that run as Local
-// System when the current user is someone else.
-func WriteFilePrivateToOwnerAndSystem(filename string, content []byte) error {
+// WritePrivateFileForService is like WritePrivateFile, but also gives Local
+// System and the Administrators group full access to the file, so that a
+// service running as either can read it when the current user is someone
+// else.
+func WritePrivateFileForService(filename string, content []byte) error {
 	if err := replaceWithPrivateFile(filename, content, true); err != nil {
 		return err
 	}
@@ -25,8 +26,8 @@ func WriteFilePrivateToOwnerAndSystem(filename string, content []byte) error {
 	if err != nil {
 		return err
 	}
-	if si.String() != OWNER_AND_SYSTEM_SDDL {
-		return fmt.Errorf("file %s did not have expected DACL; got %s, expected %s", filename, si, OWNER_AND_SYSTEM_SDDL)
+	if si.String() != SERVICE_SDDL {
+		return fmt.Errorf("file %s did not have expected DACL; got %s, expected %s", filename, si, SERVICE_SDDL)
 	}
 	return nil
 }
@@ -34,11 +35,11 @@ func WriteFilePrivateToOwnerAndSystem(filename string, content []byte) error {
 // createPrivate creates a new file owned by the current user, failing if
 // anything already exists at filename. Its security descriptor is set at
 // creation, so it is never accessible to anyone but its owner (and Local
-// System, if allowSystem is set).
-func createPrivate(filename string, allowSystem bool) (*os.File, error) {
+// System and Administrators, if forService is set).
+func createPrivate(filename string, forService bool) (*os.File, error) {
 	sddl := OWNER_ONLY_SDDL
-	if allowSystem {
-		sddl = OWNER_AND_SYSTEM_SDDL
+	if forService {
+		sddl = SERVICE_SDDL
 	}
 
 	owner, err := getCurrentUser()

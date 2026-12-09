@@ -12,7 +12,7 @@ import (
 // filename. Nothing is ever written to an existing file, so anything that
 // already has it open never sees the new content, and nothing is written at
 // all unless the private file could be created.
-func replaceWithPrivateFile(filename string, content []byte, allowSystem bool) (err error) {
+func replaceWithPrivateFile(filename string, content []byte, forService bool) (err error) {
 	if filename == "" {
 		// regression check for
 		// https://bugzilla.mozilla.org/show_bug.cgi?id=1594353
@@ -25,7 +25,7 @@ func replaceWithPrivateFile(filename string, content []byte, allowSystem bool) (
 	}
 	tempFilename := filename + ".tmp-" + hex.EncodeToString(suffix)
 
-	f, err := createPrivate(tempFilename, allowSystem)
+	f, err := createPrivate(tempFilename, forService)
 	if err != nil {
 		return fmt.Errorf("could not create %s: %w", tempFilename, err)
 	}

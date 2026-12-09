@@ -45,9 +45,9 @@ func TestWriteRefusesWhenFileCannotBeReplaced(t *testing.T) {
 func TestCreatePrivateIsPrivateFromCreation(t *testing.T) {
 	old := syscall.Umask(0)
 	defer syscall.Umask(old)
-	for _, allowSystem := range []bool{false, true} {
+	for _, forService := range []bool{false, true} {
 		filename := filepath.Join(t.TempDir(), "file")
-		f, err := createPrivate(filename, allowSystem)
+		f, err := createPrivate(filename, forService)
 		require.NoError(t, err)
 		require.NoError(t, f.Close())
 		require.NoError(t, verifyPrivateToOwner(filename))

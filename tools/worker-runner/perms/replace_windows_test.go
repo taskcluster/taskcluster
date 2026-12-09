@@ -36,19 +36,19 @@ func TestCreatePrivateIsPrivateFromCreation(t *testing.T) {
 	require.NoError(t, verifyPrivateToOwner(filename))
 }
 
-func TestCreatePrivateAllowingSystemIsPrivateFromCreation(t *testing.T) {
+func TestCreatePrivateForServiceIsPrivateFromCreation(t *testing.T) {
 	filename := filepath.Join(t.TempDir(), "file")
 	f, err := createPrivate(filename, true)
 	require.NoError(t, err)
 	require.NoError(t, f.Close())
-	require.Equal(t, OWNER_AND_SYSTEM_SDDL, daclOf(t, filename))
+	require.Equal(t, SERVICE_SDDL, daclOf(t, filename))
 }
 
-func TestWriteFilePrivateToOwnerAndSystem(t *testing.T) {
+func TestWritePrivateFileForService(t *testing.T) {
 	filename := filepath.Join(t.TempDir(), "file")
 	require.NoError(t, os.WriteFile(filename, []byte("old"), 0644))
-	require.NoError(t, WriteFilePrivateToOwnerAndSystem(filename, []byte("new")))
-	require.Equal(t, OWNER_AND_SYSTEM_SDDL, daclOf(t, filename))
+	require.NoError(t, WritePrivateFileForService(filename, []byte("new")))
+	require.Equal(t, SERVICE_SDDL, daclOf(t, filename))
 	content, err := os.ReadFile(filename)
 	require.NoError(t, err)
 	require.Equal(t, "new", string(content))
