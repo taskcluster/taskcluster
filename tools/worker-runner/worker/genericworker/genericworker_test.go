@@ -8,7 +8,6 @@ import (
 	"github.com/stretchr/testify/require"
 	taskcluster "github.com/taskcluster/taskcluster/v118/clients/client-go"
 	"github.com/taskcluster/taskcluster/v118/tools/worker-runner/cfg"
-	"github.com/taskcluster/taskcluster/v118/tools/worker-runner/perms"
 	"github.com/taskcluster/taskcluster/v118/tools/worker-runner/run"
 )
 
@@ -144,7 +143,22 @@ func TestWriteConfigReplacesExistingFileWithPrivateOne(t *testing.T) {
 
 	require.NoError(t, gw.(*genericworker).writeConfig(state))
 
-	content, err := perms.ReadPrivateFile(configPath)
+	assertConfigPrivate(t, configPath)
+	content, err := os.ReadFile(configPath)
 	require.NoError(t, err)
 	require.JSONEq(t, `{"accessToken": "at"}`, string(content))
+}
+
+func TestNewRefusesEmptyConfigPath(t *testing.T) {
+	runnercfg := &cfg.RunnerConfig{
+		WorkerImplementation: cfg.WorkerImplementationConfig{
+			Implementation: "generic-worker",
+			Data: map[string]any{
+				"configPath": "",
+				"path":       "/usr/local/bin/generic-worker",
+			},
+		},
+	}
+	_, err := New(runnercfg)
+	require.ErrorContains(t, err, "configPath")
 }
