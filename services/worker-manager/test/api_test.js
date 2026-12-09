@@ -2343,16 +2343,22 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
         assert(res.credentials);
       });
 
-      test('refused when launch config is archived', async () => {
+      test('succeeds when launch config is archived', async () => {
         await createWorkerPool({});
         await createLaunchConfig('lc1', true);
-        await assert.rejects(() => registerAndReregister('lc1'), /is archived; worker should terminate/);
+        const res = await registerAndReregister('lc1');
+        assert(res.credentials);
       });
 
-      test('not refused when launch config row does not exist', async () => {
+      test('refused when worker pool is deleted', async () => {
         await createWorkerPool({});
-        const res = await registerAndReregister('missing');
-        assert(res.credentials);
+        await createWorker({});
+        const { secret } = await helper.workerManager.registerWorker({ ...defaultRegisterWorker });
+        await helper.workerManager.deleteWorkerPool(workerPoolId);
+        await assert.rejects(
+          () => helper.workerManager.reregisterWorker({ workerPoolId, workerGroup, workerId, secret }),
+          /has been deleted; worker should terminate/
+        );
       });
     });
 

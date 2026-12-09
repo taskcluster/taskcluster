@@ -8232,6 +8232,15 @@
       },
       "migrationScript": "begin\n  alter table github_builds add column expires timestamptz;\n  -- grace period covering the gap between writing the build and creating its tasks;\n  -- the real task group expiry is copied once tasks exist, so builds whose\n  -- task group never appears are picked up by the expiry job after a day\n  alter table github_builds alter column expires set default now() + interval '1 day';\n  create index github_builds_expires_idx on github_builds using btree (expires);\n\n  -- backfill existing builds from their task group.\n  -- build without one has almost always outlived it (unless it is fresh)\n  create function online_migration_v134_batch(batch_size_in integer, state_in jsonb)\n  returns table (count integer, state jsonb) as $$\n  declare\n    updated_count integer;\n    last_id text;\n  begin\n    with batch as (\n      select b.task_group_id\n      from github_builds b\n      where b.expires is null\n        and b.task_group_id > coalesce(state_in ->> 'task_group_id', '')\n      order by b.task_group_id\n      limit batch_size_in\n    ), upd as (\n      update github_builds b\n      set expires = coalesce(g.expires, b.created + interval '7 days')\n      from batch\n      left join task_groups g on g.task_group_id = batch.task_group_id\n      where b.task_group_id = batch.task_group_id\n        and b.expires is null\n      returning b.task_group_id\n    )\n    select count(*), max(upd.task_group_id) into updated_count, last_id from upd;\n\n    count := updated_count;\n    state := jsonb_build_object('task_group_id', last_id);\n    return next;\n  end\n  $$ language plpgsql;\n\n  create function online_migration_v134_is_complete() returns boolean as $$\n  begin\n    perform 1 from github_builds where expires is null limit 1;\n    return not found;\n  end\n  $$ language plpgsql;\n\n  grant select on task_groups to $db_user_prefix$_github;\nend",
       "version": 134
+    },
+    {
+      "description": "deprecate get_worker_pool_launch_config",
+      "methods": {
+        "get_worker_pool_launch_config": {
+          "deprecated": true
+        }
+      },
+      "version": 135
     }
   ]
 }
