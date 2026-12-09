@@ -8162,9 +8162,9 @@
         },
         "expire_github_build": {
           "args": "task_group_id_in text, expires_in timestamptz",
-          "body": "begin\n  delete from github_builds b\n  where b.task_group_id = task_group_id_in\n    and b.expires < expires_in\n    and not exists (\n      select 1 from task_groups g\n      where g.task_group_id = b.task_group_id and g.expires >= expires_in\n    );\n\n  if found then\n    delete from github_checks c where c.task_group_id = task_group_id_in;\n    return true;\n  end if;\n\n  update github_builds b\n  set expires = g.expires\n  from task_groups g\n  where b.task_group_id = task_group_id_in\n    and g.task_group_id = b.task_group_id\n    and b.expires < g.expires;\n\n  return not exists (select 1 from github_builds b where b.task_group_id = task_group_id_in);\nend",
+          "body": "begin\n  delete from github_builds b\n  where b.task_group_id = task_group_id_in\n    and b.expires < expires_in\n    -- an expired task group row still blocks reuse of its id in Queue\n    and not exists (select 1 from task_groups g where g.task_group_id = b.task_group_id);\n\n  if found then\n    delete from github_checks c where c.task_group_id = task_group_id_in;\n    return true;\n  end if;\n\n  update github_builds b\n  set expires = g.expires\n  from task_groups g\n  where b.task_group_id = task_group_id_in\n    and g.task_group_id = b.task_group_id\n    and b.expires < g.expires;\n\n  return not exists (select 1 from github_builds b where b.task_group_id = task_group_id_in);\nend",
           "deprecated": false,
-          "description": "Delete the build for a task group, and its checks, if its stored expiration is before\n`expires_in` and its Queue task group has expired too. If the task group is still live,\nthe build's expiration is refreshed from it instead.\nReturns true when no build remains for the task group (deleted now, or already gone).",
+          "description": "Delete the build for a task group, and its checks, if its stored expiration is before\n`expires_in` and Queue no longer has the task group, so its id can be reused.\nOtherwise the build's expiration is refreshed from the task group, if it is later.\nReturns true when no build remains for the task group (deleted now, or already gone).",
           "mode": "write",
           "returns": "boolean",
           "serviceName": "github"
@@ -8211,17 +8211,26 @@
           "returns": "table (organization text, repository text, sha text, task_group_id text, state text, created timestamptz, updated timestamptz, installation_id integer, event_type text, event_id text, pull_request_number integer, etag uuid)",
           "serviceName": "github"
         },
+        "refresh_github_build_expires": {
+          "args": "task_group_id_in text",
+          "body": "begin\n  update github_builds b\n  set expires = g.expires\n  from task_groups g\n  where b.task_group_id = task_group_id_in\n    and g.task_group_id = b.task_group_id\n    and (b.expires is null or b.expires < g.expires);\nend",
+          "deprecated": false,
+          "description": "Raise the expiration of a github build to that of its Queue task group, if it exists.\nNever lowers it. Does nothing if there is no build or no task group.",
+          "mode": "write",
+          "returns": "void",
+          "serviceName": "github"
+        },
         "set_github_build_expires": {
           "args": "task_group_id_in text, expires_in timestamptz",
-          "body": "begin\n  update github_builds\n  set expires = expires_in\n  where github_builds.task_group_id = task_group_id_in;\nend",
+          "body": "begin\n  update github_builds\n  set expires = expires_in\n  where github_builds.task_group_id = task_group_id_in\n    and (github_builds.expires is null or github_builds.expires < expires_in);\nend",
           "deprecated": false,
-          "description": "Set the expiration of a github build to that of its Queue task group.\nDoes nothing if there is no build for the task group.",
+          "description": "Raise the expiration of a github build to that of its Queue task group.\nNever lowers it, since Queue only ever extends task groups.\nDoes nothing if there is no build for the task group.",
           "mode": "write",
           "returns": "void",
           "serviceName": "github"
         }
       },
-      "migrationScript": "begin\n  alter table github_builds add column expires timestamptz;\n  -- matches the Queue's default task expiry (deadline + 1 year)\n  -- new rows get the real task group expiry from taskGroupResolved messages\n  alter table github_builds alter column expires set default now() + interval '1 year';\n  create index github_builds_expires_idx on github_builds using btree (expires);\n\n  -- backfill existing builds from their task group.\n  -- build without one has almost always outlived it (unless it is fresh)\n  create function online_migration_v134_batch(batch_size_in integer, state_in jsonb)\n  returns table (count integer, state jsonb) as $$\n  declare\n    updated_count integer;\n    last_id text;\n  begin\n    with batch as (\n      select b.task_group_id\n      from github_builds b\n      where b.expires is null\n        and b.task_group_id > coalesce(state_in ->> 'task_group_id', '')\n      order by b.task_group_id\n      limit batch_size_in\n    ), upd as (\n      update github_builds b\n      set expires = coalesce(g.expires, b.created + interval '7 days')\n      from batch\n      left join task_groups g on g.task_group_id = batch.task_group_id\n      where b.task_group_id = batch.task_group_id\n        and b.expires is null\n      returning b.task_group_id\n    )\n    select count(*), max(upd.task_group_id) into updated_count, last_id from upd;\n\n    count := updated_count;\n    state := jsonb_build_object('task_group_id', last_id);\n    return next;\n  end\n  $$ language plpgsql;\n\n  create function online_migration_v134_is_complete() returns boolean as $$\n  begin\n    perform 1 from github_builds where expires is null limit 1;\n    return not found;\n  end\n  $$ language plpgsql;\n\n  grant select on task_groups to $db_user_prefix$_github;\nend",
+      "migrationScript": "begin\n  alter table github_builds add column expires timestamptz;\n  -- grace period covering the gap between writing the build and creating its tasks;\n  -- the real task group expiry is copied once tasks exist, so builds whose\n  -- task group never appears are picked up by the expiry job after a day\n  alter table github_builds alter column expires set default now() + interval '1 day';\n  create index github_builds_expires_idx on github_builds using btree (expires);\n\n  -- backfill existing builds from their task group.\n  -- build without one has almost always outlived it (unless it is fresh)\n  create function online_migration_v134_batch(batch_size_in integer, state_in jsonb)\n  returns table (count integer, state jsonb) as $$\n  declare\n    updated_count integer;\n    last_id text;\n  begin\n    with batch as (\n      select b.task_group_id\n      from github_builds b\n      where b.expires is null\n        and b.task_group_id > coalesce(state_in ->> 'task_group_id', '')\n      order by b.task_group_id\n      limit batch_size_in\n    ), upd as (\n      update github_builds b\n      set expires = coalesce(g.expires, b.created + interval '7 days')\n      from batch\n      left join task_groups g on g.task_group_id = batch.task_group_id\n      where b.task_group_id = batch.task_group_id\n        and b.expires is null\n      returning b.task_group_id\n    )\n    select count(*), max(upd.task_group_id) into updated_count, last_id from upd;\n\n    count := updated_count;\n    state := jsonb_build_object('task_group_id', last_id);\n    return next;\n  end\n  $$ language plpgsql;\n\n  create function online_migration_v134_is_complete() returns boolean as $$\n  begin\n    perform 1 from github_builds where expires is null limit 1;\n    return not found;\n  end\n  $$ language plpgsql;\n\n  grant select on task_groups to $db_user_prefix$_github;\nend",
       "version": 134
     }
   ]

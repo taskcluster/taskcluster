@@ -531,6 +531,11 @@ export async function jobHandler(message) {
       });
     }
 
+    // replace the short default expiry with the task group's, now that it exists in Queue
+    for (const taskGroupId of taskGroupMap.keys()) {
+      await context.db.fns.refresh_github_build_expires(taskGroupId);
+    }
+
     // after task creation, cancel older deliveries or this delivery if a newer one exists
     // skips initial status publication for any groups cancelled here
     let cancelledTaskGroupIds = new Set();

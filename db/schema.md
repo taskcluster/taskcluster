@@ -176,7 +176,7 @@ CREATE TABLE github_builds (
     event_type text NOT NULL,
     event_id text NOT NULL,
     pull_request_number integer,
-    expires timestamp with time zone DEFAULT (now() + '1 year'::interval)
+    expires timestamp with time zone DEFAULT (now() + '1 day'::interval)
 );
 ALTER TABLE github_builds
     ADD CONSTRAINT github_builds_pkey PRIMARY KEY (task_group_id);

@@ -28,6 +28,7 @@
    * [`get_github_integration`](#get_github_integration)
    * [`get_github_integrations`](#get_github_integrations)
    * [`get_pending_github_builds`](#get_pending_github_builds)
+   * [`refresh_github_build_expires`](#refresh_github_build_expires)
    * [`set_github_build_expires`](#set_github_build_expires)
    * [`set_github_build_state`](#set_github_build_state)
    * [`upsert_github_integration`](#upsert_github_integration)
@@ -740,6 +741,7 @@ end
 * [`get_github_integration`](#get_github_integration)
 * [`get_github_integrations`](#get_github_integrations)
 * [`get_pending_github_builds`](#get_pending_github_builds)
+* [`refresh_github_build_expires`](#refresh_github_build_expires)
 * [`set_github_build_expires`](#set_github_build_expires)
 * [`set_github_build_state`](#set_github_build_state)
 * [`upsert_github_integration`](#upsert_github_integration)
@@ -836,8 +838,8 @@ end
 * *Last defined on version*: 134
 
 Delete the build for a task group, and its checks, if its stored expiration is before
-`expires_in` and its Queue task group has expired too. If the task group is still live,
-the build's expiration is refreshed from it instead.
+`expires_in` and Queue no longer has the task group, so its id can be reused.
+Otherwise the build's expiration is refreshed from the task group, if it is later.
 Returns true when no build remains for the task group (deleted now, or already gone).
 
 <details><summary>Function Body</summary>
@@ -847,10 +849,8 @@ begin
   delete from github_builds b
   where b.task_group_id = task_group_id_in
     and b.expires < expires_in
-    and not exists (
-      select 1 from task_groups g
-      where g.task_group_id = b.task_group_id and g.expires >= expires_in
-    );
+    -- an expired task group row still blocks reuse of its id in Queue
+    and not exists (select 1 from task_groups g where g.task_group_id = b.task_group_id);
 
   if found then
     delete from github_checks c where c.task_group_id = task_group_id_in;
@@ -1267,6 +1267,32 @@ end
 
 </details>
 
+### refresh_github_build_expires
+
+* *Mode*: write
+* *Arguments*:
+  * `task_group_id_in text`
+* *Returns*: `void`
+* *Last defined on version*: 134
+
+Raise the expiration of a github build to that of its Queue task group, if it exists.
+Never lowers it. Does nothing if there is no build or no task group.
+
+<details><summary>Function Body</summary>
+
+```
+begin
+  update github_builds b
+  set expires = g.expires
+  from task_groups g
+  where b.task_group_id = task_group_id_in
+    and g.task_group_id = b.task_group_id
+    and (b.expires is null or b.expires < g.expires);
+end
+```
+
+</details>
+
 ### set_github_build_expires
 
 * *Mode*: write
@@ -1276,7 +1302,8 @@ end
 * *Returns*: `void`
 * *Last defined on version*: 134
 
-Set the expiration of a github build to that of its Queue task group.
+Raise the expiration of a github build to that of its Queue task group.
+Never lowers it, since Queue only ever extends task groups.
 Does nothing if there is no build for the task group.
 
 <details><summary>Function Body</summary>
@@ -1285,7 +1312,8 @@ Does nothing if there is no build for the task group.
 begin
   update github_builds
   set expires = expires_in
-  where github_builds.task_group_id = task_group_id_in;
+  where github_builds.task_group_id = task_group_id_in
+    and (github_builds.expires is null or github_builds.expires < expires_in);
 end
 ```
 

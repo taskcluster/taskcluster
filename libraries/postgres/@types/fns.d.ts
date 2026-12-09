@@ -593,6 +593,14 @@ type GithubGetPendingGithubBuildsFn = {
   pull_request_number_in?: number | null;
  }): Promise<Array<{organization: string, repository: string, sha: string, task_group_id: string, state: string, created: Date, updated: Date, installation_id: number, event_type: string, event_id: string, pull_request_number: number, etag: string}>>;
 };
+type GithubRefreshGithubBuildExpiresFn = {
+ (
+   task_group_id_in: string
+ ): Promise<void>;
+ (params: {
+  task_group_id_in: string;
+ }): Promise<void>;
+};
 type GithubSetGithubBuildExpiresFn = {
  (
    task_group_id_in: string,
@@ -6435,6 +6443,7 @@ export interface DbFunctions {
   get_github_integration: GithubGetGithubIntegrationFn;
   get_github_integrations: GithubGetGithubIntegrationsFn;
   get_pending_github_builds: GithubGetPendingGithubBuildsFn;
+  refresh_github_build_expires: GithubRefreshGithubBuildExpiresFn;
   set_github_build_expires: GithubSetGithubBuildExpiresFn;
   set_github_build_state: GithubSetGithubBuildStateFn;
   upsert_github_integration: GithubUpsertGithubIntegrationFn;

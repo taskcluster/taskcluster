@@ -907,6 +907,14 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
     });
 
     test('multi-group yml creates one build record per unique taskGroupId', async () => {
+      // stands in for the task group the stubbed createTasks would have created
+      const groupExpires = taskcluster.fromNow('1 year');
+      await helper.withAdminDbClient(c =>
+        c.query("insert into task_groups (task_group_id, scheduler_id, expires) values ($1, 's', $2)", [
+          GROUP_A,
+          groupExpires,
+        ])
+      );
       github.inst(INST_ID).setTaskclusterYml({
         owner: 'TaskclusterRobot',
         repo: 'hooks-testing',
@@ -919,6 +927,7 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
       assert(handlers.createTasks.calledOnce, 'createTasks should be called once');
 
       const [buildA] = await helper.db.fns.get_github_build_2(GROUP_A);
+      assert.deepEqual(buildA.expires, groupExpires, 'expiry is copied from the queue task group');
       const [buildB] = await helper.db.fns.get_github_build_2(GROUP_B);
       assert.ok(buildA, 'build record for group A should exist');
       assert.ok(buildB, 'build record for group B should exist');
@@ -945,7 +954,12 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
         uuidv1(),
         null
       );
-      await helper.db.fns.set_github_build_expires(GROUP_B, new Date(Date.now() - 1000));
+      await helper.withDbClient(c =>
+        c.query('update github_builds set expires = $2 where task_group_id = $1', [
+          GROUP_B,
+          new Date(Date.now() - 1000),
+        ])
+      );
       github.inst(INST_ID).setTaskclusterYml({
         owner: 'TaskclusterRobot',
         repo: 'hooks-testing',
@@ -2211,14 +2225,13 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
         uuidv1(),
         null
       );
-      const expires = new Date(Date.now() - 1000);
+      const expires = taskcluster.fromNow('30 days');
       await taskGroupExpiryHandler.call(handlers, {
         payload: { taskGroupId: taskGroupId, schedulerId: 'some-hook-scheduler', expires: expires.toJSON() },
       });
 
-      // the build now counts as expired, so the cron removes it
-      const [row] = await helper.db.fns.expire_github_builds(new Date(), 10);
-      assert.equal(row.deleted_builds, 1);
+      const [build] = await helper.db.fns.get_github_build_2(taskGroupId);
+      assert.deepEqual(build.expires, expires);
     });
   });
 

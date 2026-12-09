@@ -333,6 +333,10 @@ suite(testing.suiteName(), () => {
   });
 
   suite('build expiry', () => {
+    const setExpires = (task_group_id, expires) =>
+      helper.withDbClient(c =>
+        c.query('update github_builds set expires = $2 where task_group_id = $1', [task_group_id, expires])
+      );
     const addBuild = async (db, task_group_id, expires) => {
       const now = new Date();
       await db.fns.create_github_build_pr(
@@ -349,7 +353,7 @@ suite(testing.suiteName(), () => {
         null
       );
       if (expires) {
-        await db.fns.set_github_build_expires(task_group_id, expires);
+        await setExpires(task_group_id, expires);
       }
       await db.fns.create_github_check(task_group_id, 'task', 'suite', 'run');
     };
@@ -368,14 +372,23 @@ suite(testing.suiteName(), () => {
       });
     });
 
-    helper.dbTest('new builds expire like a default Queue task, until set', async db => {
+    helper.dbTest('new builds get a short default expiry, only ever raised', async db => {
       await addBuild(db, 'tg');
       const expires = await expiresOf(db, 'tg');
-      assert(expires > fromNow('364 days') && expires < fromNow('366 days'));
+      assert(expires > fromNow('23 hours') && expires < fromNow('25 hours'));
 
       const groupExpires = fromNow('30 days');
-      await db.fns.set_github_build_expires('tg', groupExpires);
+      await helper.withDbClient(c =>
+        c.query("insert into task_groups (task_group_id, scheduler_id, expires) values ('tg', 's', $1)", [groupExpires])
+      );
+      await db.fns.refresh_github_build_expires('tg');
       assert.deepEqual(await expiresOf(db, 'tg'), groupExpires);
+
+      await db.fns.set_github_build_expires('tg', fromNow('2 days'));
+      assert.deepEqual(await expiresOf(db, 'tg'), groupExpires);
+      const later = fromNow('60 days');
+      await db.fns.set_github_build_expires('tg', later);
+      assert.deepEqual(await expiresOf(db, 'tg'), later);
     });
 
     helper.dbTest('expire_github_builds deletes expired builds and their checks in batches', async db => {
@@ -435,8 +448,10 @@ suite(testing.suiteName(), () => {
 
       assert.deepEqual(await db.fns.expire_github_build('extended', new Date()), [{ expire_github_build: false }]);
       assert.deepEqual(await expiresOf(db, 'extended'), groupExpires);
+      // the expired task group row still blocks reuse of its id in Queue
+      assert.deepEqual(await db.fns.expire_github_build('ended', new Date()), [{ expire_github_build: false }]);
 
-      await db.fns.set_github_build_expires('extended', fromNow('-1 day'));
+      await setExpires('extended', fromNow('-1 day'));
       const [r] = await db.fns.expire_github_builds(new Date(), 10);
       assert.deepEqual([r.deleted_builds, r.refreshed_builds, r.deleted_checks], [1, 1, 1]);
       assert.deepEqual(await expiresOf(db, 'extended'), groupExpires);
