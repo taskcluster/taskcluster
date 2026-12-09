@@ -4,10 +4,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
-	"os"
 	"strings"
 
 	"github.com/taskcluster/taskcluster/v118/tools/worker-runner/cfg"
+	"github.com/taskcluster/taskcluster/v118/tools/worker-runner/perms"
 	"github.com/taskcluster/taskcluster/v118/tools/worker-runner/run"
 	"github.com/taskcluster/taskcluster/v118/tools/worker-runner/worker/worker"
 	"github.com/taskcluster/taskcluster/v118/tools/workerproto"
@@ -110,18 +110,27 @@ func (d *genericworker) UseCachedRun(state *run.State) error {
 	return nil
 }
 
+// writeConfig writes out generic-worker's config file, which holds the
+// worker's credentials, readable only by the current user.
+func (d *genericworker) writeConfig(state *run.State) error {
+	content, err := json.MarshalIndent(state.WorkerConfig, "", "  ")
+	if err != nil {
+		return fmt.Errorf("error constructing worker config: %v", err)
+	}
+	err = perms.WritePrivateFile(d.wicfg.ConfigPath, content)
+	if err != nil {
+		return fmt.Errorf("error writing worker config to %s: %v", d.wicfg.ConfigPath, err)
+	}
+	return nil
+}
+
 func (d *genericworker) StartWorker(state *run.State) (workerproto.Transport, error) {
 	state.Lock()
 	defer state.Unlock()
 
-	// write out the config file
-	content, err := json.MarshalIndent(state.WorkerConfig, "", "  ")
+	err := d.writeConfig(state)
 	if err != nil {
-		return nil, fmt.Errorf("error constructing worker config: %v", err)
-	}
-	err = os.WriteFile(d.wicfg.ConfigPath, content, 0600)
-	if err != nil {
-		return nil, fmt.Errorf("error writing worker config to %s: %v", d.wicfg.ConfigPath, err)
+		return nil, err
 	}
 
 	if (d.wicfg.Path != "" && d.wicfg.Service != "") || (d.wicfg.Path == "" && d.wicfg.Service == "") {

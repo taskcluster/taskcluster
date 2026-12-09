@@ -171,7 +171,7 @@ func prepareTaskEnvironment() (reboot bool) {
 
 	// If next-task-user.json exists, we are expected to be logged in as that user.
 	if _, err := os.Stat(ntuPath); err == nil {
-		_, err = fileutil.Copy(ctuPath, ntuPath)
+		err = fileutil.CopyToPrivateFile(ctuPath, ntuPath)
 		if err != nil {
 			panic(err)
 		}
@@ -221,7 +221,7 @@ func prepareTaskEnvironment() (reboot bool) {
 	if err != nil {
 		panic(err)
 	}
-	err = fileutil.WriteToFileAsJSON(nextUser, ntuPath)
+	err = fileutil.WriteToPrivateFileAsJSON(nextUser, ntuPath)
 	if err != nil {
 		panic(err)
 	}
