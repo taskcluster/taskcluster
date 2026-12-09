@@ -14,6 +14,10 @@ import (
 	"time"
 )
 
+// lsofPath is the system lsof. It is run by absolute path so that the
+// result does not depend on the proxy's PATH.
+const lsofPath = "/usr/sbin/lsof"
+
 type darwinVerifier struct {
 	allowedUID uint32
 	username   string
@@ -92,7 +96,7 @@ func lookupUIDWithLsof(addr *net.TCPAddr, proxyPID int) (uint32, error) {
 	// -F pu: output PID ('p' prefix) and UID ('u' prefix) fields
 	// -sTCP:ESTABLISHED: only established connections
 	// -n -P: no DNS/port name resolution
-	out, err := exec.CommandContext(ctx, "lsof",
+	out, err := exec.CommandContext(ctx, lsofPath,
 		"-i", fmt.Sprintf("tcp@%s:%d", hostPart, addr.Port),
 		"-sTCP:ESTABLISHED",
 		"-F", "pu",
