@@ -1284,7 +1284,7 @@ builder.declare(
       'on that instance to use. The credentials will not live longer the',
       '`registrationTimeout` for that worker. The endpoint will update `terminateAfter`',
       'for the worker so that worker-manager does not terminate the instance.',
-      "If the worker's launch config has been archived, reregistration is refused. Since the worker",
+      'If the worker pool has been deleted, reregistration is refused. Since the worker',
       'then fails to renew its credentials, any tasks it is still running may be aborted rather than',
       'drained. Quarantined workers are not exempt from this check.',
     ].join('\n'),
@@ -1321,15 +1321,9 @@ builder.declare(
       return res.reportError('InputError', `Worker ${workerGroup}/${workerId} has expired`, {});
     }
 
-    if (worker.launchConfigId) {
-      const [lc] = await this.db.fns.get_worker_pool_launch_config(workerPoolId, worker.launchConfigId);
-      if (lc?.is_archived) {
-        return res.reportError(
-          'InputError',
-          `Launch config ${worker.launchConfigId} of worker pool ${workerPoolId} is archived; worker should terminate`,
-          {}
-        );
-      }
+    const workerPool = await WorkerPool.get(this.db, workerPoolId);
+    if (!workerPool || workerPool.providerId === 'null-provider') {
+      return res.reportError('InputError', `Worker pool ${workerPoolId} has been deleted; worker should terminate`, {});
     }
 
     // defaults to 96 hours if reregistrationTimeout is not defined
