@@ -84,7 +84,7 @@ _TOOLCHAINS = {
         [
             'export PATH="$(pwd)/node/node-v${{NODE_VERSION}}-linux-x64/bin:${{PATH}}"',
             "node --version",
-            "npm install -g corepack@0.36.0",
+            "npm install -g corepack@0.37.0",
         ],
     ),
     "uv": (

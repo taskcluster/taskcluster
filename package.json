@@ -5,7 +5,7 @@
   "engine-strict": true,
   "type": "module",
   "engines": {
-    "node": "26.13.1"
+    "node": "26.15.0"
   },
   "packageManager": "yarn@4.19.0",
   "workspaces": [

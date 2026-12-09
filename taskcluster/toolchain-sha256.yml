@@ -9,5 +9,5 @@
 # regenerating. Task generation fails if a toolchain URL has no hash here.
 https://go.dev/dl/go1.27.5.linux-amd64.tar.gz: 174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91
 https://static.rust-lang.org/dist/rust-1.98.0-x86_64-unknown-linux-gnu.tar.gz: aa30409afa67bd1ada244cefd82c7980e6a65bc113bb978e934b2413c75e3900
-https://nodejs.org/dist/v26.13.1/node-v26.13.1-linux-x64.tar.gz: 518674de2b621728a5e4486f5fb3b7d2900bb3cc4aa97969edaa463db99f9778
+https://nodejs.org/dist/v26.15.0/node-v26.15.0-linux-x64.tar.gz: a531f5c08156828506cb0db029ef0ed4c4411482a2961763bcb1408ff2dbc0c0
 https://github.com/astral-sh/uv/releases/download/0.13.12/uv-x86_64-unknown-linux-gnu.tar.gz: 0bc2e0afabc7791518b20545e54bc5dec8c401b4063ce4b5060133a73210f8ee
