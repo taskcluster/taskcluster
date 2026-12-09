@@ -54,6 +54,9 @@ github:
     sync:
       cpu: 800m
       memory: 500Mi
+    expireBuilds:
+      cpu: 50m
+      memory: 100Mi
   debug: ''
   autoscaling:
     enabled: false

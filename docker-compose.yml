@@ -336,6 +336,22 @@ services:
       - cron
       - github
       - github-cron
+  github-cron-expireBuilds:
+    image: ${IMAGE}
+    networks:
+      - local
+    env_file: ./docker/env/.github
+    command:
+      - github/expireBuilds
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    profiles:
+      - cron
+      - github
+      - github-cron
   hooks-web:
     image: ${IMAGE}
     networks:

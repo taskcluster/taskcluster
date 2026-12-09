@@ -14,6 +14,7 @@ github:
     github_builds: write
     github_integrations: write
     github_checks: write
+    task_groups: read
 hooks:
   tables:
     hooks: write

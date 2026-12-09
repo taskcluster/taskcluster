@@ -102,6 +102,8 @@ github:
       cpu: 10m
     sync:
       cpu: 10m
+    expireBuilds:
+      cpu: 10m
 hooks:
   influx_connection: ...
   azure_crypto_key: ...

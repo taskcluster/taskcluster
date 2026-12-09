@@ -18,14 +18,18 @@
    * [`create_github_build_pr`](#create_github_build_pr)
    * [`create_github_check`](#create_github_check)
    * [`delete_github_build`](#delete_github_build)
-   * [`get_github_build_pr`](#get_github_build_pr)
-   * [`get_github_builds_pr`](#get_github_builds_pr)
+   * [`expire_github_build`](#expire_github_build)
+   * [`expire_github_builds`](#expire_github_builds)
+   * [`get_github_build_2`](#get_github_build_2)
+   * [`get_github_builds_2`](#get_github_builds_2)
    * [`get_github_check_by_run_id`](#get_github_check_by_run_id)
    * [`get_github_check_by_task_group_and_task_id`](#get_github_check_by_task_group_and_task_id)
    * [`get_github_checks_by_task_group_id`](#get_github_checks_by_task_group_id)
    * [`get_github_integration`](#get_github_integration)
    * [`get_github_integrations`](#get_github_integrations)
    * [`get_pending_github_builds`](#get_pending_github_builds)
+   * [`refresh_github_build_expires`](#refresh_github_build_expires)
+   * [`set_github_build_expires`](#set_github_build_expires)
    * [`set_github_build_state`](#set_github_build_state)
    * [`upsert_github_integration`](#upsert_github_integration)
  * [hooks functions](#hooks)
@@ -727,14 +731,18 @@ end
 * [`create_github_build_pr`](#create_github_build_pr)
 * [`create_github_check`](#create_github_check)
 * [`delete_github_build`](#delete_github_build)
-* [`get_github_build_pr`](#get_github_build_pr)
-* [`get_github_builds_pr`](#get_github_builds_pr)
+* [`expire_github_build`](#expire_github_build)
+* [`expire_github_builds`](#expire_github_builds)
+* [`get_github_build_2`](#get_github_build_2)
+* [`get_github_builds_2`](#get_github_builds_2)
 * [`get_github_check_by_run_id`](#get_github_check_by_run_id)
 * [`get_github_check_by_task_group_and_task_id`](#get_github_check_by_task_group_and_task_id)
 * [`get_github_checks_by_task_group_id`](#get_github_checks_by_task_group_id)
 * [`get_github_integration`](#get_github_integration)
 * [`get_github_integrations`](#get_github_integrations)
 * [`get_pending_github_builds`](#get_pending_github_builds)
+* [`refresh_github_build_expires`](#refresh_github_build_expires)
+* [`set_github_build_expires`](#set_github_build_expires)
 * [`set_github_build_state`](#set_github_build_state)
 * [`upsert_github_integration`](#upsert_github_integration)
 
@@ -802,23 +810,133 @@ end
 * *Arguments*:
   * `task_group_id_in text`
 * *Returns*: `void`
-* *Last defined on version*: 23
+* *Last defined on version*: 134
 
-Delete a github build.
+Delete a github build and its checks.
 
 <details><summary>Function Body</summary>
 
 ```
 begin
-  delete
-  from github_builds
+  delete from github_builds
   where github_builds.task_group_id = task_group_id_in;
+
+  delete from github_checks
+  where github_checks.task_group_id = task_group_id_in;
 end
 ```
 
 </details>
 
-### get_github_build_pr
+### expire_github_build
+
+* *Mode*: write
+* *Arguments*:
+  * `task_group_id_in text`
+  * `expires_in timestamptz`
+* *Returns*: `boolean`
+* *Last defined on version*: 134
+
+Delete the build for a task group, and its checks, if its stored expiration is before
+`expires_in` and Queue no longer has the task group, so its id can be reused.
+Otherwise the build's expiration is refreshed from the task group, if it is later.
+Returns true when no build remains for the task group (deleted now, or already gone).
+
+<details><summary>Function Body</summary>
+
+```
+begin
+  delete from github_builds b
+  where b.task_group_id = task_group_id_in
+    and b.expires < expires_in
+    -- an expired task group row still blocks reuse of its id in Queue
+    and not exists (select 1 from task_groups g where g.task_group_id = b.task_group_id);
+
+  if found then
+    delete from github_checks c where c.task_group_id = task_group_id_in;
+    return true;
+  end if;
+
+  update github_builds b
+  set expires = g.expires
+  from task_groups g
+  where b.task_group_id = task_group_id_in
+    and g.task_group_id = b.task_group_id
+    and b.expires < g.expires;
+
+  return not exists (select 1 from github_builds b where b.task_group_id = task_group_id_in);
+end
+```
+
+</details>
+
+### expire_github_builds
+
+* *Mode*: write
+* *Arguments*:
+  * `expires_in timestamptz`
+  * `batch_size_in integer`
+* *Returns*: `table`
+  * `deleted_builds integer`
+  * `refreshed_builds integer`
+  * `deleted_checks integer`
+* *Last defined on version*: 134
+
+Process up to `batch_size_in` builds whose stored expiration is before `expires_in`.
+The Queue task group is checked first, since it may have been extended since the
+stored copy was taken: a build whose task group is still live gets its expiration
+refreshed, and builds whose task group Queue no longer has are deleted along with
+their checks. Builds whose task group has expired but not been removed yet are kept.
+Call repeatedly until `deleted_builds + refreshed_builds` is less than `batch_size_in`.
+
+<details><summary>Function Body</summary>
+
+```
+declare
+  candidate_ids text[];
+  deleted_ids text[];
+begin
+  select coalesce(array_agg(e.task_group_id), '{}')
+  into candidate_ids
+  from (
+    select github_builds.task_group_id
+    from github_builds
+    where github_builds.expires < expires_in
+    order by github_builds.expires
+    limit batch_size_in
+  ) e;
+
+  update github_builds b
+  set expires = g.expires
+  from task_groups g
+  where b.task_group_id = any(candidate_ids)
+    and g.task_group_id = b.task_group_id
+    and g.expires >= expires_in;
+  get diagnostics refreshed_builds = row_count;
+
+  with d as (
+    delete from github_builds b
+    where b.task_group_id = any(candidate_ids)
+      -- re-checked in case the expiration was extended concurrently
+      and b.expires < expires_in
+      -- an expired task group row still blocks reuse of its id in Queue
+      and not exists (select 1 from task_groups g where g.task_group_id = b.task_group_id)
+    returning b.task_group_id
+  )
+  select coalesce(array_agg(d.task_group_id), '{}'), count(*)
+  into deleted_ids, deleted_builds
+  from d;
+
+  delete from github_checks c where c.task_group_id = any(deleted_ids);
+  get diagnostics deleted_checks = row_count;
+
+  return next;
+end
+```
+
+</details>
+
+### get_github_build_2
 
 * *Mode*: read
 * *Arguments*:
@@ -835,10 +953,12 @@ end
   * `event_type text`
   * `event_id text`
   * `pull_request_number integer`
+  * `expires timestamptz`
   * `etag uuid`
-* *Last defined on version*: 85
+* *Last defined on version*: 134
 
-Get a github build. The returned table will have one or zero rows.
+Get a github build, including its expiration, even if it has expired.
+The returned table will have one or zero rows.
 
 <details><summary>Function Body</summary>
 
@@ -857,6 +977,7 @@ begin
     github_builds.event_type,
     github_builds.event_id,
     github_builds.pull_request_number,
+    github_builds.expires,
     public.gen_random_uuid()
   from github_builds
   where github_builds.task_group_id = task_group_id_in;
@@ -865,7 +986,7 @@ end
 
 </details>
 
-### get_github_builds_pr
+### get_github_builds_2
 
 * *Mode*: read
 * *Arguments*:
@@ -887,10 +1008,11 @@ end
   * `event_type text`
   * `event_id text`
   * `pull_request_number integer`
+  * `expires timestamptz`
   * `etag uuid`
-* *Last defined on version*: 85
+* *Last defined on version*: 134
 
-Get github builds.
+Get github builds, including their expiration, excluding expired ones.
 
 <details><summary>Function Body</summary>
 
@@ -909,13 +1031,15 @@ begin
     github_builds.event_type,
     github_builds.event_id,
     github_builds.pull_request_number,
+    github_builds.expires,
     public.gen_random_uuid()
   from github_builds
   where
     (organization_in is null or github_builds.organization = organization_in) and
     (repository_in is null or github_builds.repository = repository_in) and
     (sha_in is null or github_builds.sha = sha_in) and
-    (pull_request_number_in is null or github_builds.pull_request_number = pull_request_number_in)
+    (pull_request_number_in is null or github_builds.pull_request_number = pull_request_number_in) and
+    (github_builds.expires is null or github_builds.expires > now())
   order by github_builds.updated asc
   limit get_page_limit(page_size_in)
   offset get_page_offset(page_offset_in);
@@ -1103,9 +1227,10 @@ end
   * `event_id text`
   * `pull_request_number integer`
   * `etag uuid`
-* *Last defined on version*: 86
+* *Last defined on version*: 134
 
-Get github builds that are pending (not yet resolved) for a given organization and repository
+Get github builds that are pending (not yet resolved) for a given organization and repository,
+excluding expired ones.
 
 <details><summary>Function Body</summary>
 
@@ -1131,10 +1256,62 @@ begin
     github_builds.repository = repository_in and
     (sha_in is null or github_builds.sha = sha_in) and
     (pull_request_number_in is null or github_builds.pull_request_number = pull_request_number_in) and
-    github_builds.state in ('pending')
+    github_builds.state in ('pending') and
+    (github_builds.expires is null or github_builds.expires > now())
   order by github_builds.updated asc
   limit get_page_limit(page_size_in)
   offset get_page_offset(page_offset_in);
+end
+```
+
+</details>
+
+### refresh_github_build_expires
+
+* *Mode*: write
+* *Arguments*:
+  * `task_group_id_in text`
+* *Returns*: `void`
+* *Last defined on version*: 134
+
+Copy the expiration of a github build from its Queue task group, if it exists.
+Does nothing if there is no build or no task group.
+
+<details><summary>Function Body</summary>
+
+```
+begin
+  update github_builds b
+  set expires = g.expires
+  from task_groups g
+  where b.task_group_id = task_group_id_in
+    and g.task_group_id = b.task_group_id;
+end
+```
+
+</details>
+
+### set_github_build_expires
+
+* *Mode*: write
+* *Arguments*:
+  * `task_group_id_in text`
+  * `expires_in timestamptz`
+* *Returns*: `void`
+* *Last defined on version*: 134
+
+Raise the expiration of a github build to that of its Queue task group.
+Never lowers it, since Queue only ever extends task groups.
+Does nothing if there is no build for the task group.
+
+<details><summary>Function Body</summary>
+
+```
+begin
+  update github_builds
+  set expires = expires_in
+  where github_builds.task_group_id = task_group_id_in
+    and (github_builds.expires is null or github_builds.expires < expires_in);
 end
 ```
 
@@ -1189,6 +1366,11 @@ end
 ```
 
 </details>
+
+### deprecated methods
+
+* `get_github_build_pr(task_group_id_in text)` (compatibility guaranteed until v120.0.0)
+* `get_github_builds_pr(page_size_in integer, page_offset_in integer, organization_in text, repository_in text, sha_in text, pull_request_number_in integer)` (compatibility guaranteed until v120.0.0)
 
 ## hooks
 

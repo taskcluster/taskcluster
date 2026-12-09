@@ -16,7 +16,7 @@ export async function taskGroupCreationHandler(message) {
   debug(`Task group ${taskGroupId} was defined. Creating group status...`);
 
   const [{ sha, event_type, event_id, installation_id, organization, repository }] =
-    await this.context.db.fns.get_github_build_pr(taskGroupId);
+    await this.context.db.fns.get_github_build_2(taskGroupId);
   debug = debug.refine({ event_id, sha, owner: organization, repo: repository, installation_id });
 
   const statusContext = `${this.context.cfg.app.statusContext} (${event_type.split('.')[0]})`;

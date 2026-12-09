@@ -493,8 +493,11 @@ builder.declare(
       if (organization || repository || sha || pullRequest || req.query.continuationToken || req.query.limit) {
         return res.reportError('InputError', '`taskGroupId` cannot be combined with other query parameters', {});
       }
-      const builds = await this.db.fns.get_github_build_pr(taskGroupId);
-      return res.reply({ builds: builds.map(serializeBuild) });
+      const builds = await this.db.fns.get_github_build_2(taskGroupId);
+      // expired builds are not listed, even before the expireBuilds cron removes them
+      const now = new Date();
+      const current = builds.filter(build => !build.expires || build.expires > now);
+      return res.reply({ builds: current.map(serializeBuild) });
     }
 
     if (repository && !organization) {
@@ -510,7 +513,7 @@ builder.declare(
     const { continuationToken, rows: builds } = await paginateResults({
       query: req.query,
       fetch: (size, offset) =>
-        this.db.fns.get_github_builds_pr(
+        this.db.fns.get_github_builds_2(
           size,
           offset,
           organization || null,
