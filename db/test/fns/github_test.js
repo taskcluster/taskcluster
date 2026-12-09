@@ -389,6 +389,9 @@ suite(testing.suiteName(), () => {
       const later = fromNow('60 days');
       await db.fns.set_github_build_expires('tg', later);
       assert.deepEqual(await expiresOf(db, 'tg'), later);
+      // Queue's task group is authoritative
+      await db.fns.refresh_github_build_expires('tg');
+      assert.deepEqual(await expiresOf(db, 'tg'), groupExpires);
     });
 
     helper.dbTest('expire_github_builds deletes expired builds and their checks in batches', async db => {
@@ -452,9 +455,14 @@ suite(testing.suiteName(), () => {
       assert.deepEqual(await db.fns.expire_github_build('ended', new Date()), [{ expire_github_build: false }]);
 
       await setExpires('extended', fromNow('-1 day'));
-      const [r] = await db.fns.expire_github_builds(new Date(), 10);
-      assert.deepEqual([r.deleted_builds, r.refreshed_builds, r.deleted_checks], [1, 1, 1]);
+      let [r] = await db.fns.expire_github_builds(new Date(), 10);
+      assert.deepEqual([r.deleted_builds, r.refreshed_builds, r.deleted_checks], [0, 1, 0]);
       assert.deepEqual(await expiresOf(db, 'extended'), groupExpires);
+
+      // deleted only once Queue has removed the expired task group
+      await helper.withDbClient(c => c.query("delete from task_groups where task_group_id = 'ended'"));
+      [r] = await db.fns.expire_github_builds(new Date(), 10);
+      assert.deepEqual([r.deleted_builds, r.refreshed_builds, r.deleted_checks], [1, 0, 1]);
       assert.equal(await expiresOf(db, 'ended'), undefined);
     });
 

@@ -885,7 +885,8 @@ end
 Process up to `batch_size_in` builds whose stored expiration is before `expires_in`.
 The Queue task group is checked first, since it may have been extended since the
 stored copy was taken: a build whose task group is still live gets its expiration
-refreshed, and the others are deleted along with their checks.
+refreshed, and builds whose task group Queue no longer has are deleted along with
+their checks. Builds whose task group has expired but not been removed yet are kept.
 Call repeatedly until `deleted_builds + refreshed_builds` is less than `batch_size_in`.
 
 <details><summary>Function Body</summary>
@@ -918,10 +919,8 @@ begin
     where b.task_group_id = any(candidate_ids)
       -- re-checked in case the expiration was extended concurrently
       and b.expires < expires_in
-      and not exists (
-        select 1 from task_groups g
-        where g.task_group_id = b.task_group_id and g.expires >= expires_in
-      )
+      -- an expired task group row still blocks reuse of its id in Queue
+      and not exists (select 1 from task_groups g where g.task_group_id = b.task_group_id)
     returning b.task_group_id
   )
   select coalesce(array_agg(d.task_group_id), '{}'), count(*)
@@ -1275,8 +1274,8 @@ end
 * *Returns*: `void`
 * *Last defined on version*: 134
 
-Raise the expiration of a github build to that of its Queue task group, if it exists.
-Never lowers it. Does nothing if there is no build or no task group.
+Copy the expiration of a github build from its Queue task group, if it exists.
+Does nothing if there is no build or no task group.
 
 <details><summary>Function Body</summary>
 
@@ -1286,8 +1285,7 @@ begin
   set expires = g.expires
   from task_groups g
   where b.task_group_id = task_group_id_in
-    and g.task_group_id = b.task_group_id
-    and (b.expires is null or b.expires < g.expires);
+    and g.task_group_id = b.task_group_id;
 end
 ```
 
