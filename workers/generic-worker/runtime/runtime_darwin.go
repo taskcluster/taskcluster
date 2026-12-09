@@ -21,6 +21,11 @@ func (user *OSUser) CreateNew(okIfExists bool) (err error) {
 		fullname="${0}"
 		password="${1}"
 		echo "Creating user '${username}' with home directory '${homedir}'..."
+		# dscl -create silently updates an existing record, so check first
+		if /usr/bin/dscl . -read "/Users/${username}" >/dev/null 2>&1; then
+			echo "User '${username}' already exists" >&2
+			exit 1
+		fi
 		maxid=$(dscl . -list '/Users' 'UniqueID' | awk '{print $2}' | sort -un | tail -1)
 		uid=$((maxid+1))
 		/usr/bin/dscl . -create "/Users/${username}"

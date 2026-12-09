@@ -7,6 +7,7 @@
 package main
 
 import (
+	"crypto/rand"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -657,17 +658,16 @@ mainLoop:
 			tasks := ClaimWork(claimCount)
 			for _, task := range tasks {
 				// Create per-task context
-				// Include runId to avoid collisions when tasks are rerun (same taskId, new runId)
-				// Format: task_<taskIdPart>_<runId> (max 20 chars for Windows username limit)
-				// Dynamically size taskIdPart based on runId length to guarantee <= 20 chars
-				runIDStr := fmt.Sprintf("%d", task.RunID)
-				maxTaskIDLen := 20 - len("task_") - len("_") - len(runIDStr)
-				taskIDPart := task.TaskID
-				if len(taskIDPart) > maxTaskIDLen {
-					taskIDPart = taskIDPart[:maxTaskIDLen]
-				}
-				taskDirName := fmt.Sprintf("task_%s_%s", taskIDPart, runIDStr)
+				// Random rather than derived from the taskId, since task
+				// submitters choose taskIds and could pick two that collide.
+				// 20 chars, the Windows username limit.
+				taskDirName := "task_" + strings.ToLower(rand.Text()[:15])
 				ctx := CreateTaskContext(taskDirName)
+				if ctx.User != nil {
+					log.Printf("Task %s/%d using task directory %s and user %s", task.TaskID, task.RunID, ctx.TaskDir, ctx.User.Name)
+				} else {
+					log.Printf("Task %s/%d using task directory %s", task.TaskID, task.RunID, ctx.TaskDir)
+				}
 				task.Context = ctx
 				if runningTests && config.Capacity == 1 {
 					// Update global taskContext for test compatibility (tests read logs via LogText).
@@ -695,7 +695,7 @@ mainLoop:
 					deleteTaskUserOnCleanup(ctx)
 				}
 
-				ctx.ReservedArtifactsDir, err = createTaskReservedArtifactsDir(task.TaskID, task.RunID)
+				ctx.ReservedArtifactsDir, err = createTaskReservedArtifactsDir()
 				if err != nil {
 					log.Printf("ERROR creating reserved artifacts dir for task %s: %v", task.TaskID, err)
 					_ = task.StatusManager.ReportException(internalError)
@@ -1362,15 +1362,12 @@ func ensureReservedArtifactsDir() error {
 	return nil
 }
 
-func createTaskReservedArtifactsDir(taskID string, runID uint) (string, error) {
-	dir, err := filepath.Abs(filepath.Join(config.ReservedArtifactsDir, fmt.Sprintf("task_%s_%d", taskID, runID)))
+func createTaskReservedArtifactsDir() (string, error) {
+	parent, err := filepath.Abs(config.ReservedArtifactsDir)
 	if err != nil {
 		return "", err
 	}
-	if err := os.Mkdir(dir, 0700); err != nil {
-		return "", err
-	}
-	return dir, nil
+	return os.MkdirTemp(parent, "task_")
 }
 
 func removeReservedArtifactsDir(ctx *TaskContext) {
