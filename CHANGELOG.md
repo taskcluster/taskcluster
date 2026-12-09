@@ -3,6 +3,37 @@
 <!-- `yarn release` will insert the existing changelog snippets here: -->
 <!-- NEXT RELEASE HERE -->
 
+## v118.1.0
+
+### GENERAL
+
+▶ [patch]
+Upgrades to Node.js v26.15.0 and corepack v0.37.0.
+
+▶ [patch]
+Upgrades to go1.27.5 and golangci-lint v2.16.0.
+
+Release notes [here](https://go.dev/doc/devel/release#go1.27.5).
+
+### DEPLOYERS
+
+▶ [minor] [bug 2098673](http://bugzil.la/2098673)
+GitHub service now expires builds and check runs once their queue task group has expired. Expired builds are no longer returned by the `builds` API.
+This adds a daily `expireBuilds` cron and a new pulse queue for task-group-resolved messages. The database upgrade backfills build expiration with an online migration.
+
+### WORKER-DEPLOYERS
+
+▶ [patch] [bug 2070946](http://bugzil.la/2070946)
+When started with `--allowed-user`, taskcluster-proxy now only accepts `PUT /credentials` from root (SYSTEM on Windows), unless root is the allowed user. For tasks that use `runTaskAsCurrentUser`, generic worker now makes its own user the allowed user, so processes such a task starts as the task user can no longer reach the proxy. On workers that run such tasks, don't pair this taskcluster-proxy with an older generic worker.
+
+### USERS
+
+▶ [patch]
+Both the sync and async python clients will now report the HTTP status and the first 1024 characters of the error body in `TaskclusterRestFailure` when the response isn't a 401, a 500, or a JSON object with a message field
+
+▶ [patch] [bug 2100393](http://bugzil.la/2100393)
+Generic Worker (Windows multiuser): task directories and caches now also grant read/execute to `NT AUTHORITY\RESTRICTED`. Since v113.0.0 their protected DACL left sandboxed task processes that run with restricted tokens, such as Firefox's, unable to read the task user's own files directly, slowing every Firefox cold start by about 300 ms on Talos. Other users still get no access.
+
 ## v118.0.1
 
 ### GENERAL

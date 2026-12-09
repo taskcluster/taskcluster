@@ -1764,7 +1764,7 @@ wheels = [
 
 [[package]]
 name = "taskcluster"
-version = "118.0.1"
+version = "118.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "aiohttp" },
