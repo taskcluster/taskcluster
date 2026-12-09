@@ -1,0 +1,5 @@
+version: 135
+description: deprecate get_worker_pool_launch_config
+methods:
+  get_worker_pool_launch_config:
+    deprecated: true
