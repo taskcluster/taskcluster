@@ -13,6 +13,17 @@ import (
 	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/safefs"
 )
 
+// trustedStateFiles are the files in the working directory in which the
+// worker keeps state between runs.
+var trustedStateFiles = []string{
+	"current-task-user.json",
+	"d2g-image-cache.json",
+	"directory-caches.json",
+	"file-caches.json",
+	"next-task-user.json",
+	"tasks-resolved-count.txt",
+}
+
 // checkTrustedPaths exits the worker unless task users are unable to change
 // any of the files and directories the worker trusts. It runs once the config
 // is loaded, before anything else uses them.
@@ -28,11 +39,11 @@ func checkTrustedPaths(configFile string) {
 
 // checkTrustedPathsIn checks that only privileged accounts can change the
 // worker's config file, executables, working directory, tasks directory,
-// worker directories, or any directory above them. The config file must also
-// be unreadable by others.
+// worker directories and state files, or any directory above them. The config
+// file and state files must also be unreadable by others.
 //
 // A missing worker directory, or tasks directory, is created once its parent
-// has passed the check. Nothing is repaired.
+// has passed the check. Missing state files are fine. Nothing is repaired.
 func checkTrustedPathsIn(c *gwconfig.Config, configFile, workingDir, executable string) error {
 	if err := safefs.CheckPrivateFile(configFile); err != nil {
 		return fmt.Errorf("config file: %w", err)
@@ -78,6 +89,12 @@ func checkTrustedPathsIn(c *gwconfig.Config, configFile, workingDir, executable 
 	for _, d := range dirs {
 		if err := ensureTrustedDir(abs(d.path), d.create); err != nil {
 			return fmt.Errorf("%v: %w", d.name, err)
+		}
+	}
+	for _, name := range trustedStateFiles {
+		err := safefs.CheckPrivateFile(filepath.Join(workingDir, name))
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return fmt.Errorf("state file: %w", err)
 		}
 	}
 	return nil

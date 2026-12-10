@@ -105,6 +105,15 @@ func TestTrustedPathsRejected(t *testing.T) {
 		// path the error must name.
 		path func(wt *workerTree) string
 	}
+	stateFile := func(name string) func(wt *workerTree) string {
+		return func(wt *workerTree) string {
+			p := filepath.Join(wt.workingDir, name)
+			if err := writePrivateFile(p, []byte("{}"), false); err != nil {
+				t.Fatal(err)
+			}
+			return p
+		}
+	}
 	existingDir := func(dir func(wt *workerTree) string) func(wt *workerTree) string {
 		return func(wt *workerTree) string {
 			d := dir(wt)
@@ -134,6 +143,9 @@ func TestTrustedPathsRejected(t *testing.T) {
 			wt.config.TasksDir = filepath.Join(parent, "tasks")
 			return parent
 		}},
+	}
+	for _, name := range trustedStateFiles {
+		cases = append(cases, tc{"state file " + name, stateFile(name)})
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
