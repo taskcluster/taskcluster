@@ -129,6 +129,11 @@ func (c *Command) Start() error {
 		return c.Cmd.Start()
 	}
 
+	// As exec.Cmd.Start does, fail if the program could not be found.
+	if c.Err != nil {
+		return c.Err
+	}
+
 	request := CommandRequest{
 		Path:    c.Path,
 		Args:    c.Args,
