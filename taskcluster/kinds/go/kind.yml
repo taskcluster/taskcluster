@@ -40,11 +40,11 @@ task-defaults:
       - cache-name: checkouts
         directory: taskcluster
       - content:
-          url: 'https://go.dev/dl/{go_version}.linux-amd64.tar.gz'
+          url: 'https://go.dev/dl/{go_version}.{platform}.tar.gz'
         directory: '{go_version}'
         format: tar.gz
       - content:
-          url: 'https://github.com/golangci/golangci-lint/releases/download/v{golangci_lint_version}/golangci-lint-{golangci_lint_version}-linux-amd64.tar.gz'
+          url: 'https://github.com/golangci/golangci-lint/releases/download/v{golangci_lint_version}/golangci-lint-{golangci_lint_version}-{platform}.tar.gz'
         directory: golangci-lint
         format: tar.gz
 
@@ -72,6 +72,18 @@ tasks:
           git status
           test $(git status --porcelain | wc -l) == 0
           go install ./...
+  taskcluster-proxy-macos:
+    description: test taskcluster-proxy on macOS (the tools task runs on Linux only)
+    worker-type: gw-ci-macos
+    mount-platform: darwin-arm64
+    # the macOS pool is not available to untrusted pull requests
+    run-on-tasks-for: [github-pull-request, github-issue-comment, github-push]
+    run:
+      command: >-
+        cd tools/taskcluster-proxy &&
+        go vet ./... &&
+        go test -v ./... &&
+        ../../../golangci-lint/golangci-lint-$GOLANGCI_LINT_VERSION-*/golangci-lint run --timeout=5m
   modernize:
     description: ensure go code is modern
     run:
