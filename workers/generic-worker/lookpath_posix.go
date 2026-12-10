@@ -24,7 +24,11 @@ var lookUpProgramTimeout = time.Minute
 // resolveProgramAsTaskUser sets c.Path and c.Err the way exec.Command does
 // for a program named without a '/', but using the PATH in c.Env rather
 // than the worker's, and looking the program up as the task user. Programs
-// named with a '/' are left unchanged.
+// named with a '/' are left unchanged. The condition and the handling of
+// the result follow exec.Command in
+// https://github.com/golang/go/blob/go1.27.5/src/os/exec/exec.go; the
+// lookup itself is the standard exec.LookPath, run by lookPath (see
+// lookpath.go) in the `generic-worker lookpath` subcommand.
 func resolveProgramAsTaskUser(c *exec.Cmd, pd *process.PlatformData) {
 	name := c.Args[0]
 	if filepath.Base(name) != name {
