@@ -9,7 +9,7 @@ tasks.push({
   provides: [],
   run: async () => {
     try {
-      const res = await execFileAsync('git', ['grep', 'test.only(', '--', './**_test.js', ':!.yarn']);
+      const res = await execFileAsync('git', ['grep', 'test.only(', '--', './**_test.js']);
       // if the grep succeeded, then something matched
       throw new Error(`JS test with 'test.only(..)' found: ${res.stdout}`);
     } catch (err) {

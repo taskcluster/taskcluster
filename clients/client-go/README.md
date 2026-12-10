@@ -801,7 +801,7 @@ func main() {
 ## Development
 
 The libraries provided by this client are auto-generated based on the schema references in this repository.
-This is done with the `yarn generate` command, run from the top level of the repository.
+This is done with the `pnpm generate` command, run from the top level of the repository.
 
 The code which generates the library can all be found under the top level [codegenerator](https://github.com/taskcluster/taskcluster/tree/main/clients/client-go/codegenerator)
 directory.

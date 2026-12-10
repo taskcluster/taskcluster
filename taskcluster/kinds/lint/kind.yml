@@ -25,8 +25,8 @@ tasks:
           mount-point: /builds/worker/checkouts
     run:
       command: >-
-        corepack yarn &> /dev/null &&
-        corepack yarn lint
+        corepack pnpm install &&
+        corepack pnpm lint
   golang:
     description: go lint
     priority: very-high
@@ -37,8 +37,8 @@ tasks:
           mount-point: /builds/worker/checkouts
     run:
       command: >-
-        corepack yarn &> /dev/null &&
-        corepack yarn lint:go
+        corepack pnpm install &&
+        corepack pnpm lint:go
   python:
     description: python flake8
     worker:
@@ -48,5 +48,5 @@ tasks:
           mount-point: /builds/worker/checkouts
     run:
       command: >-
-        corepack yarn &> /dev/null &&
-        corepack yarn lint:py
+        corepack pnpm install &&
+        corepack pnpm lint:py

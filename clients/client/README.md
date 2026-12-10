@@ -1,6 +1,6 @@
 # Taskcluster Client for JS
 
-[![Download](https://img.shields.io/badge/yarn-taskcluster--client-brightgreen)](https://yarnpkg.com/en/package/@taskcluster/client)
+[![Download](https://img.shields.io/badge/npm-taskcluster--client-brightgreen)](https://www.npmjs.com/package/@taskcluster/client)
 [![License](https://img.shields.io/badge/license-MPL%202.0-orange.svg)](http://mozilla.org/MPL/2.0)
 
 **A Taskcluster client library for (server-side) JS.**

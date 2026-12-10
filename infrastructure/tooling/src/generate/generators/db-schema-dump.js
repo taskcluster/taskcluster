@@ -12,7 +12,7 @@ export const tasks = [
     provides: ['db-schema-dump'],
     run: async (requirements, utils) => {
       if (!process.env.TEST_DB_URL) {
-        throw new Error(`'yarn generate' needs a test database.\n${TEST_DB_URL_MISSING}`);
+        throw new Error(`'pnpm generate' needs a test database.\n${TEST_DB_URL_MISSING}`);
       }
 
       const hasNativePgDump = await checkExecutableExists('pg_dump');

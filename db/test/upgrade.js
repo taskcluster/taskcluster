@@ -1,5 +1,5 @@
 // Upgrade an empty test database to the latest version using the real
-// `yarn db:upgrade` entry point (db/src/main.js), as a deployment does.  The
+// `pnpm db:upgrade` entry point (db/src/main.js), as a deployment does.  The
 // per-service `test_*` users are (re)created first.
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';

@@ -32,12 +32,12 @@ tasks:
           mount-point: /builds/worker/checkouts
     run:
       command: >-
-        {{ corepack yarn --immutable &> /dev/null || exit 99; }} &&
+        {{ corepack pnpm install --frozen-lockfile || exit 99; }} &&
         eval $(python3 test/client-library-secrets.py) &&
         cd clients/client &&
-        {{ corepack yarn --immutable &> /dev/null || exit 99; }} &&
-        corepack yarn test &&
-        corepack yarn package-test
+        {{ corepack pnpm install --frozen-lockfile || exit 99; }} &&
+        corepack pnpm test &&
+        corepack pnpm package-test
   nodejs-client-external-test:
     description: nodejs client external tests
     worker:
@@ -47,11 +47,11 @@ tasks:
           mount-point: /builds/worker/checkouts
     run:
       command: >-
-        {{ corepack yarn --immutable &> /dev/null || exit 99; }} &&
+        {{ corepack pnpm install --frozen-lockfile || exit 99; }} &&
         eval $(python3 test/client-library-secrets.py) &&
         cd clients/client-test &&
-        {{ corepack yarn --immutable &> /dev/null || exit 99; }} &&
-        corepack yarn test
+        {{ corepack pnpm install --frozen-lockfile || exit 99; }} &&
+        corepack pnpm test
   go:
     description: golang client tests
     worker:
@@ -86,10 +86,10 @@ tasks:
           mount-point: /builds/worker/checkouts
     run:
       command: >-
-        {{ corepack yarn --immutable &> /dev/null || exit 99; }} &&
+        {{ corepack pnpm install --frozen-lockfile || exit 99; }} &&
         cd clients/client-web &&
-        {{ corepack yarn --immutable &> /dev/null || exit 99; }} &&
-        corepack yarn test
+        {{ corepack pnpm install --frozen-lockfile || exit 99; }} &&
+        corepack pnpm test
   py:
     description: python{matrix[python]} client tests
     matrix:
