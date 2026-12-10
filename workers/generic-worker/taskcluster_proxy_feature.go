@@ -23,38 +23,7 @@ func (feature *TaskclusterProxyFeature) Name() string {
 }
 
 func (feature *TaskclusterProxyFeature) Initialise() error {
-	// Sweep stale per-task Docker networks and containers from prior
-	// worker incarnations. A SIGKILL / OOM / crash leaves the
-	// gw-task-* network and any attached taskcontainer_* container on
-	// the Docker host; the bridge network IPAM pool exhausts after
-	// ~30 leaked entries (default config), at which point new networks
-	// fail to create. Containers must be removed before networks
-	// because containers hold network references.
-	//
-	// The sweep is gated on D2GEnabled() — only D2G tasks create these
-	// resources, and the gate avoids invoking docker on workers that
-	// don't have it installed.
-	if config.D2GEnabled() {
-		sweepStaleDockerResources()
-	}
 	return nil
-}
-
-// sweepStaleDockerResources removes leaked taskcontainer_* containers
-// and gw-task-* networks created by prior worker runs.
-func sweepStaleDockerResources() {
-	out, _ := host.Output("docker", "ps", "-aq", "--filter", "name=taskcontainer_")
-	for c := range strings.FieldsSeq(out) {
-		if rmOut, err := host.Output("docker", "rm", "-f", c); err != nil {
-			log.Printf("startup: could not remove stale container %s: %s (output: %s)", c, err, rmOut)
-		}
-	}
-	out, _ = host.Output("docker", "network", "ls", "--filter", "name=gw-task-", "--format", "{{.Name}}")
-	for n := range strings.FieldsSeq(out) {
-		if rmOut, err := host.Output("docker", "network", "rm", n); err != nil {
-			log.Printf("startup: could not remove stale docker network %s: %s (output: %s)", n, err, rmOut)
-		}
-	}
 }
 
 func dockerDefaultBridgeHasIPv6() bool {

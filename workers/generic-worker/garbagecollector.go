@@ -1,10 +1,10 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"log"
-
-	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/host"
+	"slices"
 )
 
 // A resource is something that can be deleted. Rating provides an indication
@@ -19,19 +19,6 @@ type Resource interface {
 // resources should be evicted.
 type Resources []Resource
 
-func (r Resources) Empty() bool {
-	return len(r) == 0
-}
-
-// EvictNext evicts the next resource in deletion order and drops it from
-// the list. It is dropped even if eviction failed, so that a caller which
-// carries on after an error doesn't retry the same failing entry forever.
-func (r *Resources) EvictNext() error {
-	err := (*r)[0].Evict(nil)
-	*r = (*r)[1:]
-	return err
-}
-
 // Implement sort.Interface to sort by deletion order.
 func (r Resources) Len() int {
 	return len(r)
@@ -45,68 +32,53 @@ func (r Resources) Swap(i, j int) {
 	r[i], r[j] = r[j], r[i]
 }
 
-// runGarbageCollection frees disk space by evicting cached resources and,
-// when no tasks are running, pruning unused Docker resources. It runs in
-// the main loop goroutine between claim attempts.
-//
-// When tasksRunning is true, docker prune is skipped because it could
-// remove images that a D2G task has loaded but not yet started a
-// container for.
-//
-// It returns an error when a step it attempted failed.
-//
-// It should be independent of mounts feature, but let's go with it here
-// as currently that is the only feature that uses it.
-func runGarbageCollection(r Resources, tasksRunning bool) error {
-	if config.D2GEnabled() && !tasksRunning && dockerLowOnSpace() {
-		err := host.Run("docker", "volume", "prune", "--all", "--force")
-		if err != nil {
-			return fmt.Errorf("could not run docker volume prune to garbage collect due to error %#v", err)
+// garbageCollection frees disk space before the worker claims tasks. Each
+// enabled feature that holds resources on the worker first removes content of
+// no use, and then, if there is not enough free disk space, deletes content
+// that is still of use. Features are asked in the order task features are
+// stopped (the reverse of the features list), so for example D2G prunes docker
+// before Mounts evicts caches. A feature that fails to reclaim disk space
+// doesn't stop the others. garbageCollection returns an error if there is
+// still not enough free disk space afterwards.
+func garbageCollection(tasksRunning bool) error {
+	type reclaimer struct {
+		DiskSpaceReclaimer
+		name string
+	}
+	var reclaimers []reclaimer
+	for _, feature := range slices.Backward(features) {
+		if r, ok := feature.(DiskSpaceReclaimer); ok && feature.IsEnabled() {
+			reclaimers = append(reclaimers, reclaimer{r, feature.Name()})
 		}
 	}
-
-	if config.D2GEnabled() && !tasksRunning && dockerLowOnSpace() {
-		err := host.Run("docker", "system", "prune", "--all", "--force")
-		if err != nil {
-			return fmt.Errorf("could not run docker system prune to garbage collect due to error %#v", err)
-		}
-
-		err = removeD2GCacheFile()
-		if err != nil {
-			return fmt.Errorf("could not remove d2g-image-cache.json due to error %#v", err)
+	for _, r := range reclaimers {
+		r.RemoveUnusedContent()
+	}
+	var errs []error
+	for _, r := range reclaimers {
+		if err := r.ReclaimDiskSpace(tasksRunning); err != nil {
+			log.Printf("WARNING: feature %v could not reclaim disk space: %v", r.name, err)
+			errs = append(errs, fmt.Errorf("feature %v could not reclaim disk space: %w", r.name, err))
 		}
 	}
-
 	currentFreeSpace, err := freeDiskSpaceBytes(config.TasksDir)
 	if err != nil {
 		return fmt.Errorf("could not calculate free disk space in dir %v due to error %#v", config.TasksDir, err)
 	}
-	requiredFreeSpace := requiredSpaceBytes()
-
-	if currentFreeSpace < requiredFreeSpace {
-		log.Printf("Only %v bytes available in %v but %v required. Garbage collecting", currentFreeSpace, config.TasksDir, requiredFreeSpace)
+	if currentFreeSpace < requiredSpaceBytes() {
+		return errors.Join(append([]error{fmt.Errorf("not able to free up enough disk space - require %v bytes, but only have %v bytes - and nothing left to delete", requiredSpaceBytes(), currentFreeSpace)}, errs...)...)
 	}
-
-	for currentFreeSpace < requiredFreeSpace {
-		// need to free up space
-		if r.Empty() {
-			break
-		}
-
-		cacheMutex.Lock()
-		evictErr := r.EvictNext()
-		cacheMutex.Unlock()
-		if evictErr != nil {
-			log.Printf("WARNING: could not evict cache: %v", evictErr)
-		}
-
-		currentFreeSpace, err = freeDiskSpaceBytes(config.TasksDir)
-		if err != nil {
-			return fmt.Errorf("could not calculate free disk space in dir %v due to error %#v", config.TasksDir, err)
-		}
-	}
-
 	return nil
+}
+
+// enoughFreeDiskSpace reports whether config.TasksDir has the required free
+// disk space.
+func enoughFreeDiskSpace() (bool, error) {
+	currentFreeSpace, err := freeDiskSpaceBytes(config.TasksDir)
+	if err != nil {
+		return false, fmt.Errorf("could not calculate free disk space in dir %v due to error %#v", config.TasksDir, err)
+	}
+	return currentFreeSpace >= requiredSpaceBytes(), nil
 }
 
 func requiredSpaceBytes() uint64 {

@@ -76,7 +76,7 @@ func TestDockerGarbageCollection(t *testing.T) {
 			config.RequiredDiskSpaceMegabytes = tc.requiredMB
 			config.RequiredDockerDiskSpaceMegabytes = tc.requiredDockerMB
 
-			if err := runGarbageCollection(nil, false); err != nil {
+			if err := (&D2GFeature{}).ReclaimDiskSpace(false); err != nil {
 				t.Fatal(err)
 			}
 			expected := []string{"info"}
@@ -122,7 +122,7 @@ func TestDockerGarbageCollectionSkippedWhileTasksRunning(t *testing.T) {
 	calls := setupFakeDocker(t, t.TempDir())
 	config.RequiredDockerDiskSpaceMegabytes = unreachableMB
 
-	if err := runGarbageCollection(nil, true); err != nil {
+	if err := (&D2GFeature{}).ReclaimDiskSpace(true); err != nil {
 		t.Fatal(err)
 	}
 	if got := calls(); len(got) != 0 {
@@ -161,5 +161,36 @@ func TestDockerLowOnSpaceWaitsForContainerRemovals(t *testing.T) {
 		}
 		close(removed)
 		<-done
+	}
+}
+
+// The sweep of leaked d2g containers and networks belongs to D2G, so it
+// still runs when the Taskcluster Proxy feature is disabled.
+func TestLeakedDockerResourcesSweptWithProxyDisabled(t *testing.T) {
+	origConfig, origSweep := config, sweepStaleDockerResources
+	t.Cleanup(func() { config, sweepStaleDockerResources = origConfig, origSweep })
+
+	sweeps := 0
+	sweepStaleDockerResources = func() { sweeps++ }
+	features := []Feature{&TaskclusterProxyFeature{}, &D2GFeature{}}
+
+	config = &gwconfig.Config{}
+	config.EnableTaskclusterProxy = false
+	config.EnableD2G(t)
+	if err := initialiseEnabledFeatures(features); err != nil {
+		t.Fatal(err)
+	}
+	if sweeps != 1 {
+		t.Errorf("Expected 1 sweep with d2g enabled and proxy disabled, got %v", sweeps)
+	}
+
+	sweeps = 0
+	config = &gwconfig.Config{}
+	config.EnableTaskclusterProxy = true
+	if err := initialiseEnabledFeatures(features); err != nil {
+		t.Fatal(err)
+	}
+	if sweeps != 0 {
+		t.Errorf("Expected no sweep with d2g disabled, got %v", sweeps)
 	}
 }
