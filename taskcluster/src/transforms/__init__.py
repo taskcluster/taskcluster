@@ -167,26 +167,25 @@ def parameterize_mounts(config, tasks):
     for task in tasks:
         # OS/arch suffix of the Go and golangci-lint downloads, e.g. darwin-arm64
         platform = task.pop("mount-platform", "linux-amd64")
+        values = dict(
+            go_version=go_version,
+            golangci_lint_version=golangci_lint_version,
+            rust_version=rust_version,
+            node_version=node_version,
+            uv_version=uv_version,
+            platform=platform,
+            # those downloads are zip files for Windows, tarballs otherwise
+            archive_format="zip" if platform.startswith("windows-") else "tar.gz",
+        )
         mounts = task.get("worker", {}).get("mounts")
         if mounts:
             for mount in mounts:
                 if "content" in mount:
                     if mount["content"].get("url"):
-                        mount["content"]["url"] = mount["content"]["url"].format(
-                                go_version=go_version,
-                                golangci_lint_version=golangci_lint_version,
-                                rust_version=rust_version,
-                                node_version=node_version,
-                                uv_version=uv_version,
-                                platform=platform)
-                if mount.get("directory"):
-                    mount["directory"] = mount["directory"].format(
-                            go_version=go_version,
-                            golangci_lint_version=golangci_lint_version,
-                            rust_version=rust_version,
-                            node_version=node_version,
-                            uv_version=uv_version,
-                            platform=platform)
+                        mount["content"]["url"] = mount["content"]["url"].format(**values)
+                for key in ("directory", "format"):
+                    if mount.get(key):
+                        mount[key] = mount[key].format(**values)
         yield task
 
 

@@ -45,26 +45,86 @@ def bare_docker_worker(config, job, taskdesc):
     worker["command"] = ["/bin/bash", "-ec", "".join(command)]
 
 
-@run_task_using("generic-worker", "bare", schema=BareSchema, defaults=bare_defaults)
-def bare_generic_worker(config, job, taskdesc):
+# Go toolchain environment and checkout of the revision under test, for
+# `using: go`. The kind provides the Go mount (and, on Windows, MinGit in
+# `git`). These go through str.format(**params), so literal braces are doubled.
+GO_SETUP_POSIX = """\
+set -vx
+export CGO_ENABLED=0
+export GOROOT="$(pwd)/$GO_VERSION/go"
+export GOPATH="$(pwd)/gopath$GO_RELEASE"
+export PATH="${{GOPATH}}/bin:${{GOROOT}}/bin:$(pwd)/bin:${{PATH}}"
+git --version
+go version
+go env
+git config --global --add safe.directory "$(pwd)/taskcluster"
+if [ ! -d taskcluster/.git ]; then
+  git clone {head_repository} taskcluster
+fi
+cd taskcluster
+git config advice.detachedHead false
+git fetch {head_repository} "${{GITHUB_SHA}}"
+git checkout -f "${{GITHUB_SHA}}"
+git reset --hard "${{GITHUB_SHA}}"
+git clean -fd
+"""
+
+GO_SETUP_WINDOWS = [
+    "set CGO_ENABLED=0",
+    r"set GOROOT=%CD%\%GO_VERSION%\go",
+    r"set GOPATH=%CD%\gopath%GO_RELEASE%",
+    r"set PATH=%CD%\git\cmd;%GOPATH%\bin;%GOROOT%\bin;%CD%\bin;%PATH%",
+    "git version",
+    "go version",
+    "go env",
+    "git config --global core.autocrlf false",
+    r'git config --global --add safe.directory "%CD:\=/%/taskcluster"',
+    r"if not exist taskcluster\.git git clone {head_repository} taskcluster",
+    "cd taskcluster",
+    "git config advice.detachedHead false",
+    "git fetch {head_repository} %GITHUB_SHA%",
+    "git checkout -f %GITHUB_SHA%",
+    "git reset --hard %GITHUB_SHA%",
+    "git clean -fd",
+]
+
+
+class GoSchema(Schema, forbid_unknown_fields=False):
+    using: str
+    command: Union[str, list[str]]
+    install: Union[str, list[str], None] = None
+
+
+def _generic_worker_command(config, job, taskdesc, setup):
+    """Set the payload command: setup, then install, then command. Posix
+    tasks run them as one bash script; Windows tasks run each list item as a
+    separate command."""
     run = job['run']
     worker = taskdesc['worker'] = job['worker']
     is_win = worker['os'] == 'windows'
 
     params = config.params
-    command = []
-    install = run.get("install")
-    if install:
-        if isinstance(install, list):
-            command.extend([c.format(**params) for c in install])
-        else:
-            command.append(install.format(**params))
-    if isinstance(run["command"], list):
-        command.extend([c.format(**params) for c in run["command"]])
-    else:
-        command.append(run["command"].format(**params))
+    command = [c.format(**params) for c in setup]
+    for key in ("install", "command"):
+        value = run.get(key)
+        if isinstance(value, list):
+            command.extend([c.format(**params) for c in value])
+        elif value:
+            command.append(value.format(**params))
 
     if is_win:
         worker["command"] = command
     else:
         worker["command"] = [["/bin/bash", "-ec", "\n".join(command)]]
+
+
+@run_task_using("generic-worker", "bare", schema=BareSchema, defaults=bare_defaults)
+def bare_generic_worker(config, job, taskdesc):
+    _generic_worker_command(config, job, taskdesc, [])
+
+
+@run_task_using("generic-worker", "go", schema=GoSchema)
+def go_generic_worker(config, job, taskdesc):
+    is_win = job['worker']['os'] == 'windows'
+    setup = GO_SETUP_WINDOWS if is_win else [GO_SETUP_POSIX]
+    _generic_worker_command(config, job, taskdesc, setup)
