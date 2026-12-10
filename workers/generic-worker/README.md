@@ -462,10 +462,11 @@ and reports back results to the queue.
            (Windows). The worker doesn't fix this itself, since the cause is unknown.
     88     Not able to look up the program named on stdin.
     89     The config file, a program the worker runs, the working directory, tasksDir,
-           cachesDir, downloadsDir, reservedArtifactsDir, or a directory above one of
-           them, can be changed by someone other than root (posix) or SYSTEM and
-           Administrators (Windows). The config file must also be unreadable by others.
-           The worker doesn't fix this itself, since the cause is unknown.
+           cachesDir, downloadsDir, reservedArtifactsDir, a state file in the working
+           directory, or a directory above one of them, can be changed by someone other
+           than root (posix) or SYSTEM and Administrators (Windows). The config file and
+           state files must also be unreadable by others. The worker doesn't fix this
+           itself, since the cause is unknown.
 ```
 <!-- HELP END -->
 
