@@ -64,6 +64,23 @@ updates:
           - "minor"
           - "patch"
 
+  # Maintain node dependencies for @taskcluster/client-test
+  - package-ecosystem: "npm"
+    directory: "/clients/client-test"
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 7
+    rebase-strategy: "disabled"
+    groups:
+      # Groups together all minor/patch version updates for dependencies
+      client-test-node-deps:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
   # Maintain cargo dependencies for taskcluster-client-rust
   - package-ecosystem: "cargo"
     directory: "/clients/client-rust"
