@@ -5,6 +5,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -138,10 +139,21 @@ func incrementCounterInCacheDir(dir string) [][]string {
 	}
 }
 
+// goBinary returns the path of the go binary in the worker's PATH. Tasks name
+// it by path, since programs named without a '/' are looked up in the task's
+// PATH, which may not contain it.
+func goBinary() string {
+	goPath, err := exec.LookPath("go")
+	if err != nil {
+		panic(fmt.Errorf("could not find go in PATH: %w", err))
+	}
+	return goPath
+}
+
 func GoEnv() [][]string {
 	return [][]string{
 		{
-			"go",
+			goBinary(),
 			"env",
 		},
 		{
@@ -152,7 +164,7 @@ func GoEnv() [][]string {
 			"go",
 		},
 		{
-			"go",
+			goBinary(),
 			"version",
 		},
 	}
@@ -173,7 +185,7 @@ func logOncePerSecond(count uint, file string) [][]string {
 func goRun(goFile string, args ...string) [][]string {
 	copy := copyTestdataFile(goFile)
 	run := []string{
-		"go",
+		goBinary(),
 		"run",
 		goFile,
 	}

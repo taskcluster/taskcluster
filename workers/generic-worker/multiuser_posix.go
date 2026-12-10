@@ -87,11 +87,15 @@ func (task *TaskRun) newCommandForInteractive(cmd []string, env []string, ctx co
 	} else {
 		processCmd, err = process.NewCommandContext(ctx, cmd, taskDir, env, task.pd)
 	}
-
-	return processCmd.Cmd, err
+	if err != nil {
+		return nil, err
+	}
+	resolveProgramAsTaskUser(processCmd.Cmd, task.pd)
+	return processCmd.Cmd, nil
 }
 
 func (task *TaskRun) prepareCommand(index int) *CommandExecutionError {
+	resolveProgramAsTaskUser(task.Commands[index].Cmd, task.pd)
 	return nil
 }
 

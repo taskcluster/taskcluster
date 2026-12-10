@@ -240,6 +240,9 @@ func main() {
 	case arguments["cat-file"]:
 		err := fileutil.CatFile(arguments["--cat-file"].(string), os.Stdout)
 		exitOnError(CANT_CAT_FILE, err, "Error writing file %v to stdout", arguments["--cat-file"].(string))
+	case arguments["lookpath"]:
+		err := lookPath(os.Stdin, os.Stdout)
+		exitOnError(CANT_LOOK_UP_PROGRAM, err, "Error looking up program")
 	case arguments["create-file"]:
 		_, err := fileutil.CreateFile(arguments["--root"].(string), arguments["--create-file"].(string))
 		exitOnError(CANT_CREATE_FILE, err, "Error creating file %v", arguments["--create-file"].(string))
