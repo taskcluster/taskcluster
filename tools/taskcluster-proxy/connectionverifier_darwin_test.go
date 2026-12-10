@@ -5,6 +5,7 @@ package main
 import (
 	"net"
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -70,4 +71,36 @@ func TestLookupUIDWithLsofFiltersProxyPID(t *testing.T) {
 	_, err = lookupUIDWithLsof(clientAddr, os.Getpid())
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "no UID found")
+}
+
+func TestLookupUIDWithLsofIgnoresPATH(t *testing.T) {
+	// A different lsof earlier on PATH must not be used: the lookup runs
+	// the system lsof by absolute path.
+	fakeDir := t.TempDir()
+	fake := "#!/bin/sh\necho p1\necho u4242\n"
+	require.NoError(t, os.WriteFile(filepath.Join(fakeDir, "lsof"), []byte(fake), 0o755))
+	t.Setenv("PATH", fakeDir+string(os.PathListSeparator)+os.Getenv("PATH"))
+
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	defer ln.Close()
+
+	done := make(chan net.Conn, 1)
+	go func() {
+		conn, _ := ln.Accept()
+		done <- conn
+	}()
+
+	client, err := net.Dial("tcp", ln.Addr().String())
+	require.NoError(t, err)
+	defer client.Close()
+
+	server := <-done
+	defer server.Close()
+
+	clientAddr := server.RemoteAddr().(*net.TCPAddr)
+
+	uid, err := lookupUIDWithLsof(clientAddr, 0)
+	require.NoError(t, err)
+	assert.Equal(t, uint32(os.Getuid()), uid)
 }
