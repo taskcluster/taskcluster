@@ -73,7 +73,7 @@ tasks:
           test $(git status --porcelain | wc -l) == 0
           go install ./...
   taskcluster-proxy-macos:
-    description: test taskcluster-proxy on macOS (the tools task runs on Linux only)
+    description: test taskcluster-proxy on macOS
     worker-type: gw-ci-macos
     mount-platform: darwin-arm64
     # the macOS pool is not available to untrusted pull requests
