@@ -1,7 +1,6 @@
 {
   "accessToken": "j2Z6zW2QSLehailBXlosdw9e2Ti8R_Qh2M4buAEQfsMA",
   "clientId": "static/generic-worker-compose-client",
-  "ed25519SigningKeyLocation": "/etc/generic-worker/ed25519_key",
   "headlessTasks": true,
   "livelogExecutable": "/usr/local/bin/livelog",
   "livelogExposePort": 59999,
@@ -10,6 +9,7 @@
   "publicIP": "127.0.0.1",
   "requiredDiskSpaceMegabytes": 512,
   "rootURL": "http://taskcluster",
+  "signingKeysDir": "/etc/generic-worker/signing-keys",
   "taskclusterProxyExecutable": "/usr/local/bin/taskcluster-proxy",
   "workerId": "generic-worker",
   "workerType": "generic-worker"

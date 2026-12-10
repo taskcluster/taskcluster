@@ -194,6 +194,15 @@ type (
 		//
 		// Since: generic-worker 5.3.0
 		//
+		// If the worker has an ML-DSA-65 signing key (see worker config
+		// setting `signingKeysDir`), artifact
+		// `public/chain-of-trust.json.mldsa65.sig` is also generated,
+		// containing a detached ML-DSA-65 signature of
+		// `public/chain-of-trust.json`, with context string
+		// `taskcluster-chain-of-trust-v1`.
+		//
+		// Since: generic-worker 118.1.0
+		//
 		// Tasks may inject additional data into the certificate by writing them
 		// as json to file chain-of-trust-additional-data.json in the task
 		// directory.
@@ -1010,7 +1019,7 @@ func JSONSchema() string {
           "type": "boolean"
         },
         "chainOfTrust": {
-          "description": "Artifacts named ` + "`" + `public/chain-of-trust.json` + "`" + ` and\n` + "`" + `public/chain-of-trust.json.sig` + "`" + ` should be generated which will\ninclude information for downstream tasks to build a level of trust\nfor the artifacts produced by the task and the environment it ran in.\n\nSince: generic-worker 5.3.0\n\nTasks may inject additional data into the certificate by writing them\nas json to file chain-of-trust-additional-data.json in the task\ndirectory.\n\nSince: generic-worker 81.0.0",
+          "description": "Artifacts named ` + "`" + `public/chain-of-trust.json` + "`" + ` and\n` + "`" + `public/chain-of-trust.json.sig` + "`" + ` should be generated which will\ninclude information for downstream tasks to build a level of trust\nfor the artifacts produced by the task and the environment it ran in.\n\nSince: generic-worker 5.3.0\n\nIf the worker has an ML-DSA-65 signing key (see worker config\nsetting ` + "`" + `signingKeysDir` + "`" + `), artifact\n` + "`" + `public/chain-of-trust.json.mldsa65.sig` + "`" + ` is also generated,\ncontaining a detached ML-DSA-65 signature of\n` + "`" + `public/chain-of-trust.json` + "`" + `, with context string\n` + "`" + `taskcluster-chain-of-trust-v1` + "`" + `.\n\nSince: generic-worker 118.1.0\n\nTasks may inject additional data into the certificate by writing them\nas json to file chain-of-trust-additional-data.json in the task\ndirectory.\n\nSince: generic-worker 81.0.0",
           "title": "Enable generation of signed Chain of Trust artifacts",
           "type": "boolean"
         },

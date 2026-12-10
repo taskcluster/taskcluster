@@ -13,7 +13,7 @@ run_standalone() {
     echo "{"
     echo '  "accessToken": "---access--token---,'
     echo '  "clientId": "---client-id----",'
-    echo '  "ed25519SigningKeyLocation": "/etc/generic-worker/ed25519_key",'
+    echo '  "signingKeysDir": "/etc/generic-worker/signing-keys",'
     echo '  "headlessTasks": true,'
     echo '  "livelogExecutable": "/usr/local/bin/livelog",'
     echo '  "publicIP": "127.1.2.3",'
@@ -60,7 +60,7 @@ run_static() {
     echo '    "workerPoolID": "docker-compose/generic-worker"'
     echo '  },'
     echo '  "workerConfig": {'
-    echo '    "ed25519SigningKeyLocation": "/etc/generic-worker/ed25519_key",'
+    echo '    "signingKeysDir": "/etc/generic-worker/signing-keys",'
     echo '    "headlessTasks": true',
     echo '    "requiredDiskSpaceMegabytes": 512'
     echo '  }'

@@ -33,3 +33,10 @@ func printEnvVar(varName string) [][]string {
 		},
 	}
 }
+
+// keysTestDir returns a directory for the key generator tests. The insecure
+// engine doesn't check where keys are.
+func keysTestDir(t *testing.T) string {
+	t.Helper()
+	return t.TempDir()
+}

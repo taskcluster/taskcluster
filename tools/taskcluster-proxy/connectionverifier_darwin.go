@@ -94,7 +94,8 @@ func lookupUIDWithLsof(addr *net.TCPAddr, proxyPID int) (uint32, error) {
 	// -F pu: output PID ('p' prefix) and UID ('u' prefix) fields
 	// -sTCP:ESTABLISHED: only established connections
 	// -n -P: no DNS/port name resolution
-	out, err := exec.CommandContext(ctx, "lsof",
+	// Absolute path, so the result does not depend on the proxy's PATH.
+	out, err := exec.CommandContext(ctx, "/usr/sbin/lsof",
 		"-i", fmt.Sprintf("tcp@%s:%d", hostPart, addr.Port),
 		"-sTCP:ESTABLISHED",
 		"-F", "pu",

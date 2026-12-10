@@ -21,6 +21,7 @@ and reports back results to the queue.
                                             [--worker-runner-protocol-pipe PIPE]
     generic-worker show-payload-schema
     generic-worker new-ed25519-keypair      --file ED25519-PRIVATE-KEY-FILE
+    generic-worker new-keypairs             --dir SIGNING-KEYS-DIR
     generic-worker cat-file                 --cat-file CAT-FILE
     generic-worker lookpath
     generic-worker create-file              --root ROOT --create-file CREATE-FILE
@@ -45,6 +46,19 @@ and reports back results to the queue.
                                             compliant private/public key pair. The public
                                             key will be written to stdout and the private
                                             key will be written to the specified file.
+    new-keypairs                            This will generate every kind of Chain of Trust
+                                            signing key that this version of generic-worker
+                                            supports, and that doesn't already exist in the
+                                            specified directory (see config setting
+                                            signingKeysDir). Existing private keys are
+                                            never overwritten, so it is safe to run again,
+                                            for example after upgrading generic-worker. The
+                                            files written are:
+                                              * ed25519.key / ed25519.pub
+                                              * mldsa65.key / mldsa65.pub (ML-DSA-65)
+                                            Private keys (*.key) are base64-encoded 32 byte
+                                            seeds. Public keys (*.pub) are base64-encoded
+                                            raw public keys.
     cat-file                                This will write the contents of the specified
                                             file to stdout. Intended for internal use.
     lookpath                                This will look up the program named on stdin in
@@ -78,6 +92,8 @@ and reports back results to the queue.
                                             to. The parent directory must already exist.
                                             If the file exists it will be overwritten,
                                             otherwise it will be created.
+    --dir SIGNING-KEYS-DIR                  The directory to write the signing keys to. It
+                                            will be created if it doesn't already exist.
     --cat-file CAT-FILE                     The path to the file to write to stdout.
     --root ROOT                             The directory that --create-file, --create-dir
                                             and --archive-dst must stay inside of, even
@@ -112,7 +128,10 @@ and reports back results to the queue.
                                             to talk to taskcluster queue.
           clientId                          Taskcluster client ID used by generic worker to
                                             talk to taskcluster queue.
-          ed25519SigningKeyLocation         The ed25519 signing key for signing artifacts with.
+          ed25519SigningKeyLocation         The file containing the ed25519 private key for
+                                            signing Chain of Trust artifacts. Not required
+                                            if signingKeysDir is set and contains
+                                            ed25519.key.
           rootURL                           The root URL of the taskcluster deployment to which
                                             clientId and accessToken grant access. For example,
                                             'https://firefox-ci-tc.services.mozilla.com/'.
@@ -350,6 +369,14 @@ and reports back results to the queue.
                                             for machines running in production, such as on AWS
                                             EC2 spot instances. Use with caution!
                                             [default: false]
+          signingKeysDir                    A directory containing Chain of Trust signing
+                                            keys, as created by the new-keypairs target.
+                                            Chain of Trust artifacts are signed with
+                                            ed25519.key (unless ed25519SigningKeyLocation
+                                            is set, which takes precedence), and also with
+                                            mldsa65.key (ML-DSA-65), if present, producing
+                                            an additional chain-of-trust.json.mldsa65.sig
+                                            artifact.
           taskclusterProxyExecutable        Filepath of taskcluster-proxy executable to use; see
                                             https://github.com/taskcluster/taskcluster/tree/main/tools/taskcluster-proxy
                                             [default: "taskcluster-proxy"]
@@ -423,8 +450,16 @@ and reports back results to the queue.
     79     Not able to create file at --create-file path.
     80     Not able to create directory at --create-dir path.
     81     Not able to unarchive --archive-src to --archive-dst.
-    82     Missing ed25519 private key. Did you run generic-worker new-ed25519-keypair?
-    85     Not able to look up the program named on stdin.
+    82     Missing ed25519 private key. Did you run generic-worker new-keypairs (or
+           new-ed25519-keypair)?
+    84     Not able to get worker status.
+    85     Not able to create keypairs in --dir directory.
+    86     The ML-DSA-65 private key mldsa65.key in config setting signingKeysDir is
+           invalid.
+    87     A Chain of Trust private key, or a directory above it, can be read, created or
+           replaced by someone other than root (posix) or SYSTEM and Administrators
+           (Windows). The worker doesn't fix this itself, since the cause is unknown.
+    88     Not able to look up the program named on stdin.
 ```
 <!-- HELP END -->
 
