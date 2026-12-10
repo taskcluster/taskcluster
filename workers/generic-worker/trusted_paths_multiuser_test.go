@@ -72,9 +72,18 @@ func wantUntrusted(t *testing.T, err error, path string) {
 	if !errors.As(err, &ue) {
 		t.Fatalf("Expected %v to be reported as untrusted, but got: %v", path, err)
 	}
-	if !strings.EqualFold(filepath.Clean(ue.Path), filepath.Clean(path)) {
+	if !strings.EqualFold(resolved(ue.Path), resolved(path)) {
 		t.Fatalf("Expected %v to be reported as untrusted, but got: %v", path, err)
 	}
+}
+
+// resolved returns path with symlinks resolved, since safefs reports the paths
+// it walks (e.g. /private/var on macOS, where /var is a symlink).
+func resolved(path string) string {
+	if r, err := filepath.EvalSymlinks(path); err == nil {
+		return r
+	}
+	return filepath.Clean(path)
 }
 
 func TestTrustedPathsAccepted(t *testing.T) {
