@@ -17,7 +17,7 @@ The following best practices relate to Javascript applications and libraries, bu
 
 Projects should be easy for new contributors to get started on quickly and independently.
 Include a section in the repository's `README.md` describing how to get started modifying the code.
-Services with a lockfile should suggest that contributors run `yarn install --immutable`, while libraries should use `yarn`; after that, run `yarn test`.
+Services with a lockfile should suggest that contributors run `pnpm install --frozen-lockfile`, while libraries should use `pnpm install`; after that, run `pnpm test`.
 The test run should be successful, even if it skips many of the tests.
 
 ## Hard Dependencies
@@ -27,7 +27,7 @@ For example, azure libraries naturally require an Azure account to test against;
 Similarly, services with database backends cannot be realistically tested without access to a database server.
 
 In such cases, it is OK for the tests to refuse to run at all without configuration for the external services.
-Instead, `yarn test` should fail immediately with a clear message suggesting how to set up access.
+Instead, `pnpm test` should fail immediately with a clear message suggesting how to set up access.
 In some cases, this can be accomplished with a `docker` command (e.g., to run RabbitMQ or Postgres); others might require a free-tier account at a hosted service.
 
 ## Getting Secrets
@@ -46,7 +46,7 @@ For Taskcluster credentials, include the necessary credentials in a role named `
 Then instruct users how to get those scopes:
 
 > To run *all* tests, you will need appropriate Taskcluster credentials.
-> Using [taskcluster-cli](https://github.com/taskcluster/taskcluster-cli), run `eval $(taskcluster signin --scopes assume:project:taskcluster:tests:taskcluster-secrets)`, then run `yarn test` again.
+> Using [taskcluster-cli](https://github.com/taskcluster/taskcluster-cli), run `eval $(taskcluster signin --scopes assume:project:taskcluster:tests:taskcluster-secrets)`, then run `pnpm test` again.
 
 # Writing Tests
 
@@ -84,7 +84,7 @@ Do not use `before` or `after` -- they work unreliably with the TDD flavor.
 
 ## Test Organization
 
-Name the test files `test/*_test.js`, so they will be matched by the `yarn test` script given below.
+Name the test files `test/*_test.js`, so they will be matched by the `pnpm test` script given below.
 Naming of test scripts is at your discretion, but a common pattern is to name the tests for code in `src/foo.js`, `test/foo_test.js`.
 Test files should require production code from `../src/`: `import foo from '../src/foo.js'`.
 
@@ -111,7 +111,7 @@ Include any shared test-specific code in `test/helpers.js`.
 
 ## Debug Output
 
-A `yarn test` without any other options should produce a clean mocha report with lots of checkmarks (and `-` for skips).
+A `pnpm test` without any other options should produce a clean mocha report with lots of checkmarks (and `-` for skips).
 To include logging output in tests, use the `debug` module so that the output is hidden by default.
 When a dependent library unconditionally writes output to stdout, it's OK to leave that output interspersed with the mocha output.
 

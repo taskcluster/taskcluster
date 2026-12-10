@@ -250,14 +250,13 @@ const check_pr = async prUrl => {
   console.log(`changed files (${files.length}):\n${files.map(f => `  ${f}`).join('\n')}`);
 
   // files that do not require a changelog entry if they are the only thing changed.  This
-  // is similar to the list in .gitattributes., along with yarn and package.json
+  // is similar to the list in .gitattributes., along with pnpm and package.json
   const boringFiles = [
-    /yarn\.lock$/,
+    /pnpm-(lock|workspace)\.yaml$/,
     /package\.json$/,
     /requirements\.txt$/,
     /Cargo\.(lock|toml)$/,
     /^go\.(mod|sum)$/,
-    /^\.yarn$/,
     /^README.md$/,
     /^\.all-contributorsrc/,
     /^\.taskcluster.yml/,

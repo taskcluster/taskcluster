@@ -207,4 +207,4 @@ This will generate a temporary References instance containing only information a
 
 # Development
 
-The usual `yarn` and `yarn test` will run tests for this library.
+The usual `pnpm install` and `pnpm test` will run tests for this library.

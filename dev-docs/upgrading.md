@@ -17,12 +17,12 @@ As listed above, it is best to also update the workers. This can be done by down
 
 ## Step 4: Upgrading Taskcluster itself
 
-Once all changes are pulled, in `dev-config.yml` you should update the docker image that it used for the pods. This can be an upstream one, or one that you build yourself using `yarn build` and push to an image repository.
-With the image edited, the next step is to run `yarn dev:apply` to update all Kubernetes pods. If this succeeds you can move on to the next step.
+Once all changes are pulled, in `dev-config.yml` you should update the docker image that it used for the pods. This can be an upstream one, or one that you build yourself using `pnpm build` and push to an image repository.
+With the image edited, the next step is to run `pnpm dev:apply` to update all Kubernetes pods. If this succeeds you can move on to the next step.
 
 ## Step 5: Database schema upgrade
 
-Taskcluster should always be backwards-compatible with older database schemas, but you may miss out on new features. You may execute `yarn dev:db:upgrade` or look at [these docs](https://docs.taskcluster.net/docs/manual/deploying/database#upgrades) for more information, this will depend on your set up.
+Taskcluster should always be backwards-compatible with older database schemas, but you may miss out on new features. You may execute `pnpm dev:db:upgrade` or look at [these docs](https://docs.taskcluster.net/docs/manual/deploying/database#upgrades) for more information, this will depend on your set up.
 This should be everything and the upgrade should be done at this point.
 
 ## Extra information

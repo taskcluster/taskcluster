@@ -95,7 +95,6 @@ tasks.push({
     utils.step({ title: `Setting corepack version ${corepackVersion}` });
 
     for (const file of [
-      'Dockerfile',
       'ui/Dockerfile',
       'cloudbuild.yaml',
       'taskcluster/docker/browser-test/Dockerfile',
@@ -110,25 +109,33 @@ tasks.push({
 });
 
 /**
- * Update the yarn version to match everywhere, treating that in `package.json`
+ * Update the pnpm version to match everywhere, treating that in `package.json`
  * as authoritative.
  */
 tasks.push({
-  title: 'Yarn Version',
-  provides: ['target-yarn-version'],
+  title: 'pnpm Version',
+  provides: ['target-pnpm-version'],
   run: async (_requirements, utils) => {
-    const yarnVersion = (await readRepoJSON('package.json')).packageManager;
-    if (!yarnVersion?.match(/yarn@[0-9.]+/)) {
-      throw new Error(`invalid yarn version ${yarnVersion} in package.json`);
+    const packageManager = (await readRepoJSON('package.json')).packageManager;
+    const match = packageManager?.match(/^pnpm@([0-9]+\.[0-9]+\.[0-9]+)(\+.*)?$/);
+    if (!match) {
+      throw new Error(`invalid pnpm version ${packageManager} in package.json`);
     }
-    utils.step({ title: `Setting yarn version ${yarnVersion}` });
+    const pnpmVersion = match[1];
+    utils.step({ title: `Setting pnpm version ${pnpmVersion}` });
 
     for (const file of ['ui/package.json']) {
       utils.status({ message: file });
       await modifyRepoJSON(file, contents => {
-        contents.packageManager = yarnVersion;
+        contents.packageManager = packageManager;
         return contents;
       });
+    }
+
+    // the monoimage installs pnpm with npm rather than corepack
+    for (const file of ['Dockerfile']) {
+      utils.status({ message: file });
+      await modifyRepoFile(file, contents => contents.replace(/pnpm@[0-9.]+/g, `pnpm@${pnpmVersion}`));
     }
   },
 });

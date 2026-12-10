@@ -5,11 +5,11 @@ This directory contains "snippets" that will be combined into the Changelog of t
 
 ## Writing a Changelog
 
-To write a changelog entry, use `yarn changelog`, giving the issue or bug if one exists, and a level.
+To write a changelog entry, use `pnpm changelog`, giving the issue or bug if one exists, and a level.
 For example:
 
 ```shell
-yarn changelog --issue 1234 --minor --developers
+pnpm changelog --issue 1234 --minor --developers
 ```
 
 ## File Format
@@ -77,7 +77,7 @@ For example:
  * silent: Changes to tests or documentation
  * silent: Minor changes or fixes to UI
  * silent: Dependency changes
- * silent: Changes to developer infrastructure such as `yarn generate` or `yarn lint`
+ * silent: Changes to developer infrastructure such as `pnpm generate` or `pnpm lint`
  * silent: Minor bugfixes where the bugs did not impact many users
 
 ## Snippet Text

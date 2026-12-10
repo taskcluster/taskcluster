@@ -3,39 +3,28 @@
 
 FROM node:26.15.0 AS build
 
-RUN mkdir -p /base/cache
-ENV YARN_CACHE_FOLDER=/base/cache
+RUN npm install -g pnpm@12.29.0
 
-# prepare top level dependencies
-RUN mkdir -p /base/yarn
-COPY /yarn.lock /.yarnrc.yml /package.json /base/yarn/
-COPY /.yarn /base/yarn/.yarn/
-# prepare ui dependencies
-RUN mkdir -p /base/yarn-ui
-COPY /ui/yarn.lock /.yarnrc.yml /ui/package.json /base/yarn-ui/
-COPY /.yarn /base/yarn-ui/.yarn/
-# prepare clients/client dependencies
-RUN mkdir -p /base/yarn-client
-COPY /clients/client/yarn.lock /.yarnrc.yml /clients/client/package.json /base/yarn-client/
-COPY /.yarn /base/yarn-client/.yarn/
-
-# install all dependencies
-WORKDIR /base/yarn-client
-RUN npm install -g corepack@0.37.0 && \
-    yarn workspaces focus --all --production
-WORKDIR /base/yarn
-RUN yarn workspaces focus --all --production
-WORKDIR /base/yarn-ui
-RUN yarn install --immutable && \
-    mkdir -p /base/app/ui /base/app/clients/client && \
-    cp -r /base/yarn/node_modules /base/app/ && \
-    cp -r /base/yarn-ui/node_modules /base/app/ui/ && \
-    cp -r /base/yarn-client/node_modules /base/app/clients/client/
+# fetch all dependencies into the store using only the lockfiles, so this layer
+# stays cached until they change
+RUN mkdir -p /base/pnpm /base/pnpm-ui /base/pnpm-client
+COPY /pnpm-lock.yaml /pnpm-workspace.yaml /package.json /base/pnpm/
+COPY /ui/pnpm-lock.yaml /ui/pnpm-workspace.yaml /ui/package.json /base/pnpm-ui/
+COPY /clients/client/pnpm-lock.yaml /clients/client/package.json /base/pnpm-client/
+RUN cd /base/pnpm && pnpm fetch --prod --store-dir /base/store && \
+    cd /base/pnpm-ui && pnpm fetch --store-dir /base/store && \
+    cd /base/pnpm-client && pnpm fetch --prod --store-dir /base/store
 
 # copy the repository into the image, including the entrypoint
 WORKDIR /base/app
 COPY . /base/app
 RUN chmod +x entrypoint
+
+# install dependencies from the store; clients/client is installed here rather
+# than by the root preinstall script
+RUN cd /base/app/clients/client && pnpm install --offline --frozen-lockfile --prod --store-dir /base/store && \
+    cd /base/app && pnpm install --offline --frozen-lockfile --prod --ignore-scripts --store-dir /base/store && \
+    cd /base/app/ui && pnpm install --offline --frozen-lockfile --store-dir /base/store
 
 # Write out the DockerFlow-compatible version.json file
 ARG DOCKER_FLOW_VERSION
@@ -47,7 +36,7 @@ fi
 
 # Build the UI and discard everything else in that directory
 WORKDIR /base/app/ui
-RUN yarn build
+RUN pnpm build
 WORKDIR /base/app
 
 # clean up some unnecessary and potentially large stuff
@@ -64,9 +53,10 @@ RUN /bin/bash -c "\
 
 FROM node:26.15.0-alpine AS image
 RUN apk --no-cache add --update bash nginx nginx-mod-http-brotli
-# node:26 images no longer ship yarn; yarn classic defers to the vendored
-# release in .yarnrc.yml's yarnPath
-RUN npm install -g yarn@1.22.22 && npm cache clean --force
+# the entrypoint runs package.json scripts with pnpm. node_modules holds only
+# production dependencies, so stop pnpm from reinstalling before each script
+RUN npm install -g pnpm@12.29.0 && npm cache clean --force
+ENV PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false
 COPY --from=build --chown=1000:1000 /base/app /app
 ENV HOME=/app
 WORKDIR /app

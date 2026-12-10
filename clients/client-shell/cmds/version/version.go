@@ -43,7 +43,7 @@ var (
 	}
 
 	// VersionNumber is a formatted string with the version information. This is
-	// filled in by `yarn release`
+	// filled in by `pnpm release`
 	VersionNumber = "118.1.0"
 )
 

@@ -2,7 +2,7 @@
 # sha256 of every toolchain archive that release tasks download, keyed by the
 # exact download URL (see _TOOLCHAINS in src/release.py). generic-worker checks
 # the hash before extracting the archive. This file is maintained by
-# `yarn generate`, which fetches the official checksum for new versions of
+# `pnpm generate`, which fetches the official checksum for new versions of
 # .go-version, package.json engines.node,
 # clients/client-rust/rust-toolchain.toml and .uv-version. Hashes already
 # here are never re-fetched, so fix a wrong one by deleting its line and

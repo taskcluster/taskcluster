@@ -263,12 +263,12 @@ const printCompletion = label => {
 
 const initialGenerate = async ({ dryRun, label }) => {
   try {
-    await run('yarn', ['generate'], { dryRun });
+    await run('pnpm', ['generate'], { dryRun });
   } catch (err) {
     if (err.exitCode === undefined) {
       throw err;
     }
-    console.log(`Initial yarn generate failed after ${label} update: ${err.message}`);
+    console.log(`Initial pnpm generate failed after ${label} update: ${err.message}`);
     console.log('Continuing before the final generate.');
   }
 };
@@ -323,9 +323,9 @@ export const applyNode = async options => {
 
   if (nodeChanged) {
     await initialGenerate({ dryRun, label: 'Node.js' });
-    await run('yarn', ['install'], { dryRun });
+    await run('pnpm', ['install'], { dryRun });
   }
-  await run('yarn', ['generate'], { dryRun });
+  await run('pnpm', ['generate'], { dryRun });
 
   if (nodeChanged) {
     await writeChangelog({
@@ -402,7 +402,7 @@ export const applyGo = async options => {
     await run('go', ['mod', 'tidy'], { dryRun });
     await run('go', ['fmt', './...'], { dryRun });
     await run('go', ['tool', 'goimports', '-w', '.'], { dryRun });
-    await run('yarn', ['generate'], { dryRun });
+    await run('pnpm', ['generate'], { dryRun });
   }
 
   if (goChanged) {

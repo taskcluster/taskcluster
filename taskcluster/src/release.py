@@ -126,15 +126,15 @@ _LOCAL_STAGING_TAG = "git tag -f v${{RELEASE_VERSION}}"
 _VERIFY_RELEASE_TAG = 'test "$(git rev-parse "v${{RELEASE_VERSION}}^{{commit}}")" = "$(git rev-parse HEAD)"'
 
 
-def toolchain_setup(toolchains, yarn_install, staging):
+def toolchain_setup(toolchains, pnpm_install, staging):
     """Return (install lines, mounts) for a release task that needs the given
     toolchains (a subset of go, rust, node, uv). Toolchains are always installed
     in the order go, rust, node, uv, then the checkout (with the vX.Y.Z tag at
-    HEAD), then `yarn --immutable`."""
+    HEAD), then `pnpm install --frozen-lockfile`."""
     if unknown := sorted(set(toolchains) - set(_TOOLCHAINS)):
         raise ValueError(f"unknown release toolchains: {unknown}")
-    if yarn_install and "node" not in toolchains:
-        raise ValueError("yarn-install requires the node release toolchain")
+    if pnpm_install and "node" not in toolchains:
+        raise ValueError("pnpm-install requires the node release toolchain")
     install, mounts = [], []
     for name, (mount, lines) in _TOOLCHAINS.items():
         if name in toolchains:
@@ -146,6 +146,6 @@ def toolchain_setup(toolchains, yarn_install, staging):
     else:
         install.append(_FETCH_RELEASE_TAG)
         install.append(_VERIFY_RELEASE_TAG)
-    if yarn_install:
-        install.append("yarn --immutable")
+    if pnpm_install:
+        install.append("pnpm install --frozen-lockfile")
     return install, mounts
