@@ -21,5 +21,3 @@ build windows amd64
 build windows arm64
 build darwin amd64
 build darwin arm64
-build freebsd amd64
-build freebsd arm64

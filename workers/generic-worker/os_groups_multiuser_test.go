@@ -49,9 +49,6 @@ func TestOSGroupsRespected(t *testing.T) {
 			err = host.Run("powershell", "-Command", "New-LocalGroup -Name '"+newGroup+"'")
 		case "darwin":
 			err = host.Run("/usr/sbin/dseditgroup", "-o", "create", newGroup)
-		case "freebsd":
-			// TODO: copied from Linux, probably needs changing
-			err = host.Run("/usr/sbin/groupadd", newGroup)
 		case "linux":
 			err = host.Run("/usr/sbin/groupadd", newGroup)
 		default:
@@ -66,9 +63,6 @@ func TestOSGroupsRespected(t *testing.T) {
 				err = host.Run("powershell", "-Command", "Remove-LocalGroup -Name '"+newGroup+"'")
 			case "darwin":
 				err = host.Run("/usr/sbin/dseditgroup", "-o", "delete", newGroup)
-			case "freebsd":
-				// TODO: copied from Linux, probably needs changing
-				err = host.Run("/usr/sbin/groupdel", newGroup)
 			case "linux":
 				err = host.Run("/usr/sbin/groupdel", newGroup)
 			default:
@@ -128,9 +122,6 @@ func TestOSGroupsRespectedAsCurrentUser(t *testing.T) {
 			err = host.Run("powershell", "-Command", "New-LocalGroup -Name '"+newGroup+"'")
 		case "darwin":
 			err = host.Run("/usr/sbin/dseditgroup", "-o", "create", newGroup)
-		case "freebsd":
-			// TODO: copied from Linux, probably needs changing
-			err = host.Run("/usr/sbin/groupadd", newGroup)
 		case "linux":
 			err = host.Run("/usr/sbin/groupadd", newGroup)
 		default:
@@ -145,9 +136,6 @@ func TestOSGroupsRespectedAsCurrentUser(t *testing.T) {
 				err = host.Run("powershell", "-Command", "Remove-LocalGroup -Name '"+newGroup+"'")
 			case "darwin":
 				err = host.Run("/usr/sbin/dseditgroup", "-o", "delete", newGroup)
-			case "freebsd":
-				// TODO: copied from Linux, probably needs changing
-				err = host.Run("/usr/sbin/groupdel", newGroup)
 			case "linux":
 				err = host.Run("/usr/sbin/groupdel", newGroup)
 			default:

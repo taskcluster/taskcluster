@@ -266,7 +266,7 @@ oneOf:
 
             This feature is only available on Linux. If a task
             is submitted with this feature enabled on a non-Linux,
-            posix platform (FreeBSD, macOS), the task will resolve as
+            posix platform (macOS), the task will resolve as
             `exception/malformed-payload`.
 
             Since: generic-worker 53.1.0
@@ -288,7 +288,7 @@ oneOf:
 
             This feature is only available on Linux. If a task
             is submitted with this feature enabled on a non-Linux,
-            posix platform (FreeBSD, macOS), the task will resolve as
+            posix platform (macOS), the task will resolve as
             `exception/malformed-payload`.
 
             Since: generic-worker 54.5.0

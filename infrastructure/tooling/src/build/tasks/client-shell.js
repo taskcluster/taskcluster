@@ -30,8 +30,6 @@ export default ({ tasks }) => {
           'taskcluster-darwin-arm64.tar.gz',
           'taskcluster-linux-amd64.tar.gz',
           'taskcluster-linux-arm64.tar.gz',
-          'taskcluster-freebsd-amd64.tar.gz',
-          'taskcluster-freebsd-arm64.tar.gz',
           'taskcluster-windows-arm64.zip',
           'taskcluster-windows-amd64.zip',
           artifactsDir,
@@ -39,8 +37,7 @@ export default ({ tasks }) => {
         utils,
       });
 
-      const osarch =
-        'linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64 freebsd/amd64 freebsd/arm64';
+      const osarch = 'linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64';
       const artifacts = osarch.split(' ').map(osarch => {
         const [os, arch] = osarch.split('/');
         if (os === 'windows') {

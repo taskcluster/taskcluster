@@ -1,4 +1,4 @@
-//go:build insecure && (darwin || freebsd)
+//go:build insecure
 
 package main
 

@@ -220,7 +220,7 @@ tasks:
     run:
       command:
         - |
-          :: go test: -race and -msan are only supported on linux/amd64, freebsd/amd64, darwin/amd64 and windows/amd64
+          :: go test: only enable -race and -msan on windows/amd64
           reg Query "HKLM\Hardware\Description\System\CentralProcessor\0" | find /i "Intel64" > NUL && (
             set RACE=-race
             set CGO_ENABLED_TESTS=1
