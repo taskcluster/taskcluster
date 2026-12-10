@@ -5,7 +5,7 @@ package main
 import (
 	"fmt"
 
-	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/safefs"
+	"github.com/taskcluster/taskcluster/v118/internal/safefs"
 )
 
 // checkKeyDir checks that unprivileged users can't create or replace keys in

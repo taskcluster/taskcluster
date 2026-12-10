@@ -23,6 +23,14 @@ import (
 // tests set it, so that they can run as an ordinary user.
 var trustCurrentUser = false
 
+// TrustCurrentUserForTests makes the checks also trust the account the current
+// process runs as, so that tests of packages using safefs can run as an
+// ordinary user. Only call it from TestMain, before any check runs; it can't
+// be undone. Never call it outside tests.
+func TrustCurrentUserForTests() {
+	trustCurrentUser = true
+}
+
 // UntrustedError reports a path that isn't trusted.
 type UntrustedError struct {
 	// Path is the file or directory that failed the check, which may be an

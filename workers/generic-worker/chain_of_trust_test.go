@@ -17,8 +17,8 @@ import (
 
 	"github.com/mcuadros/go-defaults"
 	tcclient "github.com/taskcluster/taskcluster/v118/clients/client-go"
+	"github.com/taskcluster/taskcluster/v118/internal/safefs"
 	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/fileutil"
-	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/safefs"
 )
 
 func TestExitCodeMissingChainOfTrustKey(t *testing.T) {
