@@ -25,6 +25,3 @@ task-defaults:
       - name: taskcluster
         mount-point: /builds/worker/checkouts
     max-run-time: 600
-    env:
-      # temporary for https://github.com/taskcluster/taskcluster/issues/3665
-      DEBUG: 'base:app'

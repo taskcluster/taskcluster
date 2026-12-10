@@ -1,4 +1,3 @@
-import { $$asyncIterator } from 'iterall';
 import { List } from 'immutable';
 
 export default class PulseIterator {
@@ -46,7 +45,7 @@ export default class PulseIterator {
     return Promise.reject(error);
   }
 
-  [$$asyncIterator]() {
+  [Symbol.asyncIterator]() {
     return this;
   }
 
