@@ -14,12 +14,21 @@ import (
 	"github.com/taskcluster/taskcluster/v118/tools/worker-runner/registration"
 	"github.com/taskcluster/taskcluster/v118/tools/worker-runner/run"
 	"github.com/taskcluster/taskcluster/v118/tools/worker-runner/secrets"
+	"github.com/taskcluster/taskcluster/v118/tools/worker-runner/trust"
 	"github.com/taskcluster/taskcluster/v118/tools/worker-runner/worker"
 	"github.com/taskcluster/taskcluster/v118/tools/workerproto"
 )
 
 // Run the worker.  This embodies the execution of the start-worker command.
 func Run(configFile string) (state run.State, err error) {
+	if trust.Disabled {
+		log.Printf("Not running as root or an elevated Administrator, so not checking that other users can't change worker-runner's or the worker's files")
+	}
+	if err = trust.CheckExecutable(); err != nil {
+		err = fmt.Errorf("worker-runner must be changeable only by root or administrators: %w", err)
+		return
+	}
+
 	// load configuration
 
 	log.Printf("Loading worker-runner configuration from %s", configFile)

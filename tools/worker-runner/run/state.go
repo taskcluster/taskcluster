@@ -2,7 +2,9 @@ package run
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"log"
 	"os"
 	"strings"
@@ -12,6 +14,7 @@ import (
 	"github.com/taskcluster/taskcluster/v118/tools/worker-runner/cfg"
 	"github.com/taskcluster/taskcluster/v118/tools/worker-runner/files"
 	"github.com/taskcluster/taskcluster/v118/tools/worker-runner/perms"
+	"github.com/taskcluster/taskcluster/v118/tools/worker-runner/trust"
 )
 
 // State represents the state of the worker run.  Its contents are built up
@@ -121,7 +124,10 @@ func (state *State) WriteCacheFile(filename string) error {
 // Read a file written by WriteCacheFile.  First return value is true
 // if the file existed and false otherwise.
 func ReadCacheFile(state *State, filename string) (bool, error) {
-	var encoded []byte
+	// a missing file is fine, as long as nobody else could create it
+	if err := trust.CheckPrivateFile(filename); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return true, fmt.Errorf("worker-runner cache must be readable and changeable only by root or administrators: %w", err)
+	}
 
 	encoded, err := perms.ReadPrivateFile(filename)
 	if err == nil {
