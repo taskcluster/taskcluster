@@ -52,6 +52,7 @@ func newWorkerTree(t *testing.T) *workerTree {
 	c.DownloadsDir = "downloads"
 	c.ReservedArtifactsDir = filepath.Join(wt.workingDir, "reservedArtifacts")
 	c.TasksDir = filepath.Join(root, "tasks")
+	c.EnableMounts = true
 	c.EnableLiveLog = true
 	c.LiveLogExecutable = livelog
 	c.EnableTaskclusterProxy = true
@@ -185,6 +186,23 @@ func TestTrustedPathsDisabledFeatureExecutablesNotChecked(t *testing.T) {
 	wt.config.EnableTaskclusterProxy = false
 	if err := wt.check(); err != nil {
 		t.Fatalf("Expected executables of disabled features to be ignored, but got: %v", err)
+	}
+}
+
+func TestTrustedPathsMountsDisabled(t *testing.T) {
+	wt := newWorkerTree(t)
+	caches := filepath.Join(wt.workingDir, "caches")
+	if err := mkdirPrivate(caches); err != nil {
+		t.Fatal(err)
+	}
+	makeWritableByOthers(t, caches)
+	wt.config.EnableMounts = false
+	if err := wt.check(); err != nil {
+		t.Fatalf("Expected cachesDir to be ignored when mounts are disabled, but got: %v", err)
+	}
+	downloads := filepath.Join(wt.workingDir, "downloads")
+	if _, err := os.Lstat(downloads); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("Expected %v not to be created when mounts are disabled, but stat gave: %v", downloads, err)
 	}
 }
 
