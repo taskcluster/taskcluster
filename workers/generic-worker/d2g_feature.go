@@ -111,6 +111,11 @@ var sweepStaleDockerResources = func() {
 	}
 }
 
+// RemoveUnusedContent does nothing: containers and networks leaked by crashes
+// are removed at startup by sweepStaleDockerResources.
+func (df *D2GFeature) RemoveUnusedContent() {
+}
+
 // ReclaimDiskSpace prunes unused Docker resources when Docker is low on disk
 // space. It skips the prune while tasks are running, since it could remove
 // images that a task has loaded but not yet started a container for.

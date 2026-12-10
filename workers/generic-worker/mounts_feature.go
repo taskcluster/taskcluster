@@ -692,9 +692,17 @@ func (taskMount *TaskMount) initIndexClient() {
 	)
 }
 
-// ReclaimDiskSpace deletes unknown content in config.CachesDir, then evicts
-// available caches until there is enough free disk space, and finally evicts
-// available directory caches beyond config.Capacity per cache name.
+// RemoveUnusedContent deletes content in config.CachesDir that isn't a known
+// cache, such as a cache left half moved by a crash.
+func (feature *MountsFeature) RemoveUnusedContent() {
+	cacheMutex.Lock()
+	defer cacheMutex.Unlock()
+	sweepUnknownContent(config.CachesDir, directoryCaches)
+}
+
+// ReclaimDiskSpace evicts available caches until there is enough free disk
+// space, and then evicts available directory caches beyond config.Capacity per
+// cache name.
 //
 // File caches are evicted before writable directory caches, since writable
 // directory caches are typically the result of a compilation, which is slow,
@@ -702,7 +710,6 @@ func (taskMount *TaskMount) initIndexClient() {
 func (feature *MountsFeature) ReclaimDiskSpace(_ bool) error {
 	cacheMutex.Lock()
 	defer cacheMutex.Unlock()
-	sweepUnknownContent(config.CachesDir, directoryCaches)
 	defer trimPoolExcess()
 
 	enough, err := enoughFreeDiskSpace()

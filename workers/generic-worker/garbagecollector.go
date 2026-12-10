@@ -1,7 +1,9 @@
 package main
 
 import (
+	"errors"
 	"fmt"
+	"log"
 	"slices"
 )
 
@@ -30,20 +32,33 @@ func (r Resources) Swap(i, j int) {
 	r[i], r[j] = r[j], r[i]
 }
 
-// garbageCollection frees disk space before the worker claims tasks, by
-// asking each enabled feature that holds resources on the worker to reclaim
-// disk space. Features are asked in the order task features are stopped (the
-// reverse of the features list), so for example D2G prunes docker before
-// Mounts evicts caches. It returns an error if there is still not enough free
-// disk space afterwards.
+// garbageCollection frees disk space before the worker claims tasks. Each
+// enabled feature that holds resources on the worker first removes content of
+// no use, and then, if there is not enough free disk space, deletes content
+// that is still of use. Features are asked in the order task features are
+// stopped (the reverse of the features list), so for example D2G prunes docker
+// before Mounts evicts caches. A feature that fails to reclaim disk space
+// doesn't stop the others. garbageCollection returns an error if there is
+// still not enough free disk space afterwards.
 func garbageCollection(tasksRunning bool) error {
+	type reclaimer struct {
+		DiskSpaceReclaimer
+		name string
+	}
+	var reclaimers []reclaimer
 	for _, feature := range slices.Backward(features) {
-		reclaimer, ok := feature.(DiskSpaceReclaimer)
-		if !ok || !feature.IsEnabled() {
-			continue
+		if r, ok := feature.(DiskSpaceReclaimer); ok && feature.IsEnabled() {
+			reclaimers = append(reclaimers, reclaimer{r, feature.Name()})
 		}
-		if err := reclaimer.ReclaimDiskSpace(tasksRunning); err != nil {
-			return fmt.Errorf("feature %v could not reclaim disk space: %w", feature.Name(), err)
+	}
+	for _, r := range reclaimers {
+		r.RemoveUnusedContent()
+	}
+	var errs []error
+	for _, r := range reclaimers {
+		if err := r.ReclaimDiskSpace(tasksRunning); err != nil {
+			log.Printf("WARNING: feature %v could not reclaim disk space: %v", r.name, err)
+			errs = append(errs, fmt.Errorf("feature %v could not reclaim disk space: %w", r.name, err))
 		}
 	}
 	currentFreeSpace, err := freeDiskSpaceBytes(config.TasksDir)
@@ -51,7 +66,7 @@ func garbageCollection(tasksRunning bool) error {
 		return fmt.Errorf("could not calculate free disk space in dir %v due to error %#v", config.TasksDir, err)
 	}
 	if currentFreeSpace < requiredSpaceBytes() {
-		return fmt.Errorf("not able to free up enough disk space - require %v bytes, but only have %v bytes - and nothing left to delete", requiredSpaceBytes(), currentFreeSpace)
+		return errors.Join(append([]error{fmt.Errorf("not able to free up enough disk space - require %v bytes, but only have %v bytes - and nothing left to delete", requiredSpaceBytes(), currentFreeSpace)}, errs...)...)
 	}
 	return nil
 }

@@ -726,10 +726,12 @@ func TestGarbageCollectionSweepsCachesDir(t *testing.T) {
 	origConfig := config
 	origDirectoryCaches := directoryCaches
 	origFileCaches := fileCaches
+	origFeatures := features
 	t.Cleanup(func() {
 		config = origConfig
 		directoryCaches = origDirectoryCaches
 		fileCaches = origFileCaches
+		features = origFeatures
 	})
 
 	cachesDir := t.TempDir()
@@ -747,12 +749,14 @@ func TestGarbageCollectionSweepsCachesDir(t *testing.T) {
 		TasksDir:                   t.TempDir(),
 		RequiredDiskSpaceMegabytes: 1,
 	}
+	config.EnableMounts = true
+	features = []Feature{&MountsFeature{}}
 	directoryCaches = CacheMap{
 		"foo": {{Key: "foo", Location: known}},
 	}
 	fileCaches = FileCacheMap{}
 
-	if err := (&MountsFeature{}).ReclaimDiskSpace(false); err != nil {
+	if err := garbageCollection(false); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(known); err != nil {
