@@ -27,11 +27,12 @@ func checkTrustedPaths(configFile string) {
 }
 
 // checkTrustedPathsIn checks that only privileged accounts can change the
-// worker's config file, executables, working directory and tasks directory, or
-// any directory above them. The config file must also be unreadable by others.
+// worker's config file, executables, working directory, tasks directory,
+// worker directories, or any directory above them. The config file must also
+// be unreadable by others.
 //
-// A missing tasks directory is created once its parent has passed the check.
-// Nothing is repaired.
+// A missing worker directory, or tasks directory, is created once its parent
+// has passed the check. Nothing is repaired.
 func checkTrustedPathsIn(c *gwconfig.Config, configFile, workingDir, executable string) error {
 	if err := safefs.CheckPrivateFile(configFile); err != nil {
 		return fmt.Errorf("config file: %w", err)
@@ -70,6 +71,9 @@ func checkTrustedPathsIn(c *gwconfig.Config, configFile, workingDir, executable 
 	}{
 		// Task users need to reach their task directories.
 		{"tasksDir", c.TasksDir, func(dir string) error { return os.Mkdir(dir, 0755) }},
+		{"cachesDir", c.CachesDir, mkdirPrivate},
+		{"downloadsDir", c.DownloadsDir, mkdirPrivate},
+		{"reservedArtifactsDir", c.ReservedArtifactsDir, mkdirPrivate},
 	}
 	for _, d := range dirs {
 		if err := ensureTrustedDir(abs(d.path), d.create); err != nil {
