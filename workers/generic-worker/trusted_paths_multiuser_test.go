@@ -81,9 +81,16 @@ func TestTrustedPathsAccepted(t *testing.T) {
 	if err := wt.check(); err != nil {
 		t.Fatalf("Expected a protected installation to pass, but got: %v", err)
 	}
-	// A missing tasks directory is created, protected.
-	if err := safefs.CheckDir(wt.config.TasksDir); err != nil {
-		t.Errorf("Expected %v to be created protected, but: %v", wt.config.TasksDir, err)
+	// Missing directories are created, protected.
+	for _, dir := range []string{
+		filepath.Join(wt.workingDir, "caches"),
+		filepath.Join(wt.workingDir, "downloads"),
+		wt.config.ReservedArtifactsDir,
+		wt.config.TasksDir,
+	} {
+		if err := safefs.CheckDir(dir); err != nil {
+			t.Errorf("Expected %v to be created protected, but: %v", dir, err)
+		}
 	}
 	// ... and accepted once they exist.
 	if err := wt.check(); err != nil {
@@ -116,6 +123,9 @@ func TestTrustedPathsRejected(t *testing.T) {
 		{"runAfterUserCreation", func(wt *workerTree) string { return wt.config.RunAfterUserCreation }},
 		{"working directory", func(wt *workerTree) string { return wt.workingDir }},
 		{"tasks directory", existingDir(func(wt *workerTree) string { return wt.config.TasksDir })},
+		{"caches directory", existingDir(func(wt *workerTree) string { return filepath.Join(wt.workingDir, "caches") })},
+		{"downloads directory", existingDir(func(wt *workerTree) string { return filepath.Join(wt.workingDir, "downloads") })},
+		{"reserved artifacts directory", existingDir(func(wt *workerTree) string { return wt.config.ReservedArtifactsDir })},
 		{"parent of a missing directory", func(wt *workerTree) string {
 			parent := filepath.Join(wt.root, "open")
 			if err := mkdirPrivate(parent); err != nil {
@@ -132,6 +142,20 @@ func TestTrustedPathsRejected(t *testing.T) {
 			makeWritableByOthers(t, path)
 			wantUntrusted(t, wt.check(), path)
 		})
+	}
+}
+
+func TestTrustedPathsMissingDirNotCreatedInUntrustedParent(t *testing.T) {
+	wt := newWorkerTree(t)
+	parent := filepath.Join(wt.root, "open")
+	if err := mkdirPrivate(parent); err != nil {
+		t.Fatal(err)
+	}
+	makeWritableByOthers(t, parent)
+	wt.config.CachesDir = filepath.Join(parent, "caches")
+	wantUntrusted(t, wt.check(), parent)
+	if _, err := os.Lstat(wt.config.CachesDir); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("Expected %v not to be created, but stat gave: %v", wt.config.CachesDir, err)
 	}
 }
 

@@ -49,9 +49,9 @@ func runAfterUserCreationPath() string {
 
 func exitCode88() string {
 	return `
-    88     The config file, a program the worker runs, the working directory, tasksDir, or
-           a directory above one of them, can be changed by someone other than root
-           (posix) or SYSTEM and Administrators (Windows). The config file must also be
-           unreadable by others. The worker doesn't fix this itself, since the cause is
-           unknown.`
+    88     The config file, a program the worker runs, the working directory, tasksDir,
+           cachesDir, downloadsDir, reservedArtifactsDir, or a directory above one of
+           them, can be changed by someone other than root (posix) or SYSTEM and
+           Administrators (Windows). The config file must also be unreadable by others.
+           The worker doesn't fix this itself, since the cause is unknown.`
 }

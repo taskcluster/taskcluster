@@ -480,49 +480,6 @@ func TestGrantFullControl(t *testing.T) {
 	})
 }
 
-func TestProtectWorkerDir(t *testing.T) {
-	setup(t)
-
-	t.Run("stops new children inheriting Users", func(t *testing.T) {
-		parent := t.TempDir()
-		grantUsersInheritable(t, parent)
-		dir := filepath.Join(parent, "caches")
-		existing := filepath.Join(dir, "old.txt")
-		if err := os.MkdirAll(dir, 0o700); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(existing, []byte("x"), 0o600); err != nil {
-			t.Fatal(err)
-		}
-		requireWorldACE(t, dir)
-		requireWorldACE(t, existing)
-
-		if err := protectWorkerDir(dir); err != nil {
-			t.Fatal(err)
-		}
-		assertProtectedNoWorld(t, dir)
-		assertGranted(t, dir, "SYSTEM", "Administrators")
-
-		later := filepath.Join(dir, "later.txt")
-		if err := os.WriteFile(later, []byte("y"), 0o600); err != nil {
-			t.Fatal(err)
-		}
-		assertNoWorld(t, later)
-		requireWorldACE(t, existing)
-	})
-
-	t.Run("skips a volume root", func(t *testing.T) {
-		vol := filepath.VolumeName(t.TempDir()) + `\`
-		before := readSD(t, vol).String()
-		if err := protectWorkerDir(vol); err != nil {
-			t.Fatal(err)
-		}
-		if got := readSD(t, vol).String(); got != before {
-			t.Errorf("modified volume root %s DACL: %s -> %s", vol, before, got)
-		}
-	})
-}
-
 func TestRemoveAllDoesNotFollowJunctions(t *testing.T) {
 	setup(t)
 	base := t.TempDir()

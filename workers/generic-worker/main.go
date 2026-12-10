@@ -1352,11 +1352,8 @@ type WorkerStatus struct {
 
 func ensureReservedArtifactsDir() error {
 	dir := config.ReservedArtifactsDir
-	if err := os.MkdirAll(dir, 0700); err != nil {
+	if err := mkdirPrivate(dir); err != nil {
 		return fmt.Errorf("could not create reserved artifacts directory %q: %w", dir, err)
-	}
-	if err := protectWorkerDir(dir); err != nil {
-		return fmt.Errorf("could not protect reserved artifacts directory %q: %w", dir, err)
 	}
 	return nil
 }
