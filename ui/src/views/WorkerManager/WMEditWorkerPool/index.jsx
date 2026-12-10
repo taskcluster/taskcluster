@@ -1,7 +1,7 @@
 import React, { Component } from 'react';
 import { Queue, WorkerManager } from '@taskcluster/client-web';
 import { bool } from 'prop-types';
-import { Typography, Box } from '@material-ui/core';
+import { Typography, Box } from '@mui/material';
 import Spinner from '../../../components/Spinner';
 import Dashboard from '../../../components/Dashboard';
 import WMWorkerPoolEditor from '../../../components/WMWorkerPoolEditor';
@@ -178,8 +178,8 @@ export default class WMEditWorkerPool extends Component {
             : `Worker Pool "${workerPoolId}"`
         }>
         <Box
-          marginBottom={2}
           sx={{
+            marginBottom: 2,
             display: 'flex',
             width: '100%',
             flexWrap: 'wrap',

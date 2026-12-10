@@ -1,17 +1,17 @@
 // biome-ignore-all lint/suspicious/noTemplateCurlyInString: we embed JSON-e here, which looks a lot like a template
 import React, { Component, Fragment } from 'react';
 import { Github } from '@taskcluster/client-web';
-import { withStyles } from '@material-ui/core/styles';
-import List from '@material-ui/core/List';
-import ListItem from '@material-ui/core/ListItem';
-import ListItemText from '@material-ui/core/ListItemText';
-import MenuItem from '@material-ui/core/MenuItem';
-import Typography from '@material-ui/core/Typography';
-import Checkbox from '@material-ui/core/Checkbox';
-import FormLabel from '@material-ui/core/FormLabel';
-import FormControl from '@material-ui/core/FormControl';
-import FormGroup from '@material-ui/core/FormGroup';
-import FormControlLabel from '@material-ui/core/FormControlLabel';
+import withStyles from '../../utils/withStyles';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
+import ListItemText from '@mui/material/ListItemText';
+import MenuItem from '@mui/material/MenuItem';
+import Typography from '@mui/material/Typography';
+import Checkbox from '@mui/material/Checkbox';
+import FormLabel from '@mui/material/FormLabel';
+import FormControl from '@mui/material/FormControl';
+import FormGroup from '@mui/material/FormGroup';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import AlertCircleOutlineIcon from 'mdi-react/AlertCircleOutlineIcon';
 import CheckIcon from 'mdi-react/CheckIcon';
 import RestartIcon from 'mdi-react/RestartIcon';
@@ -19,9 +19,9 @@ import { dump } from 'js-yaml';
 import debounce from 'lodash.debounce';
 import Spinner from '../../components/Spinner';
 import CodeEditor from '../../components/CodeEditor';
-import TextField from '../../components/TextField';
+import TextField from '@mui/material/TextField';
 import Dashboard from '../../components/Dashboard';
-import Button from '../../components/Button';
+import Fab from '../../components/Fab';
 import HelpView from '../../components/HelpView';
 import SiteSpecific, { SiteLink } from '../../components/SiteSpecific';
 import urls from '../../utils/urls';
@@ -172,10 +172,6 @@ const imageForLanguage = {
   errorIcon: {
     fill: theme.palette.error.main,
   },
-  resetButtonSpan: {
-    ...theme.mixins.fab,
-    ...theme.mixins.actionButton,
-  },
   errorPanels: {
     marginTop: theme.spacing(2),
   },
@@ -189,7 +185,7 @@ const imageForLanguage = {
   taskShouldRunFlex: {
     display: 'flex',
     width: '100%',
-    [theme.breakpoints.down('xs')]: {
+    [theme.breakpoints.down('sm')]: {
       flexDirection: 'column',
     },
   },
@@ -365,7 +361,11 @@ export default class QuickStart extends Component {
           <HelpView
             description="Create a configuration file and
                 plug the CI into your repository.">
-            <Typography variant="body2" paragraph>
+            <Typography
+              variant="body2"
+              sx={{
+                marginBottom: '16px',
+              }}>
               This tool lets you easily generate a simple generic{' '}
               <code>.taskcluster.yml</code> file, which should live in the root
               of your repository. It defines tasks that you want{' '}
@@ -373,19 +373,29 @@ export default class QuickStart extends Component {
               when certain GitHub events happen. You will choose the events you
               are interested in while creating the file.
             </Typography>
-            <Typography variant="body2" paragraph>
+            <Typography
+              variant="body2"
+              sx={{
+                marginBottom: '16px',
+              }}>
               For independent developers and organization owners: How to set up
               your repository with {window.env.APPLICATION_NAME}
             </Typography>
             <ul>
               <li>
-                <Typography paragraph>
+                <Typography
+                  sx={{
+                    marginBottom: '16px',
+                  }}>
                   Fill out the form below. All changes in the form will
                   instantly show up in the code field.
                 </Typography>
               </li>
               <li>
-                <Typography paragraph>
+                <Typography
+                  sx={{
+                    marginBottom: '16px',
+                  }}>
                   When you are done editing, copy the contents of the code field
                   and paste it into a file named <code>.taskcluster.yml</code>{' '}
                   in the root of your repository.
@@ -400,7 +410,11 @@ export default class QuickStart extends Component {
                 </SiteSpecific>
               </li>
             </ul>
-            <Typography variant="body2" paragraph>
+            <Typography
+              variant="body2"
+              sx={{
+                marginBottom: '16px',
+              }}>
               Optionally, after you create your file, you can edit it here or in
               you favorite editor to add more functionality. Please refer to the{' '}
               <a
@@ -642,14 +656,12 @@ export default class QuickStart extends Component {
             {this.renderEditor()}
           </ListItem>
         </List>
-        <Button
-          spanProps={{ className: classes.resetButtonSpan }}
-          tooltipProps={{ title: 'Reset Form & File' }}
-          variant="circular"
+        <Fab
+          tooltip="Reset Form & File"
           onClick={this.handleReset}
           color="secondary">
           <RestartIcon />
-        </Button>
+        </Fab>
       </Dashboard>
     );
   }

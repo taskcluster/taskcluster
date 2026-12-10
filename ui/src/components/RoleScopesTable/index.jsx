@@ -1,16 +1,17 @@
-import React, { Fragment, Component } from 'react';
+import React, { Component } from 'react';
 import { arrayOf, string } from 'prop-types';
 import { pipe, map, sort as rSort } from 'ramda';
-import { FixedSizeList } from 'react-window';
-import { withStyles } from '@material-ui/core/styles';
-import Typography from '@material-ui/core/Typography';
-import List from '@material-ui/core/List';
-import ListItem from '@material-ui/core/ListItem';
-import Divider from '@material-ui/core/Divider';
+import { List as VirtualList } from 'react-window';
+import withStyles from '../../utils/withStyles';
+import Typography from '@mui/material/Typography';
+import List from '@mui/material/List';
+import ListItemButton from '@mui/material/ListItemButton';
+import Divider from '@mui/material/Divider';
 import LinkIcon from 'mdi-react/LinkIcon';
 import { memoize } from '../../utils/memoize';
 import sort from '../../utils/sort';
 import Link from '../../utils/Link';
+import WhitespaceHighlight from '../WhitespaceHighlight';
 import { role } from '../../utils/prop-types';
 
 const sorted = pipe(
@@ -77,35 +78,39 @@ export default class RoleScopesTable extends Component {
     }
   );
 
-  renderItem =
-    items =>
-    ({ index, style }) => {
-      const { selectedScope, classes } = this.props;
-      const item = items[index];
-      const iconSize = 16;
+  renderItem = ({
+    index,
+    style,
+    ariaAttributes,
+    items,
+    selectedScope,
+    classes,
+  }) => {
+    const item = items[index];
+    const iconSize = 16;
 
-      return (
-        <Fragment>
-          <Link
-            to={
-              selectedScope
-                ? `/auth/roles/${encodeURIComponent(item)}`
-                : `/auth/scopes/${encodeURIComponent(item)}`
-            }>
-            <ListItem className={classes.listItemButton} style={style} button>
-              {item}
-              <LinkIcon size={iconSize} />
-            </ListItem>
-          </Link>
-          <Divider
-            style={{
-              ...style,
-              height: 1,
-            }}
-          />
-        </Fragment>
-      );
-    };
+    return (
+      <div {...ariaAttributes}>
+        <Link
+          to={
+            selectedScope
+              ? `/auth/roles/${encodeURIComponent(item)}`
+              : `/auth/scopes/${encodeURIComponent(item)}`
+          }>
+          <ListItemButton className={classes.listItemButton} style={style}>
+            <WhitespaceHighlight text={item} />
+            <LinkIcon size={iconSize} />
+          </ListItemButton>
+        </Link>
+        <Divider
+          style={{
+            ...style,
+            height: 1,
+          }}
+        />
+      </div>
+    );
+  };
 
   render() {
     const {
@@ -127,9 +132,13 @@ export default class RoleScopesTable extends Component {
 
     return itemCount ? (
       <List dense {...props}>
-        <FixedSizeList height={tableHeight} itemCount={itemCount} itemSize={48}>
-          {this.renderItem(filteredItems)}
-        </FixedSizeList>
+        <VirtualList
+          style={{ height: tableHeight }}
+          rowCount={itemCount}
+          rowHeight={48}
+          rowComponent={this.renderItem}
+          rowProps={{ items: filteredItems, selectedScope, classes }}
+        />
       </List>
     ) : (
       <Typography variant="body2" className={classes.noRolesText}>

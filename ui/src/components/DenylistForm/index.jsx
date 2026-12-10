@@ -1,24 +1,21 @@
 import React, { Component, Fragment } from 'react';
 import { oneOfType, object, string, func, bool } from 'prop-types';
-import { withStyles } from '@material-ui/core/styles';
-import List from '@material-ui/core/List';
-import ListItem from '@material-ui/core/ListItem';
-import ListItemText from '@material-ui/core/ListItemText';
-import MenuItem from '@material-ui/core/MenuItem';
-import Typography from '@material-ui/core/Typography';
+import withStyles from '../../utils/withStyles';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
+import ListItemText from '@mui/material/ListItemText';
+import MenuItem from '@mui/material/MenuItem';
+import Typography from '@mui/material/Typography';
 import ContentSaveIcon from 'mdi-react/ContentSaveIcon';
 import DeleteIcon from 'mdi-react/DeleteIcon';
-import TextField from '../TextField';
+import TextField from '@mui/material/TextField';
 import DialogAction from '../DialogAction';
 import { notificationAddress as address } from '../../utils/prop-types';
 import { DENYLIST_NOTIFICATION_TYPES } from '../../utils/constants';
-import titleCase from '../../utils/titleCase';
-import Button from '../Button';
+import { titleCase } from 'title-case';
+import Fab from '../Fab';
 
 @withStyles(theme => ({
-  fab: {
-    ...theme.mixins.fab,
-  },
   listItemButton: {
     ...theme.mixins.listItemButton,
   },
@@ -245,27 +242,23 @@ export default class DenylistForm extends Component {
         )}
 
         {isNewAddress ? (
-          <Button
-            spanProps={{ className: classes.fab }}
-            tooltipProps={{ title: 'Add Address' }}
+          <Fab
+            tooltip="Add Address"
             requiresAuth
             disabled={loading || !this.isFormValid()}
-            variant="circular"
             onClick={this.handleAddressAdd}
             classes={{ root: classes.saveIcon }}>
             <ContentSaveIcon />
-          </Button>
+          </Fab>
         ) : (
-          <Button
-            spanProps={{ className: classes.fab }}
-            tooltipProps={{ title: 'Delete Address' }}
+          <Fab
+            tooltip="Delete Address"
             requiresAuth
             disabled={loading}
-            variant="circular"
             onClick={onDialogActionOpen}
             classes={{ root: classes.deleteIcon }}>
             <DeleteIcon />
-          </Button>
+          </Fab>
         )}
         {dialogOpen && (
           <DialogAction

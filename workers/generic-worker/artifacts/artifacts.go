@@ -4,9 +4,9 @@ import (
 	"io"
 	"os"
 
-	tcclient "github.com/taskcluster/taskcluster/v115/clients/client-go"
-	"github.com/taskcluster/taskcluster/v115/internal/mocktc/tc"
-	"github.com/taskcluster/taskcluster/v115/workers/generic-worker/gwconfig"
+	tcclient "github.com/taskcluster/taskcluster/v118/clients/client-go"
+	"github.com/taskcluster/taskcluster/v118/internal/mocktc/tc"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/gwconfig"
 )
 
 type (

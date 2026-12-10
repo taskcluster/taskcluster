@@ -9,8 +9,8 @@ import (
 
 	"maps"
 
-	tcclient "github.com/taskcluster/taskcluster/v115/clients/client-go"
-	"github.com/taskcluster/taskcluster/v115/clients/client-go/tcobject"
+	tcclient "github.com/taskcluster/taskcluster/v118/clients/client-go"
+	"github.com/taskcluster/taskcluster/v118/clients/client-go/tcobject"
 )
 
 type (

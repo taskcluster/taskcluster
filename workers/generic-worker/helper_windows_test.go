@@ -9,9 +9,9 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/taskcluster/taskcluster/v115/workers/generic-worker/host"
-	"github.com/taskcluster/taskcluster/v115/workers/generic-worker/safefs"
-	"github.com/taskcluster/taskcluster/v115/workers/generic-worker/win32"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/host"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/safefs"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/win32"
 	"golang.org/x/sys/windows"
 )
 
@@ -43,6 +43,14 @@ func makeDirWorldWritable(t *testing.T, dir string) {
 	err := host.Run("icacls", dir, "/grant", "Everyone:(OI)(CI)F")
 	if err != nil {
 		t.Fatalf("Failed to grant Everyone access to %s: %v", dir, err)
+	}
+}
+
+// makeReadableByOthers lets the Users group read path.
+func makeReadableByOthers(t *testing.T, path string) {
+	t.Helper()
+	if err := host.Run("icacls", path, "/grant", "*S-1-5-32-545:(R)"); err != nil {
+		t.Fatalf("Failed to grant Users read access to %s: %v", path, err)
 	}
 }
 

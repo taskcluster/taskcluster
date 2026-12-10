@@ -9,7 +9,7 @@ import {
   TableRow,
   TableCell,
   Tooltip,
-} from '@material-ui/core';
+} from '@mui/material';
 import DateDistance from '../DateDistance';
 import Label from '../Label';
 import StatusLabel from '../StatusLabel';
@@ -84,7 +84,7 @@ export default class WorkerDetailsCard extends Component {
     return (
       <List>
         <Grid container spacing={2}>
-          <Grid item xs={6}>
+          <Grid size={6}>
             <ListItem>
               <ListItemText
                 primary="Last Active"
@@ -150,13 +150,11 @@ export default class WorkerDetailsCard extends Component {
             </ListItem>
             {state === 'stopping' && (
               <ListItem>
-                <Label mini status="warning">
-                  Scheduled for termination
-                </Label>
+                <Label status="warning">Scheduled for termination</Label>
               </ListItem>
             )}
           </Grid>
-          <Grid item xs={6}>
+          <Grid size={6}>
             {/* worker-manager view specific info */}
             {created && (
               <ListItem>

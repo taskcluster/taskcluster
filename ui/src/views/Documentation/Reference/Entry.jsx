@@ -1,46 +1,36 @@
 import React, { Component, Fragment } from 'react';
 import { withRouter } from 'react-router-dom';
-import classNames from 'classnames';
 import { oneOf, object, string } from 'prop-types';
 import { path } from 'ramda';
-import { withStyles } from '@material-ui/core/styles';
-import Typography from '@material-ui/core/Typography';
-import List from '@material-ui/core/List';
-import ListItem from '@material-ui/core/ListItem';
-import ListItemText from '@material-ui/core/ListItemText';
-import Accordion from '@material-ui/core/Accordion';
-import AccordionSummary from '@material-ui/core/AccordionSummary';
-import ExpandMoreIcon from '@material-ui/icons/ExpandMore';
-import TableRow from '@material-ui/core/TableRow';
-import TableCell from '@material-ui/core/TableCell';
-import Grid from '@material-ui/core/Grid';
-import AccordionDetails from '@material-ui/core/AccordionDetails';
-import Select from '@material-ui/core/Select';
-import MenuItem from '@material-ui/core/MenuItem';
-import FormControl from '@material-ui/core/FormControl';
-import Box from '@material-ui/core/Box';
+import withStyles from '../../../utils/withStyles';
+import Typography from '@mui/material/Typography';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
+import ListItemText from '@mui/material/ListItemText';
+import Accordion from '@mui/material/Accordion';
+import AccordionSummary from '@mui/material/AccordionSummary';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import TableRow from '@mui/material/TableRow';
+import TableCell from '@mui/material/TableCell';
+import Grid from '@mui/material/Grid';
+import AccordionDetails from '@mui/material/AccordionDetails';
+import Select from '@mui/material/Select';
+import MenuItem from '@mui/material/MenuItem';
+import FormControl from '@mui/material/FormControl';
+import Box from '@mui/material/Box';
 import DataTable from '../../../components/DataTable';
 import Markdown from '../../../components/Markdown';
 import StatusLabel from '../../../components/StatusLabel';
 import SchemaTable from '../../../components/SchemaTable';
 import CodeExample from '../../../components/CodeExample';
 import generateExamples from '../../../utils/api-examples';
+import { FIRST_CHILD } from '../../../utils/constants';
 
 const primaryTypographyProps = { variant: 'body1' };
 
 @withRouter
 @withStyles(
   theme => ({
-    expansionPanelSummaryContent: {
-      display: 'flex',
-      justifyContent: 'space-between',
-      '& div:first-child': {
-        flex: 1,
-      },
-      '& div:nth-child(2)': {
-        flex: 1,
-      },
-    },
     expansionPanelSummary: {
       margin: 0,
     },
@@ -48,7 +38,7 @@ const primaryTypographyProps = { variant: 'body1' };
       width: '100%',
     },
     routingKeyCell: {
-      '& span:not(:first-child)': {
+      [`& span:not(${FIRST_CHILD})`]: {
         marginLeft: theme.spacing(0.5),
       },
     },
@@ -56,13 +46,14 @@ const primaryTypographyProps = { variant: 'body1' };
       whiteSpace: 'normal',
     },
     gridContainer: {
+      width: '100%',
       '& > div': {
         margin: 'auto',
       },
     },
     boxTop: {
       display: 'inline-block',
-      padding: `0 ${theme.spacing(0.5)}px 0 0`,
+      padding: `0 ${theme.spacing(0.5)} 0 0`,
     },
     subScopeBox: {
       borderLeft: '1px solid #888',
@@ -70,12 +61,12 @@ const primaryTypographyProps = { variant: 'body1' };
       paddingLeft: 24,
     },
     scopeItself: {
-      margin: `${theme.spacing(1)}px 0`,
+      margin: `${theme.spacing(1)} 0`,
     },
     statusLabel: {
       display: 'block',
-      fontSize: '0.6rem',
-      margin: `${theme.spacing(1)}px 0 ${theme.spacing(1)}px ${theme.spacing(-2)}px`,
+      width: 'fit-content',
+      margin: `${theme.spacing(1)} 0 ${theme.spacing(1)} ${theme.spacing(-2)}`,
     },
     functionStatusLabel: {
       textAlign: 'center',
@@ -138,19 +129,19 @@ export default class Entry extends Component {
 
     return (
       <Grid className={classes.gridContainer} container spacing={1}>
-        <Grid item xs={6}>
+        <Grid size={6}>
           <div>
             <Typography variant="body2" id={entry.name} component="h3">
               {signature}
             </Typography>
           </div>
         </Grid>
-        <Grid item xs={4}>
+        <Grid size={4}>
           <div>
             <Typography variant="body2">{entry.title}</Typography>
           </div>
         </Grid>
-        <Grid item xs={2}>
+        <Grid size={2}>
           <div className={classes.functionStatusLabel}>
             <StatusLabel state={entry.stability.toUpperCase()} />
           </div>
@@ -164,14 +155,14 @@ export default class Entry extends Component {
 
     return (
       <Grid className={classes.gridContainer} container spacing={1}>
-        <Grid item xs={5}>
+        <Grid size={5}>
           <div>
             <Typography variant="body2" id={entry.name} component="h3">
               {entry.exchange}
             </Typography>
           </div>
         </Grid>
-        <Grid item xs={7}>
+        <Grid size={7}>
           <div>
             <Typography variant="body2">{entry.title}</Typography>
           </div>
@@ -185,26 +176,26 @@ export default class Entry extends Component {
 
     return (
       <Grid className={classes.gridContainer} container spacing={1}>
-        <Grid item xs={3}>
+        <Grid size={3}>
           <div>
             <Typography variant="body2" id={entry.type} component="h3">
               {entry.type}
             </Typography>
           </div>
         </Grid>
-        <Grid item xs={1}>
+        <Grid size={1}>
           <div>
             <Typography variant="body2" component="h3">
               v{entry.version}
             </Typography>
           </div>
         </Grid>
-        <Grid item xs={7}>
+        <Grid size={7}>
           <div>
             <Typography variant="body2">{entry.title}</Typography>
           </div>
         </Grid>
-        <Grid item xs={1}>
+        <Grid size={1}>
           <div>
             <StatusLabel state={entry.level.toUpperCase()} />
           </div>
@@ -218,24 +209,24 @@ export default class Entry extends Component {
 
     return (
       <Grid className={classes.gridContainer} container spacing={1}>
-        <Grid item xs={4}>
+        <Grid size={4}>
           <div>
             <Typography variant="body2" id={entry.type} component="h3">
               {entry.name}
             </Typography>
           </div>
         </Grid>
-        <Grid item xs={4}>
+        <Grid size={4}>
           <div>
             <Typography variant="body2" component="h3">
               {entry.title}
             </Typography>
           </div>
         </Grid>
-        <Grid item xs={2}>
+        <Grid size={2}>
           <div>{entry.registers.join(', ')}</div>
         </Grid>
-        <Grid item xs={2}>
+        <Grid size={2}>
           <div>
             <StatusLabel state={entry.type.toUpperCase()} />
           </div>
@@ -249,7 +240,7 @@ export default class Entry extends Component {
 
     return (
       <Grid className={classes.gridContainer} container spacing={1}>
-        <Grid item xs={5}>
+        <Grid size={5}>
           <div>
             <Typography
               variant="body2"
@@ -259,7 +250,7 @@ export default class Entry extends Component {
             </Typography>
           </div>
         </Grid>
-        <Grid item xs={7}>
+        <Grid size={7}>
           <div>
             <Typography variant="body2">{entry.schema.$id}</Typography>
           </div>
@@ -272,10 +263,12 @@ export default class Entry extends Component {
     <Fragment>
       <ListItem>
         <ListItemText
-          primaryTypographyProps={primaryTypographyProps}
           disableTypography
           primary={<Typography variant="body1">{headerTitle}</Typography>}
           secondary={<SchemaTable schema={schemaId} />}
+          slotProps={{
+            primary: primaryTypographyProps,
+          }}
         />
       </ListItem>
       <br />
@@ -371,7 +364,6 @@ export default class Entry extends Component {
                 {index < scopes[operator].length - 1 && (
                   <StatusLabel
                     className={classes.statusLabel}
-                    mini
                     state={'AllOf' in scopes ? 'AND' : 'OR'}
                   />
                 )}
@@ -438,77 +430,90 @@ export default class Entry extends Component {
       <List className={classes.list}>
         <ListItem>
           <ListItemText
-            primaryTypographyProps={primaryTypographyProps}
             primary="Method"
             secondary={<StatusLabel state={entry.method.toUpperCase()} />}
+            slotProps={{
+              primary: primaryTypographyProps,
+            }}
           />
         </ListItem>
         <ListItem>
           <ListItemText
-            primaryTypographyProps={primaryTypographyProps}
             primary="Route"
             secondary={entry.route}
+            slotProps={{
+              primary: primaryTypographyProps,
+            }}
           />
         </ListItem>
         {entry.scopes && (
           <ListItem>
             <ListItemText
-              primaryTypographyProps={primaryTypographyProps}
-              secondaryTypographyProps={{
-                className: classes.scopesWrapper,
-                component: 'div',
-              }}
               primary="Scopes"
               secondary={this.renderScopeExpression(entry.scopes)}
+              slotProps={{
+                primary: primaryTypographyProps,
+
+                secondary: {
+                  className: classes.scopesWrapper,
+                  component: 'div',
+                },
+              }}
             />
           </ListItem>
         )}
         <ListItem>
           <ListItemText
-            primaryTypographyProps={primaryTypographyProps}
             primary="Signature"
             secondary={signature}
+            slotProps={{
+              primary: primaryTypographyProps,
+            }}
           />
         </ListItem>
         <ListItem>
           <ListItemText
-            primaryTypographyProps={primaryTypographyProps}
             primary="Stability"
             secondary={<StatusLabel state={entry.stability.toUpperCase()} />}
+            slotProps={{
+              primary: primaryTypographyProps,
+            }}
           />
         </ListItem>
         {entry.description ? (
           <ListItem>
             <ListItemText
-              primaryTypographyProps={primaryTypographyProps}
               primary="Description"
               secondary={<Markdown>{entry.description}</Markdown>}
+              slotProps={{
+                primary: primaryTypographyProps,
+              }}
             />
           </ListItem>
         ) : (
           <ListItem>
             <ListItemText
-              primaryTypographyProps={primaryTypographyProps}
               primary="Description"
               secondary="n/a"
+              slotProps={{
+                primary: primaryTypographyProps,
+              }}
             />
           </ListItem>
         )}
         {entry.type === 'function' && (
           <ListItem>
             <ListItemText
-              primaryTypographyProps={primaryTypographyProps}
               disableTypography
               primary={<Typography variant="body1">Examples</Typography>}
               secondary={
                 <Box sx={{ width: '100%' }}>
-                  <FormControl size="small" sx={{ minWidth: 150, mb: 1 }}>
+                  <FormControl color="secondary" sx={{ minWidth: 150, mb: 1 }}>
                     <Select
                       value={selectedLanguage}
                       onChange={e =>
                         this.setState({ selectedLanguage: e.target.value })
                       }
-                      variant="outlined"
                       sx={{ fontSize: '0.875rem' }}>
                       {exampleLanguages.map(({ key, label }) => (
                         <MenuItem key={key} value={key}>
@@ -528,6 +533,9 @@ export default class Entry extends Component {
                   </Box>
                 </Box>
               }
+              slotProps={{
+                primary: primaryTypographyProps,
+              }}
             />
           </ListItem>
         )}
@@ -550,7 +558,12 @@ export default class Entry extends Component {
     const { expanded } = this.state;
     const exchange = `${exchangePrefix}${entry.exchange}`;
     const headers = [
-      { label: 'Index', id: 'index', type: 'number' },
+      {
+        label: 'Index',
+        id: 'index',
+        type: 'number',
+        sortValue: routingKey => entry.routingKey.indexOf(routingKey),
+      },
       {
         label: 'Name',
         id: 'name',
@@ -568,39 +581,46 @@ export default class Entry extends Component {
         <List className={classes.list}>
           <ListItem>
             <ListItemText
-              primaryTypographyProps={primaryTypographyProps}
               primary="Exchange"
               secondary={exchange}
+              slotProps={{
+                primary: primaryTypographyProps,
+              }}
             />
           </ListItem>
           {entry.description ? (
             <ListItem>
               <ListItemText
-                primaryTypographyProps={primaryTypographyProps}
                 primary="Description"
                 secondary={<Markdown>{entry.description}</Markdown>}
+                slotProps={{
+                  primary: primaryTypographyProps,
+                }}
               />
             </ListItem>
           ) : (
             <ListItem>
               <ListItemText
-                primaryTypographyProps={primaryTypographyProps}
                 primary="Description"
                 secondary="n/a"
+                slotProps={{
+                  primary: primaryTypographyProps,
+                }}
               />
             </ListItem>
           )}
           <ListItem>
             <ListItemText
-              primaryTypographyProps={primaryTypographyProps}
               primary="Routing Keys"
               secondary={
                 <DataTable
                   headers={headers}
                   items={entry.routingKey}
-                  renderRow={(routingKey, idx) => (
+                  renderRow={routingKey => (
                     <TableRow key={routingKey.name}>
-                      <TableCell>{idx}</TableCell>
+                      <TableCell>
+                        {entry.routingKey.indexOf(routingKey)}
+                      </TableCell>
                       <TableCell>{routingKey.name}</TableCell>
                       <TableCell className={classes.summaryCell}>
                         <Markdown>{routingKey.summary}</Markdown>
@@ -627,6 +647,9 @@ export default class Entry extends Component {
                   )}
                 />
               }
+              slotProps={{
+                primary: primaryTypographyProps,
+              }}
             />
           </ListItem>
           {entry.schema &&
@@ -648,14 +671,15 @@ export default class Entry extends Component {
         <List className={classes.list}>
           <ListItem>
             <ListItemText
-              primaryTypographyProps={primaryTypographyProps}
               primary="Description"
               secondary={<Markdown>{entry.description}</Markdown>}
+              slotProps={{
+                primary: primaryTypographyProps,
+              }}
             />
           </ListItem>
           <ListItem>
             <ListItemText
-              primaryTypographyProps={primaryTypographyProps}
               primary="Fields"
               secondary={
                 <DataTable
@@ -669,6 +693,9 @@ export default class Entry extends Component {
                   )}
                 />
               }
+              slotProps={{
+                primary: primaryTypographyProps,
+              }}
             />
           </ListItem>
         </List>
@@ -685,14 +712,15 @@ export default class Entry extends Component {
         <List className={classes.list}>
           <ListItem>
             <ListItemText
-              primaryTypographyProps={primaryTypographyProps}
               primary="Description"
               secondary={<Markdown>{entry.description}</Markdown>}
+              slotProps={{
+                primary: primaryTypographyProps,
+              }}
             />
           </ListItem>
           <ListItem>
             <ListItemText
-              primaryTypographyProps={primaryTypographyProps}
               primary="Registers"
               secondary={
                 <div>
@@ -701,11 +729,13 @@ export default class Entry extends Component {
                   ))}
                 </div>
               }
+              slotProps={{
+                primary: primaryTypographyProps,
+              }}
             />
           </ListItem>
           <ListItem>
             <ListItemText
-              primaryTypographyProps={primaryTypographyProps}
               primary="Labels"
               secondary={
                 <DataTable
@@ -719,6 +749,9 @@ export default class Entry extends Component {
                   )}
                 />
               }
+              slotProps={{
+                primary: primaryTypographyProps,
+              }}
             />
           </ListItem>
         </List>
@@ -780,14 +813,14 @@ export default class Entry extends Component {
       <Accordion
         defaultExpanded={expanded}
         onChange={this.handlePanelChange(entryHashKey)}
-        CollapseProps={{ unmountOnExit: true }}
+        slotProps={{
+          heading: { component: 'div' },
+          transition: { unmountOnExit: true },
+        }}
         elevation={2}>
         <AccordionSummary
-          classes={{
-            content: classNames(classes.expansionPanelSummary, {
-              [classes.expansionPanelSummaryContent]: !isExchangeType,
-            }),
-          }}
+          component="div"
+          classes={{ content: classes.expansionPanelSummary }}
           expandIcon={<ExpandMoreIcon />}>
           {isSchemaType && this.renderSchemaAccordionSummary()}
           {isExchangeType && this.renderExchangeAccordionSummary()}

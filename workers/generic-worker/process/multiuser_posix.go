@@ -1,4 +1,4 @@
-//go:build multiuser && (darwin || linux || freebsd)
+//go:build multiuser && (darwin || linux)
 
 package process
 
@@ -12,7 +12,7 @@ import (
 
 	"context"
 
-	gwruntime "github.com/taskcluster/taskcluster/v115/workers/generic-worker/runtime"
+	gwruntime "github.com/taskcluster/taskcluster/v118/workers/generic-worker/runtime"
 )
 
 type PlatformData struct {

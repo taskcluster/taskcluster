@@ -2,18 +2,20 @@ import React, { Fragment, Component } from 'react';
 import { withRouter } from 'react-router-dom';
 import classNames from 'classnames';
 import { arrayOf, bool, number, string } from 'prop-types';
-import { alpha, withStyles } from '@material-ui/core/styles';
-import Typography from '@material-ui/core/Typography';
-import Card from '@material-ui/core/Card';
-import CardContent from '@material-ui/core/CardContent';
-import Collapse from '@material-ui/core/Collapse';
-import MobileStepper from '@material-ui/core/MobileStepper';
-import Divider from '@material-ui/core/Divider';
-import List from '@material-ui/core/List';
-import ListItem from '@material-ui/core/ListItem';
-import ListItemText from '@material-ui/core/ListItemText';
-import TableCell from '@material-ui/core/TableCell';
-import TableRow from '@material-ui/core/TableRow';
+import { alpha } from '@mui/material/styles';
+import withStyles from '../../utils/withStyles';
+import Typography from '@mui/material/Typography';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import Collapse from '@mui/material/Collapse';
+import MobileStepper from '@mui/material/MobileStepper';
+import Divider from '@mui/material/Divider';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
+import ListItemButton from '@mui/material/ListItemButton';
+import ListItemText from '@mui/material/ListItemText';
+import TableCell from '@mui/material/TableCell';
+import TableRow from '@mui/material/TableRow';
 import ChevronLeftIcon from 'mdi-react/ChevronLeftIcon';
 import ChevronUpIcon from 'mdi-react/ChevronUpIcon';
 import ChevronDownIcon from 'mdi-react/ChevronDownIcon';
@@ -22,7 +24,8 @@ import LinkIcon from 'mdi-react/LinkIcon';
 import OpenInNewIcon from 'mdi-react/OpenInNewIcon';
 import ContentCopyIcon from 'mdi-react/ContentCopyIcon';
 import CheckIcon from 'mdi-react/CheckIcon';
-import { CopyToClipboard } from 'react-copy-to-clipboard';
+import InsertDriveFileOutlinedIcon from '@mui/icons-material/InsertDriveFileOutlined';
+import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined';
 import Label from '../Label';
 import Button from '../Button';
 import PaginatedDataTable from '../PaginatedDataTable';
@@ -34,6 +37,7 @@ import getIconFromMime from '../../utils/getIconFromMime';
 import { ARTIFACTS_PAGE_SIZE, ARTIFACTS_SHOW_MAX } from '../../utils/constants';
 import { artifact, pagination, runs } from '../../utils/prop-types';
 import { withAuth } from '../../utils/Auth';
+import useCopyToClipboard from '../../utils/useCopyToClipboard';
 import { withAnonymousScopes } from '../../utils/anonymousScopes';
 import { getArtifactUrl } from '../../utils/getArtifactUrl';
 import { buildLogViewerUrl } from '../../utils/artifactNames';
@@ -43,6 +47,19 @@ import Link from '../../utils/Link';
 import { sortArtifacts } from './sort';
 
 const DOTS_VARIANT_LIMIT = 5;
+
+function CopyArtifactUrlCell({ className, url }) {
+  const { isCopy, copy } = useCopyToClipboard();
+
+  return (
+    <TableCell
+      className={className}
+      title={`Artifact URL (${isCopy ? 'Copied!' : 'Copy'})`}
+      onClick={() => copy(url)}>
+      {isCopy ? <CheckIcon /> : <ContentCopyIcon />}
+    </TableCell>
+  );
+}
 
 @withRouter
 @withAuth
@@ -106,6 +123,12 @@ const DOTS_VARIANT_LIMIT = 5;
       display: 'flex',
       flexDirection: 'column',
       justifyContent: 'center',
+    },
+    unavailableArtifact: {
+      color: theme.palette.text.disabled,
+      '& svg': {
+        opacity: 0.45,
+      },
     },
     liveLogLabel: {
       marginLeft: theme.spacing(0.5),
@@ -179,10 +202,6 @@ export default class TaskRunsCard extends Component {
     hasPreviousPage: false,
   };
 
-  state = {
-    isCopy: {},
-  };
-
   getCurrentRun() {
     return this.props.runs[this.props.selectedRunId];
   }
@@ -193,11 +212,13 @@ export default class TaskRunsCard extends Component {
     return state === 'pending' || state === 'running';
   };
 
-  getArtifactInfo = ({ name, contentType }) => {
+  getArtifactInfo = ({ name, contentType, storageType }) => {
     const { runId } = this.getCurrentRun();
     const { taskId, user, anonymousScopes } = this.props;
     const logViewerUrl =
-      contentType.startsWith('text/plain') && name.endsWith('.log')
+      storageType !== 'error' &&
+      contentType.startsWith('text/plain') &&
+      name.endsWith('.log')
         ? buildLogViewerUrl({
             taskId,
             runId,
@@ -271,28 +292,15 @@ export default class TaskRunsCard extends Component {
   getLiveLogArtifact = () => {
     const { artifacts, liveLogName = 'public/logs/live.log' } = this.props;
 
-    return artifacts.find(({ name }) => name === liveLogName);
+    return artifacts.find(
+      ({ name, storageType }) => name === liveLogName && storageType !== 'error'
+    );
   };
-
-  onCopyClick(url) {
-    this.setState({
-      isCopy: {
-        [url]: true,
-      },
-    });
-    setTimeout(() => {
-      this.setState({
-        isCopy: {
-          [url]: false,
-        },
-      });
-    }, 3000);
-  }
 
   renderArtifactRow({ artifact }) {
     const { classes } = this.props;
-    const { isCopy } = this.state;
     const { name } = artifact;
+    const isError = artifact.storageType === 'error';
     const {
       icon: Icon,
       isLogFile,
@@ -317,34 +325,44 @@ export default class TaskRunsCard extends Component {
         hover>
         <TableCell>
           <Link
-            className={classes.artifactLink}
+            className={classNames(classes.artifactLink, {
+              [classes.unavailableArtifact]: isError,
+            })}
             to={url}
             onClick={handleArtifactClick}>
             <div className={classes.iconDiv}>
-              <Icon />
+              {isError ? <InsertDriveFileOutlinedIcon /> : <Icon />}
             </div>
             <div className={classes.artifactNameWrapper}>
               {isLogFile && (
-                <Label status="info" mini className={classes.logButton}>
+                <Label status="info" className={classes.logButton}>
                   LOG
                 </Label>
               )}
               <div className={classes.artifactName}>{artifact.name}</div>
             </div>
             <div className={classes.sizeCell}>
-              {formatBytes(artifact.contentLength)}
+              {!isError &&
+                artifact.contentLength != null &&
+                formatBytes(artifact.contentLength)}
             </div>
-            <div>{isLogFile ? <LinkIcon /> : <OpenInNewIcon />}</div>
+            {isError ? (
+              <div title="View error">
+                <ErrorOutlineOutlinedIcon />
+              </div>
+            ) : (
+              <div>{isLogFile ? <LinkIcon /> : <OpenInNewIcon />}</div>
+            )}
           </Link>
         </TableCell>
-        <TableCell className={classNames(classes.copyButton)}>
-          <CopyToClipboard
-            onCopy={() => this.onCopyClick(url)}
-            title={`Artifact URL (${isCopy ? 'Copied!' : 'Copy'})`}
-            text={artifactUrl.toString()}>
-            {isCopy[url] ? <CheckIcon /> : <ContentCopyIcon />}
-          </CopyToClipboard>
-        </TableCell>
+        {isError ? (
+          <TableCell className={classes.copyButton} />
+        ) : (
+          <CopyArtifactUrlCell
+            className={classes.copyButton}
+            url={artifactUrl.toString()}
+          />
+        )}
       </TableRow>
     );
   }
@@ -372,10 +390,7 @@ export default class TaskRunsCard extends Component {
         onNextPage={onNextPage}
         onPreviousPage={onPreviousPage}
         withoutTopPagination
-        allowFilter
-        filterFunc={({ name }, filterValue) =>
-          String(name).includes(filterValue)
-        }
+        filter={({ name }, filterValue) => String(name).includes(filterValue)}
         renderRow={artifact => this.renderArtifactRow({ artifact })}
       />
     );
@@ -444,14 +459,13 @@ export default class TaskRunsCard extends Component {
                     <Link
                       to={liveLogInfo.url}
                       onClick={liveLogInfo.handleArtifactClick}>
-                      <ListItem button className={classes.listItemButton}>
+                      <ListItemButton className={classes.listItemButton}>
                         <ListItemText
                           primary={
                             <Fragment>
                               View Live Log{' '}
                               <Label
                                 status="info"
-                                mini
                                 className={classes.liveLogLabel}>
                                 LOG
                               </Label>
@@ -460,11 +474,10 @@ export default class TaskRunsCard extends Component {
                           secondary={liveLogArtifact.name}
                         />
                         <LinkIcon />
-                      </ListItem>
+                      </ListItemButton>
                     </Link>
                   )}
-                  <ListItem
-                    button
+                  <ListItemButton
                     className={classes.listItemButton}
                     onClick={this.handleToggleArtifacts}>
                     <ListItemText primary={`Artifacts (${artifactsCount})`} />
@@ -474,7 +487,7 @@ export default class TaskRunsCard extends Component {
                     {showArtifactsCollapse && !showArtifacts ? (
                       <ChevronDownIcon />
                     ) : null}
-                  </ListItem>
+                  </ListItemButton>
                   <Collapse in={showArtifacts} timeout="auto">
                     <List component="div" disablePadding>
                       <ListItem
@@ -502,13 +515,11 @@ export default class TaskRunsCard extends Component {
                     />
                   </ListItem>
                   <CopyToClipboardListItem
-                    tooltipTitle={run.scheduled}
                     textToCopy={run.scheduled}
                     primary="Scheduled"
                     secondary={<DateDistance from={run.scheduled} />}
                   />
                   <CopyToClipboardListItem
-                    tooltipTitle={run.started}
                     textToCopy={run.started}
                     primary="Started"
                     secondary={
@@ -523,7 +534,6 @@ export default class TaskRunsCard extends Component {
                     }
                   />
                   <CopyToClipboardListItem
-                    tooltipTitle={run.resolved}
                     textToCopy={run.resolved}
                     primary="Resolved"
                     secondary={
@@ -558,19 +568,17 @@ export default class TaskRunsCard extends Component {
                   </ListItem>
                   <Link
                     to={`/provisioners/${provisionerId}/worker-types/${workerType}/workers/${run.workerGroup}/${run.workerId}`}>
-                    <ListItem
+                    <ListItemButton
                       title="View Worker"
-                      button
                       className={classes.listItemButton}>
                       <ListItemText
                         primary="Worker ID"
                         secondary={run.workerId}
                       />
                       <LinkIcon />
-                    </ListItem>
+                    </ListItemButton>
                   </Link>
                   <CopyToClipboardListItem
-                    tooltipTitle={run.takenUntil}
                     textToCopy={run.takenUntil}
                     primary="Taken Until"
                     secondary={

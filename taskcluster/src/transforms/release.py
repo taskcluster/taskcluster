@@ -1,7 +1,14 @@
 from taskgraph.transforms.base import TransformSequence
 from taskgraph.util.yaml import load_yaml
 
-from ..constants import RELEASE_DEADLINE, RELEASE_NOTIFY, RELEASE_SECRET, STAGING_RELEASE_SECRET
+from ..constants import (
+    RELEASE_DEADLINE,
+    RELEASE_NOTIFY,
+    RELEASE_SECRET_PREFIX,
+    RELEASE_SECRETS,
+    STAGING_RELEASE_SECRET_PREFIX,
+    STAGING_RELEASE_SECRETS,
+)
 from ..release import release_info, toolchain_setup
 
 transforms = TransformSequence()
@@ -76,7 +83,11 @@ toolchain = TransformSequence()
 def add_toolchain(config, tasks):
     """Install only what each task opts into: `release-toolchains` (subset of
     go, rust, node, uv) and `yarn-install` (monorepo `yarn --immutable`, needs
-    node). Runs after select_release_tasks, so this is a release or staging push."""
+    node). Runs after select_release_tasks, so this is a release or staging push.
+
+    Tasks run as their own task user, so they can't leave anything behind for
+    later tasks on the same worker. Only the image builds and pushes set
+    `run-task-as-current-user`, since docker needs root."""
     info = release_info(
         config.params["head_ref"], config.params["tasks_for"], config.params["project"]
     )
@@ -90,7 +101,6 @@ def add_toolchain(config, tasks):
         worker = task.setdefault("worker", {})
         worker["mounts"] = mounts + worker.get("mounts", [])
         worker["taskcluster-proxy"] = True
-        worker["run-task-as-current-user"] = True
         yield task
 
 
@@ -99,12 +109,24 @@ secret = TransformSequence()
 
 @secret.add
 def add_release_secret(config, tasks):
+    """Grant each task only the secret its `release-secret` key names, and tell
+    it which one in RELEASE_SECRET. Staging tasks that read no secret get none."""
     info = release_info(
         config.params["head_ref"], config.params["tasks_for"], config.params["project"]
     )
     for task in tasks:
-        name = STAGING_RELEASE_SECRET if info.staging else RELEASE_SECRET
-        task.setdefault("scopes", []).append(f"secrets:get:{name}")
+        name = task.pop("release-secret")
+        if name not in RELEASE_SECRETS:
+            raise ValueError(
+                f"{task['name']} has release-secret {name!r}; use one of {sorted(RELEASE_SECRETS)}"
+            )
+        if info.staging and name not in STAGING_RELEASE_SECRETS:
+            yield task
+            continue
+        prefix = STAGING_RELEASE_SECRET_PREFIX if info.staging else RELEASE_SECRET_PREFIX
+        secret_name = f"{prefix}/{name}"
+        task.setdefault("scopes", []).append(f"secrets:get:{secret_name}")
+        task["worker"].setdefault("env", {})["RELEASE_SECRET"] = secret_name
         yield task
 
 

@@ -110,8 +110,8 @@ tasks:
           source: "${repoUrl}/raw/${head_sha}/.taskcluster.yml"
           name: Decision Task (${tasks_for})
           description: Load, transform, optimize, and submit other tasks
-        provisionerId: proj-taskcluster
-        workerType: gw-ubuntu-24-04
+        provisionerId: "${trustDomain}-${level}"
+        workerType: decision
         scopes:
           # `https://` is 8 characters so, ${repoUrl[8:]} is the repository without the protocol.
           $if: 'tasks_for == "github-push" && event["ref"][:11] != "refs/tags/v"'
@@ -165,7 +165,7 @@ tasks:
 
           # Note: This task is built server side without the context or tooling that
           # exist in tree so we must hard code the hash
-          image: mozillareleases/taskgraph:decision-v24.4.1@sha256:1fb3c2510d5c0052598f1201757dd42bd6d72f9d2b782a62659ce47628b9c081
+          image: mozillareleases/taskgraph:decision-v25.0.0@sha256:02fd7de2db771978bac153ab869bdc1860c958fe8e35463d2a29b3683f0a77c8
 
           maxRunTime: 600
 

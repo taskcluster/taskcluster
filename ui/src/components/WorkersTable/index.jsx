@@ -3,15 +3,13 @@ import { arrayOf, bool, func, object, string } from 'prop-types';
 import { parse, stringify } from 'qs';
 import { withRouter } from 'react-router-dom';
 import { formatDistanceStrict, parseISO } from 'date-fns';
-import { withStyles } from '@material-ui/core/styles';
-import { TableCell, TableRow, Typography } from '@material-ui/core';
+import withStyles from '../../utils/withStyles';
+import { TableCell, TableRow, Typography } from '@mui/material';
 import LinkIcon from 'mdi-react/LinkIcon';
 import DeleteIcon from 'mdi-react/DeleteIcon';
-import { memoize } from '../../utils/memoize';
 import Button from '../Button';
-import CopyToClipboardTableCell from '../CopyToClipboardTableCell';
+import DateTableCell from '../DateTableCell';
 import StatusLabel from '../StatusLabel';
-import DateDistance from '../DateDistance';
 import TableCellItem from '../TableCellItem';
 import PaginatedDataTable from '../PaginatedDataTable';
 import Label from '../Label';
@@ -19,10 +17,47 @@ import DialogAction from '../DialogAction';
 import { NULL_PROVIDER, VIEW_WORKERS_PAGE_SIZE } from '../../utils/constants';
 import { pagination } from '../../utils/prop-types';
 import { withAuth } from '../../utils/Auth';
-import Link from '../../utils/Link';
 import { removeWorker } from '../../utils/client';
-import sort from '../../utils/sort';
 import { enableTerminate, terminateDisabled } from '../../utils/terminate';
+
+const headers = [
+  { id: 'Worker Group', label: 'Worker Group', sortValue: w => w.workerGroup },
+  { id: 'Worker ID', label: 'Worker ID', sortValue: w => w.workerId },
+  { id: 'Worker State', label: 'Worker State', sortValue: w => w.state },
+  {
+    id: 'Worker Capacity',
+    label: 'Worker Capacity',
+    sortValue: w => w.capacity,
+  },
+  { id: 'Last Active', label: 'Last Active', sortValue: w => w.lastDateActive },
+  { id: 'First Claim', label: 'First Claim', sortValue: w => w.firstClaim },
+  {
+    id: 'Most Recent Task',
+    label: 'Most Recent Task',
+    sortValue: w => w.latestTask?.run?.taskId,
+  },
+  {
+    id: 'Task State',
+    label: 'Task State',
+    sortValue: w => w.latestTask?.run?.state,
+  },
+  {
+    id: 'Task Started',
+    label: 'Task Started',
+    sortValue: w => w.latestTask?.run?.started,
+  },
+  {
+    id: 'Task Resolved',
+    label: 'Task Resolved',
+    sortValue: w => w.latestTask?.run?.resolved,
+  },
+  {
+    id: 'Quarantined',
+    label: 'Quarantined',
+    sortValue: w => w.quarantineUntil,
+  },
+  { id: 'actions', label: '', sortValue: null },
+];
 
 const iconSize = 16;
 
@@ -70,40 +105,6 @@ export default class WorkersTable extends Component {
     workerGroup: '',
     workerId: '',
   };
-
-  createSortedWorkers = memoize(
-    (workers, sortBy, sortDirection) => {
-      if (!sortBy) {
-        return workers;
-      }
-
-      const direction = sortDirection === 'desc' ? -1 : 1;
-
-      return [...workers].sort(
-        (a, b) =>
-          direction *
-          sort(this.valueFromWorker(a, sortBy), this.valueFromWorker(b, sortBy))
-      );
-    },
-    {
-      // The run's state/started/resolved arrive asynchronously after
-      // taskId/runId (see ViewWorkers' fetchLatestTaskRuns), so they must be
-      // part of the cache key too -- otherwise this stays cached on the
-      // pre-enrichment value and the table never picks up the update.
-      serializer: ([workers, sortBy, sortDirection]) => {
-        const ids = workers.map(
-          ({ workerId, latestTask }) =>
-            `${workerId}.${latestTask?.run?.taskId ?? '-'}.${
-              latestTask?.run?.runId ?? '-'
-            }.${latestTask?.run?.state ?? '-'}.${
-              latestTask?.run?.started ?? '-'
-            }.${latestTask?.run?.resolved ?? '-'}`
-        );
-
-        return `${ids.join('-')}-${sortBy}-${sortDirection}`;
-      },
-    }
-  );
 
   handleDialogActionOpen = (workerPoolId, workerGroup, workerId) => () => {
     this.setState({
@@ -153,36 +154,15 @@ export default class WorkersTable extends Component {
     });
   };
 
-  handleHeaderClick = sortByHeader => {
+  handleSortChange = ({ id, direction }) => {
     const query = parse(this.props.location.search.slice(1));
-    const sortBy = sortByHeader;
-    const toggled = query.sortDirection === 'desc' ? 'asc' : 'desc';
-    const sortDirection = query.sortBy === sortBy ? toggled : 'desc';
 
-    query.sortBy = sortBy;
-    query.sortDirection = sortDirection;
+    query.sortBy = id;
+    query.sortDirection = direction;
     this.props.history.replace({
       search: stringify(query, { addQueryPrefix: true }),
     });
   };
-
-  valueFromWorker(worker, sortBy) {
-    const mapping = {
-      'Worker Group': worker.workerGroup,
-      'Worker ID': worker.workerId,
-      'Worker State': worker.state,
-      'Worker Capacity': worker.capacity,
-      'Last Active': worker.lastDateActive,
-      'First Claim': worker.firstClaim,
-      'Most Recent Task': worker.latestTask?.run?.taskId,
-      'Task State': worker.latestTask?.run?.state,
-      'Task Started': worker.latestTask?.run?.started,
-      'Task Resolved': worker.latestTask?.run?.resolved,
-      Quarantined: worker.quarantineUntil,
-    };
-
-    return mapping[sortBy];
-  }
 
   componentDidMount() {
     const query = parse(this.props.location.search.slice(1));
@@ -201,9 +181,9 @@ export default class WorkersTable extends Component {
 
   render() {
     const query = parse(this.props.location.search.slice(1));
-    const { sortBy, sortDirection } = query.sortBy
-      ? query
-      : { sortBy: 'Last Active', sortDirection: 'desc' };
+    const sort = query.sortBy
+      ? { id: query.sortBy, direction: query.sortDirection }
+      : { id: 'Last Active', direction: 'desc' };
     const {
       provisionerId,
       workerType,
@@ -217,16 +197,11 @@ export default class WorkersTable extends Component {
       classes,
     } = this.props;
     const { open, error, title, confirmText, body } = this.state;
-    const sortedWorkers = this.createSortedWorkers(
-      workers,
-      sortBy,
-      sortDirection
-    );
 
     return (
       <Fragment>
         <PaginatedDataTable
-          items={sortedWorkers}
+          items={workers}
           pageSize={VIEW_WORKERS_PAGE_SIZE}
           page={page}
           loading={loading}
@@ -234,10 +209,10 @@ export default class WorkersTable extends Component {
           hasPreviousPage={hasPreviousPage}
           onNextPage={onNextPage}
           onPreviousPage={onPreviousPage}
-          sortByHeader={sortBy}
-          sortDirection={sortDirection}
-          onHeaderClick={this.handleHeaderClick}
-          renderRow={(worker, style, key) => {
+          headers={headers}
+          sort={sort}
+          onSortChange={this.handleSortChange}
+          renderRow={worker => {
             const {
               workerId,
               workerGroup,
@@ -252,16 +227,14 @@ export default class WorkersTable extends Component {
             } = worker;
 
             return (
-              <TableRow key={key ?? workerId} style={style}>
+              <TableRow key={`${workerGroup}/${workerId}`}>
                 <TableCell>{workerGroup}</TableCell>
                 <TableCell>
-                  <Link
+                  <TableCellItem
                     to={`/provisioners/${provisionerId}/worker-types/${workerType}/workers/${workerGroup}/${workerId}`}>
-                    <TableCellItem button>
-                      {workerId}
-                      <LinkIcon className={classes.linksIcon} size={iconSize} />
-                    </TableCellItem>
-                  </Link>
+                    {workerId}
+                    <LinkIcon className={classes.linksIcon} size={iconSize} />
+                  </TableCellItem>
                 </TableCell>
                 <TableCell>
                   {state ? (
@@ -271,34 +244,15 @@ export default class WorkersTable extends Component {
                   )}
                 </TableCell>
                 <TableCell> {capacity || 0} </TableCell>
-                {lastDateActive ? (
-                  <CopyToClipboardTableCell
-                    tooltipTitle={lastDateActive}
-                    textToCopy={lastDateActive}
-                    text={<DateDistance from={lastDateActive} />}
-                  />
-                ) : (
-                  <TableCell>
-                    <em>n/a</em>
-                  </TableCell>
-                )}
-                <CopyToClipboardTableCell
-                  tooltipTitle={firstClaim}
-                  textToCopy={firstClaim}
-                  text={<DateDistance from={firstClaim} />}
-                />
+                <DateTableCell date={lastDateActive} />
+                <DateTableCell date={firstClaim} />
                 <TableCell>
                   {latestTask?.run ? (
-                    <Link
+                    <TableCellItem
                       to={`/tasks/${latestTask.run.taskId}/runs/${latestTask.run.runId}`}>
-                      <TableCellItem button>
-                        {latestTask.run.taskId}
-                        <LinkIcon
-                          className={classes.linksIcon}
-                          size={iconSize}
-                        />
-                      </TableCellItem>
-                    </Link>
+                      {latestTask.run.taskId}
+                      <LinkIcon className={classes.linksIcon} size={iconSize} />
+                    </TableCellItem>
                   ) : (
                     <em>n/a</em>
                   )}
@@ -310,24 +264,8 @@ export default class WorkersTable extends Component {
                     <em>n/a</em>
                   )}
                 </TableCell>
-                {latestTask?.run?.started ? (
-                  <CopyToClipboardTableCell
-                    tooltipTitle={latestTask.run.started}
-                    textToCopy={latestTask.run.started}
-                    text={<DateDistance from={latestTask.run.started} />}
-                  />
-                ) : (
-                  <TableCell>n/a</TableCell>
-                )}
-                {latestTask?.run?.resolved ? (
-                  <CopyToClipboardTableCell
-                    tooltipTitle={latestTask.run.resolved}
-                    textToCopy={latestTask.run.resolved}
-                    text={<DateDistance from={latestTask.run.resolved} />}
-                  />
-                ) : (
-                  <TableCell>n/a</TableCell>
-                )}
+                <DateTableCell date={latestTask?.run?.started} />
+                <DateTableCell date={latestTask?.run?.resolved} />
                 <TableCell>
                   {quarantineUntil &&
                   parseISO(quarantineUntil).getTime() > Date.now() ? (
@@ -354,12 +292,12 @@ export default class WorkersTable extends Component {
                         workerGroup,
                         workerId
                       )}
-                      tooltipProps={{ title: 'Terminate Worker' }}>
+                      tooltip="Terminate Worker">
                       Terminate
                     </Button>
                   )}
                   {state === 'stopping' && (
-                    <Label mini status="warning" className={classes.button}>
+                    <Label status="warning" className={classes.button}>
                       Scheduled for termination
                     </Label>
                   )}
@@ -367,20 +305,6 @@ export default class WorkersTable extends Component {
               </TableRow>
             );
           }}
-          headers={[
-            'Worker Group',
-            'Worker ID',
-            'Worker State',
-            'Worker Capacity',
-            'Last Active',
-            'First Claim',
-            'Most Recent Task',
-            'Task State',
-            'Task Started',
-            'Task Resolved',
-            'Quarantined',
-            '',
-          ]}
         />
         {open && (
           <DialogAction

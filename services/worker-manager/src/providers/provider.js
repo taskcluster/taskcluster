@@ -4,7 +4,14 @@ import _ from 'lodash';
 import libUrls from 'taskcluster-lib-urls';
 import slugid from 'slugid';
 import * as yaml from 'js-yaml';
-import { Worker, WorkerPoolError } from '../data.js';
+import {
+  Worker,
+  WorkerPoolError,
+  truncateText,
+  WORKER_POOL_ERROR_TITLE_MAX,
+  WORKER_POOL_ERROR_DESCRIPTION_MAX,
+} from '../data.js';
+import { WeightedRandomConfig } from '../launch-config-selector.js';
 
 /** @typedef {import('../data.js').WorkerPool} WorkerPool */
 /** @typedef {import('../data.js').WorkerPoolStats} WorkerPoolStats */
@@ -191,7 +198,23 @@ export class Provider {
       return configSelector.getAll();
     }
 
-    return configSelector.selectCapacity(toSpawn);
+    const adjusted = new WeightedRandomConfig(
+      await this.adjustLaunchConfigWeights({ workerPool, toSpawn, configs: configSelector.configs })
+    );
+    // never starve the pool because of an adjustment
+    return (adjusted.totalWeight > 0 ? adjusted : configSelector).selectCapacity(toSpawn);
+  }
+
+  /**
+   * Providers may scale launch config weights, e.g. by an external capacity signal.
+   * Return new config objects and do not modify `configs`: if every adjusted weight is 0,
+   * selection falls back to the unadjusted configs.
+   *
+   * @param {{ workerPool: WorkerPool, toSpawn: number, configs: import('../launch-config-selector.js').WeightedConfig[] }} opts
+   * @returns {Promise<import('../launch-config-selector.js').WeightedConfig[]>}
+   */
+  async adjustLaunchConfigWeights({ configs }) {
+    return configs;
   }
 
   /**
@@ -491,6 +514,9 @@ export class Provider {
    * @returns {Promise<import('../data.js').WorkerPoolError>}
    */
   async reportError({ workerPool, kind, title, description, extra = {}, launchConfigId }) {
+    title = truncateText(title, WORKER_POOL_ERROR_TITLE_MAX);
+    const fullDescription = description;
+    description = truncateText(description, WORKER_POOL_ERROR_DESCRIPTION_MAX);
     const errorId = slugid.v4();
     const error = this.WorkerPoolError.fromApi({
       workerPoolId: workerPool.workerPoolId,
@@ -505,13 +531,18 @@ export class Provider {
 
     try {
       if (workerPool.emailOnError) {
-        if (!this.isDuplicate(extra, description, workerPool.workerPoolId)) {
+        if (!this.isDuplicate(extra, fullDescription, workerPool.workerPoolId)) {
           await this.notify.email({
             address: workerPool.owner,
             subject: `Taskcluster Worker Manager Error: ${title}`,
-            content: getExtraInfo({ extra, description, workerPoolId: workerPool.workerPoolId, errorId }),
+            content: getExtraInfo({
+              extra,
+              description: fullDescription,
+              workerPoolId: workerPool.workerPoolId,
+              errorId,
+            }),
           });
-          this.markSent(extra, description, workerPool.workerPoolId);
+          this.markSent(extra, fullDescription, workerPool.workerPoolId);
         } else {
           this.monitor.debug('Duplicate error email detected. Not attempting resend.');
         }

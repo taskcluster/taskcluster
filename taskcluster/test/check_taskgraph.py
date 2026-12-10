@@ -22,6 +22,7 @@ DOCKER_IMAGE_INDEX_MARKER = ".docker-images."
 ALLOWED_WORKER_POOLS = {
     ("built-in", "succeed"),
     ("proj-taskcluster", "gw-ubuntu-24-04"),
+    ("taskcluster-1", "images"),
 }
 
 
@@ -279,6 +280,17 @@ RELEASE_FINALIZE_LABELS = {
     "release-finalize-github-release-publish",
     "release-finalize-publish-homebrew",
 }
+# The secret each publish or finalize task reads (under project/taskcluster/release/
+# or project/taskcluster/staging-release/), and the ones staging tasks still read:
+# staging image pushes go to a scratch registry and PyPI and crates.io are dry runs.
+RELEASE_TASK_SECRETS = {f"release-publish-push-image-{i}": "docker-hub" for i in IMAGES} | {
+    "release-publish-github-release-draft": "github",
+    "release-publish-pypi": "pypi",
+    "release-publish-crates": "crates-io",
+    "release-finalize-github-release-publish": "github",
+    "release-finalize-publish-homebrew": "github",
+}
+STAGING_RELEASE_SECRETS = {"github"}
 RELEASE_KINDS = ("release-build", "release-gate", "release-publish", "release-finalize", "release-notify")
 
 
@@ -311,14 +323,22 @@ def check_release_pipeline(tasks, graph_name, staging):
             f"release-gate-builds must depend on exactly the builds; extra/missing: {sorted(gate_deps ^ builds)}"
         )
 
-    secret = "secrets:get:project/taskcluster/" + ("staging-release" if staging else "release")
+    prefix = "project/taskcluster/" + ("staging-release" if staging else "release")
     for label in sorted(labels & (RELEASE_PUBLISH_LABELS | finalize)):
         if "release-gate-builds" not in ancestors(tasks, label):
             errors.append(f"{label} can run before release-gate-builds")
+        name = RELEASE_TASK_SECRETS.get(label)
+        if staging and name not in STAGING_RELEASE_SECRETS:
+            name = None
+        secret = f"{prefix}/{name}" if name else None
         scopes = [scope_text(s) for s in tasks[label]["task"].get("scopes", [])]
-        if secret not in scopes:
-            errors.append(f"{label} lacks {secret}")
+        secret_scopes = [s for s in scopes if s.startswith("secrets:")]
+        expected_scopes = [f"secrets:get:{secret}"] if secret else []
+        if secret_scopes != expected_scopes:
+            errors.append(f"{label} has secret scopes {secret_scopes}; expected {expected_scopes}")
         env = tasks[label]["task"].get("payload", {}).get("env", {})
+        if env.get("RELEASE_SECRET") != secret:
+            errors.append(f"{label} has RELEASE_SECRET={env.get('RELEASE_SECRET')!r}; expected {secret!r}")
         if (env.get("STAGING") == "1") != staging:
             errors.append(f"{label} has STAGING={env.get('STAGING')!r}")
 
@@ -418,9 +438,47 @@ def check_release_artifact_mounts(tasks, graph_name, staging):
         raise RuntimeError(f"Invalid {graph_name} task graph:\n- " + "\n- ".join(errors))
 
 
+# Only the image builds and pushes run docker, so only they run as the worker's
+# (root) user. Every other release task runs as its own task user.
+RELEASE_DOCKER_LABELS = {f"release-build-image-{i}" for i in IMAGES} | {
+    f"release-publish-push-image-{i}" for i in IMAGES
+}
+
+
+def check_release_task_users(tasks, graph_name):
+    errors = []
+    for label, task in sorted(tasks.items()):
+        if task.get("kind") not in RELEASE_KINDS:
+            continue
+        definition = task["task"]
+        payload = definition.get("payload", {})
+        scopes = [scope_text(s) for s in definition.get("scopes", [])]
+        expected = label in RELEASE_DOCKER_LABELS
+        if bool(payload.get("features", {}).get("runTaskAsCurrentUser")) != expected:
+            errors.append(f"{label} {'does not run' if expected else 'runs'} as the worker's user")
+        has_scope = any(s.startswith("generic-worker:run-task-as-current-user:") for s in scopes)
+        if has_scope != expected:
+            errors.append(f"{label} {'lacks' if expected else 'has'} the run-task-as-current-user scope")
+        if groups := payload.get("osGroups"):
+            errors.append(f"{label} has osGroups {groups}")
+    if errors:
+        raise RuntimeError(f"Invalid {graph_name} task graph:\n- " + "\n- ".join(errors))
+
+
 def check_no_release_tasks(tasks, graph_name):
     if release := sorted(label for label, t in tasks.items() if t.get("kind", "").startswith("release")):
         raise RuntimeError(f"{graph_name} graph contains release tasks: " + ", ".join(release))
+
+
+def check_image_worker_pools(tasks, graph_name, level):
+    pools = {
+        (task["task"]["provisionerId"], task["task"]["workerType"])
+        for task in tasks.values()
+        if task["kind"] == "docker-image"
+    }
+    expected = {(f"taskcluster-{level}", "images")}
+    if pools != expected:
+        raise RuntimeError(f"{graph_name} uses image pools {pools}, expected {expected}")
 
 
 def check_malformed_release_ref(version):
@@ -447,6 +505,7 @@ def main():
     for parameter_file, graph_name, trusted in graphs:
         tasks = generate_target_graph(PARAMETERS_DIR / parameter_file, version)
         print(f"Generated task graph with {len(tasks)} tasks")
+        check_image_worker_pools(tasks, graph_name, level=1)
         check_no_test_skip(tasks, graph_name)
         check_no_release_tasks(tasks, graph_name)
         if trusted:
@@ -462,6 +521,7 @@ def main():
     ):
         tasks = generate_target_graph(PARAMETERS_DIR / parameter_file, version)
         print(f"Generated {graph_name} task graph with {len(tasks)} tasks")
+        check_image_worker_pools(tasks, graph_name, level=3)
         check_release_build(tasks, graph_name, staging)
         print(f"{graph_name} graph has the expected build tasks")
         check_release_pipeline(tasks, graph_name, staging)
@@ -469,8 +529,11 @@ def main():
         check_release_mount_hashes(tasks, graph_name)
         check_release_artifact_mounts(tasks, graph_name, staging)
         print(f"{graph_name} graph pins every toolchain download by sha256")
+        check_release_task_users(tasks, graph_name)
+        print(f"{graph_name} graph runs only the docker tasks as the worker's user")
 
     tasks = generate_target_graph(PARAMETERS_DIR / MAIN_PUSH_PARAMETERS, version)
+    check_image_worker_pools(tasks, "main push", level=3)
     check_no_release_tasks(tasks, "main push")
     check_malformed_release_ref(version)
     print("Non-release graphs contain no release tasks; malformed release refs are rejected")

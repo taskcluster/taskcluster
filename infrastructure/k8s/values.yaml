@@ -1,4 +1,4 @@
-dockerImage: taskcluster/taskcluster:v115.0.1
+dockerImage: taskcluster/taskcluster:v118.1.0
 trustProxy: true
 forceSSL: false
 nodeEnv: production
@@ -54,6 +54,9 @@ github:
     sync:
       cpu: 800m
       memory: 500Mi
+    expireBuilds:
+      cpu: 50m
+      memory: 100Mi
   debug: ''
   autoscaling:
     enabled: false

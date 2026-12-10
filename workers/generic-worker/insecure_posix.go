@@ -1,12 +1,12 @@
-//go:build insecure && (darwin || linux || freebsd)
+//go:build insecure && (darwin || linux)
 
 package main
 
 import (
 	"os"
 
-	"github.com/taskcluster/taskcluster/v115/workers/generic-worker/fileutil"
-	"github.com/taskcluster/taskcluster/v115/workers/generic-worker/process"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/fileutil"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/process"
 )
 
 func MkdirAllTaskUser(dir string, ctx *TaskContext, pd *process.PlatformData) error {

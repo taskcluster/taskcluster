@@ -1,12 +1,13 @@
 import React, { Component } from 'react';
 import { arrayOf, bool, string } from 'prop-types';
 import classNames from 'classnames';
-import { withStyles } from '@material-ui/core/styles';
-import TableCell from '@material-ui/core/TableCell';
-import TableRow from '@material-ui/core/TableRow';
-import List from '@material-ui/core/List';
-import ListItem from '@material-ui/core/ListItem';
-import ListItemText from '@material-ui/core/ListItemText';
+import withStyles from '../../utils/withStyles';
+import TableCell from '@mui/material/TableCell';
+import TableRow from '@mui/material/TableRow';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
+import ListItemButton from '@mui/material/ListItemButton';
+import ListItemText from '@mui/material/ListItemText';
 import OpenInNewIcon from 'mdi-react/OpenInNewIcon';
 import LinkIcon from 'mdi-react/LinkIcon';
 import JsonDisplay from '../JsonDisplay';
@@ -181,7 +182,8 @@ export default class IndexedEntry extends Component {
                   {artifact.name}
                 </div>
                 <div className={classes.sizeCell}>
-                  {formatBytes(artifact.contentLength)}
+                  {artifact.contentLength != null &&
+                    formatBytes(artifact.contentLength)}
                 </div>
                 <div>
                   <OpenInNewIcon />
@@ -203,7 +205,7 @@ export default class IndexedEntry extends Component {
           <ListItemText primary="Namespace" secondary={indexedTask.namespace} />
         </ListItem>
         <ListItem>
-          <ListItemText primary="Rank" secondary={indexedTask.rank} />
+          <ListItemText primary="Rank" secondary={String(indexedTask.rank)} />
         </ListItem>
         <ListItem>
           <ListItemText
@@ -213,28 +215,30 @@ export default class IndexedEntry extends Component {
           />
         </ListItem>
         <Link to={`/tasks/${indexedTask.taskId}`}>
-          <ListItem button className={classes.listItemButton}>
+          <ListItemButton className={classes.listItemButton}>
             <ListItemText primary="View task" secondary={indexedTask.taskId} />
             <LinkIcon />
-          </ListItem>
+          </ListItemButton>
         </Link>
         {taskGroupId && (
           <Link to={`/tasks/groups/${taskGroupId}`}>
-            <ListItem button className={classes.listItemButton}>
+            <ListItemButton className={classes.listItemButton}>
               <ListItemText primary="View task group" secondary={taskGroupId} />
               <LinkIcon />
-            </ListItem>
+            </ListItemButton>
           </Link>
         )}
         <ListItem component="div">
           <ListItemText
             primary="Data"
-            secondaryTypographyProps={{
-              component: 'div',
-            }}
             secondary={
               <JsonDisplay syntax="yaml" objectContent={indexedTask.data} />
             }
+            slotProps={{
+              secondary: {
+                component: 'div',
+              },
+            }}
           />
         </ListItem>
         <ListItem className={classes.latestArtifactsListItem}>

@@ -15,6 +15,6 @@
     "staticSecret": "NMd5YFgrZZHmAejHUNhNWKcEtfRwtHeME6wdESMf798V"
   },
   "workerConfig": {
-    "ed25519SigningKeyLocation": "/etc/generic-worker/ed25519_key"
+    "signingKeysDir": "/etc/generic-worker/signing-keys"
   }
 }

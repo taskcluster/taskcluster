@@ -9,9 +9,9 @@ import (
 	"strconv"
 
 	docopt "github.com/docopt/docopt-go"
-	tcclient "github.com/taskcluster/taskcluster/v115/clients/client-go"
-	"github.com/taskcluster/taskcluster/v115/clients/client-go/tcqueue"
-	"github.com/taskcluster/taskcluster/v115/internal"
+	tcclient "github.com/taskcluster/taskcluster/v118/clients/client-go"
+	"github.com/taskcluster/taskcluster/v118/clients/client-go/tcqueue"
+	"github.com/taskcluster/taskcluster/v118/internal"
 )
 
 var (
@@ -84,7 +84,10 @@ func main() {
 		addresses = append(addresses, net.JoinHostPort("127.0.0.1", port))
 	}
 
-	server := &http.Server{Handler: &routes}
+	server := &http.Server{
+		Handler:     &routes,
+		ConnContext: workerConnContext,
+	}
 
 	errCh := make(chan error, len(addresses))
 	for _, addr := range addresses {

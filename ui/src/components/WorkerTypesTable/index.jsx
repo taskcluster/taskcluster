@@ -1,27 +1,23 @@
 import React, { Component, Fragment } from 'react';
-import { withStyles } from '@material-ui/core/styles';
-import TableCell from '@material-ui/core/TableCell';
-import TableRow from '@material-ui/core/TableRow';
-import IconButton from '@material-ui/core/IconButton';
-import List from '@material-ui/core/List';
-import ListItem from '@material-ui/core/ListItem';
-import ListItemText from '@material-ui/core/ListItemText';
-import Typography from '@material-ui/core/Typography';
-import Drawer from '@material-ui/core/Drawer';
+import withStyles from '../../utils/withStyles';
+import TableCell from '@mui/material/TableCell';
+import TableRow from '@mui/material/TableRow';
+import IconButton from '@mui/material/IconButton';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
+import ListItemText from '@mui/material/ListItemText';
+import Typography from '@mui/material/Typography';
+import Drawer from '@mui/material/Drawer';
 import InformationVariantIcon from 'mdi-react/InformationVariantIcon';
 import { arrayOf, bool, object } from 'prop-types';
-import { camelCase } from 'change-case';
 import LinkIcon from 'mdi-react/LinkIcon';
-import CopyToClipboardTableCell from '../CopyToClipboardTableCell';
+import DateTableCell from '../DateTableCell';
 import StatusLabel from '../StatusLabel';
-import DateDistance from '../DateDistance';
 import Markdown from '../Markdown';
 import TableCellItem from '../TableCellItem';
 import PaginatedDataTable from '../PaginatedDataTable';
 import { VIEW_WORKER_TYPES_PAGE_SIZE } from '../../utils/constants';
 import { pagination } from '../../utils/prop-types';
-import sort from '../../utils/sort';
-import Link from '../../utils/Link';
 
 const iconSize = 16;
 
@@ -59,17 +55,8 @@ export default class WorkerTypesTable extends Component {
   };
 
   state = {
-    sortBy: null,
-    sortDirection: null,
     drawerOpen: false,
     drawerWorkerType: null,
-  };
-
-  handleHeaderClick = sortBy => {
-    const toggled = this.state.sortDirection === 'desc' ? 'asc' : 'desc';
-    const sortDirection = this.state.sortBy === sortBy ? toggled : 'desc';
-
-    this.setState({ sortBy, sortDirection });
   };
 
   handleDrawerOpen = workerType => {
@@ -94,30 +81,19 @@ export default class WorkerTypesTable extends Component {
       onNextPage,
       onPreviousPage,
     } = this.props;
-    const { sortBy, sortDirection, drawerOpen, drawerWorkerType } = this.state;
-    const sortByProperty = sortBy ? camelCase(sortBy) : null;
-    const sortedWorkerTypes = sortByProperty
-      ? [...workerTypes].sort((a, b) => {
-          const firstElement =
-            sortDirection === 'desc' ? b[sortByProperty] : a[sortByProperty];
-          const secondElement =
-            sortDirection === 'desc' ? a[sortByProperty] : b[sortByProperty];
-
-          return sort(firstElement, secondElement);
-        })
-      : workerTypes;
+    const { drawerOpen, drawerWorkerType } = this.state;
     const headers = [
-      'Worker Type',
-      'Stability',
-      'Last Date Active',
-      'Pending Tasks',
-      'Claimed Tasks',
+      { id: 'workerType', label: 'Worker Type' },
+      { id: 'stability', label: 'Stability' },
+      { id: 'lastDateActive', label: 'Last Date Active' },
+      { id: 'pendingTasks', label: 'Pending Tasks' },
+      { id: 'claimedTasks', label: 'Claimed Tasks' },
     ];
 
     return (
       <Fragment>
         <PaginatedDataTable
-          items={sortedWorkerTypes}
+          items={workerTypes}
           pageSize={VIEW_WORKER_TYPES_PAGE_SIZE}
           page={page}
           loading={loading}
@@ -125,44 +101,34 @@ export default class WorkerTypesTable extends Component {
           hasPreviousPage={hasPreviousPage}
           onNextPage={onNextPage}
           onPreviousPage={onPreviousPage}
-          sortByHeader={sortBy}
-          sortDirection={sortDirection}
-          onHeaderClick={this.handleHeaderClick}
           headers={headers}
-          renderRow={(workerType, style, key) => (
-            <TableRow key={key ?? workerType.workerType} style={style}>
+          renderRow={workerType => (
+            <TableRow key={workerType.workerType}>
               <TableCell>
                 <IconButton
                   className={classes.infoButton}
                   name={workerType.workerType}
-                  onClick={() => this.handleDrawerOpen(workerType)}>
+                  onClick={() => this.handleDrawerOpen(workerType)}
+                  size="large">
                   <InformationVariantIcon size={iconSize} />
                 </IconButton>
-                <Link
+                <TableCellItem
                   to={`/provisioners/${workerType.provisionerId}/worker-types/${workerType.workerType}`}>
-                  <TableCellItem button>
-                    {workerType.workerType}
-                    <LinkIcon size={iconSize} />
-                  </TableCellItem>
-                </Link>
+                  {workerType.workerType}
+                  <LinkIcon size={iconSize} />
+                </TableCellItem>
               </TableCell>
               <TableCell>
                 <StatusLabel state={workerType.stability} />
               </TableCell>
-              <CopyToClipboardTableCell
-                tooltipTitle={workerType.lastDateActive}
-                textToCopy={workerType.lastDateActive}
-                text={<DateDistance from={workerType.lastDateActive} />}
-              />
+              <DateTableCell date={workerType.lastDateActive} />
               {['pending', 'claimed'].map(kind => (
                 <TableCell key={kind}>
-                  <Link
+                  <TableCellItem
                     to={`/provisioners/${workerType.provisionerId}/worker-types/${workerType.workerType}/${kind}-tasks`}>
-                    <TableCellItem button>
-                      {this.renderCount(workerType[`${kind}Tasks`])}
-                      <LinkIcon size={iconSize} />
-                    </TableCellItem>
-                  </Link>
+                    {this.renderCount(workerType[`${kind}Tasks`])}
+                    <LinkIcon size={iconSize} />
+                  </TableCellItem>
                 </TableCell>
               ))}
             </TableRow>

@@ -12,31 +12,29 @@ import {
   addMilliseconds,
   addHours,
 } from 'date-fns';
-import { withStyles } from '@material-ui/core/styles';
-import Switch from '@material-ui/core/Switch';
-import Typography from '@material-ui/core/Typography';
-import FormControlLabel from '@material-ui/core/FormControlLabel';
-import TextField from '@material-ui/core/TextField';
-import MenuItem from '@material-ui/core/MenuItem';
-import List from '@material-ui/core/List';
-import ListItem from '@material-ui/core/ListItem';
-import ListItemText from '@material-ui/core/ListItemText';
-import ListSubheader from '@material-ui/core/ListSubheader';
+import withStyles from '../../../utils/withStyles';
+import Switch from '@mui/material/Switch';
+import Typography from '@mui/material/Typography';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import TextField from '@mui/material/TextField';
+import MenuItem from '@mui/material/MenuItem';
+import List from '@mui/material/List';
+import ListItemButton from '@mui/material/ListItemButton';
+import ListItemText from '@mui/material/ListItemText';
+import ListSubheader from '@mui/material/ListSubheader';
 import LinkIcon from 'mdi-react/LinkIcon';
 import ContentSaveIcon from 'mdi-react/ContentSaveIcon';
 import RotateLeftIcon from 'mdi-react/RotateLeftIcon';
 import ClockOutlineIcon from 'mdi-react/ClockOutlineIcon';
-import { Box } from '@material-ui/core';
-import { Queue } from '@taskcluster/client-web';
+import { Box } from '@mui/material';
+import { Queue, nice } from '@taskcluster/client-web';
 import CodeEditor from '../../../components/CodeEditor';
 import SpeedDial from '../../../components/SpeedDial';
 import SiteSpecific from '../../../components/SiteSpecific';
 import SpeedDialAction from '../../../components/SpeedDialAction';
 import HelpView from '../../../components/HelpView';
-import MuiErrorPanel from '../../../components/ErrorPanel/MuiErrorPanel';
 import Dashboard from '../../../components/Dashboard';
 import ErrorPanel from '../../../components/ErrorPanel';
-import { nice } from '../../../utils/slugid';
 import {
   TASKS_CREATE_STORAGE_KEY,
   UI_SCHEDULER_ID,
@@ -44,8 +42,10 @@ import {
   TASK_PAYLOAD_SCHEMAS,
 } from '../../../utils/constants';
 import urls from '../../../utils/urls';
+import { siteSpecificVariable } from '../../../utils/siteSpecific';
 import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 import Button from '../../../components/Button';
+import Fab from '../../../components/Fab';
 import db from '../../../utils/db';
 import yamlSchema from '../../../utils/yamlSchema';
 import validateTaskPayloadSchemas from '../../../utils/validateTaskPayloadSchemas';
@@ -77,11 +77,6 @@ const defaultTask = schema => {
 @withStyles(theme => ({
   createIcon: {
     ...theme.mixins.successIcon,
-  },
-  createIconSpan: {
-    ...theme.mixins.fab,
-    ...theme.mixins.actionButton,
-    right: theme.spacing(11),
   },
   listItemButton: {
     ...theme.mixins.listItemButton,
@@ -354,11 +349,14 @@ export default class CreateTask extends Component {
                 : 'inspect the created task'}
               . Your task will be saved so you can come back and experiment with
               variations.
-              <SiteSpecific>
-                If you are just getting started, `%tutorial_worker_pool_id%` is
-                a good choice for `taskQueueId`.
-              </SiteSpecific>
             </Typography>
+            <SiteSpecific requires={['tutorial_worker_pool_id']}>
+              <Typography variant="body2">
+                If you are just getting started,{' '}
+                <code>{siteSpecificVariable('tutorial_worker_pool_id')}</code>{' '}
+                is a good choice for <code>taskQueueId</code>.
+              </Typography>
+            </SiteSpecific>
           </HelpView>
         }>
         {error ? (
@@ -406,9 +404,10 @@ export default class CreateTask extends Component {
               </Button>
             </Box>
             {validationErrors && (
-              <MuiErrorPanel
+              <ErrorPanel
                 className={classes.validationErrors}
                 error={validationErrors}
+                dismissible={false}
               />
             )}
             <CodeEditor
@@ -427,9 +426,8 @@ export default class CreateTask extends Component {
                   </ListSubheader>
                 }>
                 {this.state.recentTaskDefinitions.map(task => (
-                  <ListItem
+                  <ListItemButton
                     className={classes.listItemButton}
-                    button
                     onClick={() => {
                       this.handleRecentTaskDefinitionClick(task);
                     }}
@@ -443,20 +441,19 @@ export default class CreateTask extends Component {
                       }
                     />
                     <LinkIcon />
-                  </ListItem>
+                  </ListItemButton>
                 ))}
               </List>
             )}
-            <Button
-              spanProps={{ className: classes.createIconSpan }}
-              tooltipProps={{ title: 'Create Task' }}
+            <Fab
+              slot={1}
+              tooltip="Create Task"
               requiresAuth
               disabled={!task || invalid || loading}
-              variant="circular"
               className={classes.createIcon}
               onClick={this.handleCreateTask}>
               <ContentSaveIcon />
-            </Button>
+            </Fab>
             <SpeedDial>
               <SpeedDialAction
                 tooltipOpen

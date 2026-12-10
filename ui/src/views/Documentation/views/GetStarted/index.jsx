@@ -1,6 +1,6 @@
 import React, { Fragment } from 'react';
-import Typography from '@material-ui/core/Typography';
-import Grid from '@material-ui/core/Grid';
+import Typography from '@mui/material/Typography';
+import Grid from '@mui/material/Grid';
 import BookOpenVariantIcon from 'mdi-react/BookOpenVariantIcon';
 import OneTwoThreeIcon from 'mdi-react/OneTwoThreeIcon';
 import BookOpenOutlineIcon from 'mdi-react/BookOpenOutlineIcon';
@@ -48,7 +48,7 @@ export default function GetStarted() {
       <br />
       <Grid container spacing={2}>
         {cards.map(({ title, description, icon, to }) => (
-          <Grid key={title} item sm={6} xs={12}>
+          <Grid key={title} size={{ xs: 12, sm: 6 }}>
             <ExploreCard
               title={title}
               description={description}

@@ -223,6 +223,15 @@ properties:
 
           Since: generic-worker 5.3.0
 
+          If the worker has an ML-DSA-65 signing key (see worker config
+          setting `signingKeysDir`), artifact
+          `public/chain-of-trust.json.mldsa65.sig` is also generated,
+          containing a detached ML-DSA-65 signature of
+          `public/chain-of-trust.json`, with context string
+          `taskcluster-chain-of-trust-v1`.
+
+          Since: generic-worker 118.1.0
+
           Tasks may inject additional data into the certificate by writing them
           as json to file chain-of-trust-additional-data.json in the task
           directory.

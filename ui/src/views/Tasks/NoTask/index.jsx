@@ -1,9 +1,9 @@
 import React, { Component } from 'react';
-import { withStyles } from '@material-ui/core/styles';
-import TableCell from '@material-ui/core/TableCell';
-import TableRow from '@material-ui/core/TableRow';
-import Typography from '@material-ui/core/Typography';
-import ListSubheader from '@material-ui/core/ListSubheader';
+import withStyles from '../../../utils/withStyles';
+import TableCell from '@mui/material/TableCell';
+import TableRow from '@mui/material/TableRow';
+import Typography from '@mui/material/Typography';
+import ListSubheader from '@mui/material/ListSubheader';
 import LinkIcon from 'mdi-react/LinkIcon';
 import Dashboard from '../../../components/Dashboard';
 import HelpView from '../../../components/HelpView';
@@ -14,7 +14,6 @@ import DataTable from '../../../components/DataTable';
 import TableCellItem from '../../../components/TableCellItem';
 import db from '../../../utils/db';
 import Link from '../../../utils/Link';
-import sort from '../../../utils/sort';
 
 @withStyles(theme => ({
   infoText: {
@@ -28,8 +27,6 @@ import sort from '../../../utils/sort';
 export default class NoTask extends Component {
   state = {
     recentTasks: [],
-    sortBy: null,
-    sortDirection: null,
   };
 
   async componentDidMount() {
@@ -46,44 +43,18 @@ export default class NoTask extends Component {
     this.props.history.push(`/tasks/${taskId}`);
   };
 
-  handleHeaderClick = ({ id: sortBy }) => {
-    const { sortBy: currentSortBy, sortDirection } = this.state;
-    const toggled = sortDirection === 'desc' ? 'asc' : 'desc';
-
-    this.setState({
-      sortBy,
-      sortDirection: currentSortBy === sortBy ? toggled : 'desc',
-    });
-  };
-
-  sortedTasks() {
-    const { recentTasks, sortBy, sortDirection } = this.state;
-
-    if (!sortBy) {
-      return recentTasks;
-    }
-
-    return [...recentTasks].sort((a, b) =>
-      sortDirection === 'desc'
-        ? sort(b[sortBy], a[sortBy])
-        : sort(a[sortBy], b[sortBy])
-    );
-  }
-
   renderTaskRow = ({ taskId, name, state, taskQueueId, created, viewedAt }) => {
     const { classes } = this.props;
 
     return (
       <TableRow key={taskId}>
         <TableCell>
-          <Link to={`/tasks/${taskId}`}>
-            <TableCellItem>
-              <code>{taskId}</code>
-              <span>
-                <LinkIcon size={16} />
-              </span>
-            </TableCellItem>
-          </Link>
+          <TableCellItem to={`/tasks/${taskId}`}>
+            <code>{taskId}</code>
+            <span>
+              <LinkIcon size={16} />
+            </span>
+          </TableCellItem>
         </TableCell>
         <TableCell>
           <Link to={`/tasks/${taskId}`}>{name || taskId}</Link>
@@ -108,8 +79,7 @@ export default class NoTask extends Component {
 
   render() {
     const { description, classes } = this.props;
-    const { sortBy, sortDirection } = this.state;
-    const items = this.sortedTasks();
+    const { recentTasks: items } = this.state;
 
     return (
       <Dashboard
@@ -140,9 +110,6 @@ export default class NoTask extends Component {
               ]}
               items={items}
               renderRow={this.renderTaskRow}
-              onHeaderClick={this.handleHeaderClick}
-              sortByLabel={sortBy}
-              sortDirection={sortDirection}
             />
           </React.Fragment>
         )}

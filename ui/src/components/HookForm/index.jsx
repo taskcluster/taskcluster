@@ -8,42 +8,41 @@ import {
   array,
   arrayOf,
 } from 'prop-types';
-import classNames from 'classnames';
 import { equals, assocPath } from 'ramda';
-import cloneDeep from 'lodash.clonedeep';
-import Drawer from '@material-ui/core/Drawer';
-import { withStyles } from '@material-ui/core/styles';
-import List from '@material-ui/core/List';
-import ListItem from '@material-ui/core/ListItem';
-import ListItemText from '@material-ui/core/ListItemText';
-import Switch from '@material-ui/core/Switch';
+import Drawer from '@mui/material/Drawer';
+import withStyles from '../../utils/withStyles';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
+import ListItemText from '@mui/material/ListItemText';
+import Switch from '@mui/material/Switch';
 import { load, dump } from 'js-yaml';
-import FormGroup from '@material-ui/core/FormGroup';
-import FormControlLabel from '@material-ui/core/FormControlLabel';
-import Grid from '@material-ui/core/Grid';
-import IconButton from '@material-ui/core/IconButton';
-import Typography from '@material-ui/core/Typography';
-import Tooltip from '@material-ui/core/Tooltip';
+import FormGroup from '@mui/material/FormGroup';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import IconButton from '@mui/material/IconButton';
+import Typography from '@mui/material/Typography';
+import Tooltip from '@mui/material/Tooltip';
 import FlashIcon from 'mdi-react/FlashIcon';
 import PlusIcon from 'mdi-react/PlusIcon';
 import DeleteIcon from 'mdi-react/DeleteIcon';
 import ContentSaveIcon from 'mdi-react/ContentSaveIcon';
 import { docs } from 'taskcluster-lib-urls';
 import CodeEditor from '../CodeEditor';
-import JsonDisplay from '../JsonDisplay';
-import TextField from '../TextField';
+import TextField from '@mui/material/TextField';
 import MarkdownTextArea from '../MarkdownTextArea';
 import ErrorPanel from '../ErrorPanel';
+import formatLastFireError from './formatLastFireError';
 import Button from '../Button';
+import Fab from '../Fab';
 import SpeedDial from '../SpeedDial';
 import SpeedDialAction from '../SpeedDialAction';
 import AuditHistorySpeedDialAction from '../AuditHistorySpeedDialAction';
 import DialogAction from '../DialogAction';
+import HookTriggerDialog from './HookTriggerDialog';
 import HookLastFiredTable from '../HookLastFiredTable';
 import PulseBindings from '../PulseBindings';
 import HookBindingDebugger from '../HookBindingDebugger';
-import removeKeys from '../../utils/removeKeys';
 import yamlSchema from '../../utils/yamlSchema';
+import { FIRST_CHILD } from '../../utils/constants';
 
 const initialHook = {
   metadata: {
@@ -79,15 +78,6 @@ const initialHook = {
 };
 
 @withStyles(theme => ({
-  actionButtonSpan: {
-    ...theme.mixins.fab,
-    ...theme.mixins.actionButton,
-  },
-  saveHookSpan: {
-    position: 'fixed',
-    bottom: theme.spacing(2),
-    right: theme.spacing(11),
-  },
   iconButton: {
     '& svg': {
       fill: theme.palette.text.primary,
@@ -99,23 +89,6 @@ const initialHook = {
   successIcon: {
     ...theme.mixins.successIcon,
   },
-  successTooltipLabel: {
-    backgroundColor: theme.mixins.successIcon.backgroundColor,
-  },
-  deleteIcon: {
-    ...theme.mixins.errorIcon,
-  },
-  deleteTooltipLabel: {
-    backgroundColor: theme.mixins.errorIcon.backgroundColor,
-  },
-  code: {
-    maxHeight: '70vh',
-    margin: 0,
-  },
-  codeEditor: {
-    overflow: 'auto',
-    maxHeight: '70vh',
-  },
   scheduleEntry: {
     paddingTop: 0,
     paddingBottom: 0,
@@ -126,7 +99,7 @@ const initialHook = {
   errorPanel: {
     maxHeight: '88vh',
     overflow: 'scroll',
-    '& span:first-child': {
+    [`& span${FIRST_CHILD}`]: {
       overflow: 'unset',
     },
   },
@@ -140,7 +113,7 @@ const initialHook = {
   },
   drawerPaper: {
     width: '40vw',
-    [theme.breakpoints.down('sm')]: {
+    [theme.breakpoints.down('md')]: {
       width: '90vw',
     },
   },
@@ -235,7 +208,6 @@ export default class HookForm extends Component {
     previousHook: null,
     taskInput: '',
     triggerSchemaInput: '',
-    triggerContextInput: '',
     scheduleTextField: '',
     taskValidYaml: true,
     triggerSchemaValidYaml: true,
@@ -259,9 +231,8 @@ export default class HookForm extends Component {
       hook: props.hook,
       hookLastFires: props.hookLastFires,
       previousHook: props.hook,
-      taskInput: dump(removeKeys(cloneDeep(hook.task), ['__typename'])),
+      taskInput: dump(hook.task),
       triggerSchemaInput: dump(hook.triggerSchema),
-      triggerContextInput: dump({}),
       scheduleTextField: '',
       taskValidYaml: true,
       triggerSchemaValidYaml: true,
@@ -288,7 +259,7 @@ export default class HookForm extends Component {
 
   getHookDefinition = () => {
     const { hook } = this.state;
-    const definition = {
+    return {
       metadata: {
         name: hook.metadata.name,
         description: hook.metadata.description,
@@ -300,8 +271,6 @@ export default class HookForm extends Component {
       task: hook.task,
       triggerSchema: hook.triggerSchema,
     };
-
-    return removeKeys(definition, ['__typename']);
   };
 
   handleCreateHook = () => {
@@ -385,24 +354,6 @@ export default class HookForm extends Component {
         taskValidYaml: false,
       });
     }
-  };
-
-  handleTriggerContextChange = triggerContextInput => {
-    this.setState({ triggerContextInput });
-  };
-
-  handleTriggerHookSubmit = () => {
-    const { onTriggerHook } = this.props;
-    const {
-      hook: { hookId, hookGroupId },
-      triggerContextInput,
-    } = this.state;
-
-    return onTriggerHook({
-      hookId,
-      hookGroupId,
-      payload: load(triggerContextInput, { schema: yamlSchema }),
-    });
   };
 
   handleTriggerSchemaChange = value => {
@@ -570,6 +521,7 @@ export default class HookForm extends Component {
       onDialogActionDeleteComplete,
       onDialogDeleteHook,
       onDialogOpen,
+      onTriggerHook,
       exchangesDictionary,
     } = this.props;
     const {
@@ -578,7 +530,6 @@ export default class HookForm extends Component {
       scheduleTextField,
       taskInput,
       triggerSchemaInput,
-      triggerContextInput,
       hook,
       hookLastFires,
       validation,
@@ -683,7 +634,8 @@ export default class HookForm extends Component {
               <Tooltip title="Add Schedule">
                 <IconButton
                   className={classes.iconButton}
-                  onClick={this.handleNewCronJob}>
+                  onClick={this.handleNewCronJob}
+                  size="large">
                   <PlusIcon />
                 </IconButton>
               </Tooltip>
@@ -696,7 +648,8 @@ export default class HookForm extends Component {
                     <IconButton
                       className={classes.iconButton}
                       name={cronJob}
-                      onClick={this.handleDeleteCronJob}>
+                      onClick={this.handleDeleteCronJob}
+                      size="large">
                       <DeleteIcon />
                     </IconButton>
                   </Tooltip>
@@ -832,32 +785,25 @@ export default class HookForm extends Component {
           </ListItem>
         </List>
         {isNewHook ? (
-          <Button
-            spanProps={{ className: classes.actionButtonSpan }}
-            tooltipProps={{ title: 'Save Hook' }}
+          <Fab
+            tooltip="Save Hook"
             requiresAuth
             classes={{ root: classes.successIcon }}
-            variant="circular"
             disabled={!this.validHook() || actionLoading || !isHookDirty}
             onClick={this.handleCreateHook}>
             <ContentSaveIcon />
-          </Button>
+          </Fab>
         ) : (
           <Fragment>
-            <Button
-              spanProps={{
-                className: classNames(
-                  classes.actionButtonSpan,
-                  classes.saveHookSpan
-                ),
-              }}
-              tooltipProps={{ title: 'Save Hook' }}
+            <Fab
+              slot={1}
+              tooltip="Save Hook"
+              requiresAuth
               classes={{ root: classes.successIcon }}
-              variant="circular"
               disabled={!this.validHook() || actionLoading || !isHookDirty}
               onClick={this.handleUpdateHook}>
               <ContentSaveIcon />
-            </Button>
+            </Fab>
             <SpeedDial>
               <AuditHistorySpeedDialAction
                 entityName="hook"
@@ -869,10 +815,7 @@ export default class HookForm extends Component {
                 tooltipOpen
                 icon={<DeleteIcon />}
                 onClick={onDialogDeleteHook}
-                classes={{
-                  icon: classes.deleteIcon,
-                  staticTooltipLabel: classes.deleteTooltipLabel,
-                }}
+                color="error"
                 FabProps={{
                   disabled: actionLoading,
                 }}
@@ -883,10 +826,7 @@ export default class HookForm extends Component {
                 tooltipOpen
                 icon={<FlashIcon />}
                 onClick={onDialogOpen}
-                classes={{
-                  icon: classes.successIcon,
-                  staticTooltipLabel: classes.successTooltipLabel,
-                }}
+                color="success"
                 FabProps={{
                   disabled: !this.validHook() || actionLoading,
                 }}
@@ -895,50 +835,24 @@ export default class HookForm extends Component {
             </SpeedDial>
           </Fragment>
         )}
-        {dialogOpen && (
-          <DialogAction
-            fullScreen
+        {!isNewHook && (
+          <HookTriggerDialog
+            key={`${hook.hookGroupId}/${hook.hookId}`}
             open={dialogOpen}
-            onSubmit={this.handleTriggerHookSubmit}
+            hookGroupId={hook.hookGroupId}
+            hookId={hook.hookId}
+            triggerSchema={hook.triggerSchema}
+            error={dialogError}
+            onTrigger={context =>
+              onTriggerHook({
+                hookGroupId: hook.hookGroupId,
+                hookId: hook.hookId,
+                payload: context,
+              })
+            }
             onComplete={onDialogActionClose}
             onClose={onDialogActionClose}
             onError={onDialogActionError}
-            error={dialogError}
-            confirmText="Trigger Hook"
-            body={
-              <Fragment>
-                <Typography variant="body2" gutterBottom>
-                  Trigger Hook{' '}
-                  <code>
-                    {hook.hookGroupId}/{hook.hookId}
-                  </code>{' '}
-                  with the following context:
-                </Typography>
-                <Grid container spacing={2}>
-                  <Grid item lg={6} md={6} sm={12}>
-                    <Typography gutterBottom variant="subtitle1">
-                      Context
-                    </Typography>
-                    <CodeEditor
-                      lint
-                      className={classes.codeEditor}
-                      value={triggerContextInput}
-                      onChange={this.handleTriggerContextChange}
-                    />
-                  </Grid>
-                  <Grid item lg={6} md={6} sm={12}>
-                    <Typography gutterBottom variant="subtitle1">
-                      Schema
-                    </Typography>
-                    <JsonDisplay
-                      syntax="yaml"
-                      className={classes.code}
-                      objectContent={hook.triggerSchema}
-                    />
-                  </Grid>
-                </Grid>
-              </Fragment>
-            }
           />
         )}
         {deleteDialogOpen && (
@@ -976,8 +890,8 @@ export default class HookForm extends Component {
                     drawerData?.error && (
                       <ErrorPanel
                         className={classes.errorPanel}
-                        error={drawerData?.error}
-                        onClose={null}
+                        error={formatLastFireError(drawerData.error)}
+                        dismissible={false}
                       />
                     )
                   }

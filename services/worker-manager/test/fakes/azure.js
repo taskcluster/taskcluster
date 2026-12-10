@@ -33,8 +33,6 @@ export class FakeAzure extends FakeCloud {
       assert.equal(creds?.getToken()?.token, 'fake-credentials');
       return this.deploymentsClient;
     });
-    this.sinon.stub(azureApi, 'getComputeContinuationToken').callsFake(page => hiddenTokens.get(page));
-    this.sinon.stub(azureApi, 'getResourcesContinuationToken').callsFake(page => hiddenTokens.get(page));
     this.sinon.stub(azureApi, 'ClientSecretCredential').returns({
       getToken() {
         return { token: 'fake-credentials', expiresOnTimestamp: Date.now() + 3600 * 1000 };
@@ -55,10 +53,6 @@ export class FakeAzure extends FakeCloud {
       deployment: new DeploymentManager(this, 'deployment'),
       resourceGroup: new ResourceGroupManager(this),
     };
-
-    // like the real compute SDK, which has no public page token
-    this._managers.vm.hideTokens = true;
-    this._managers.disk.hideTokens = true;
 
     this.computeClient = {
       virtualMachines: this._managers.vm,
@@ -85,13 +79,11 @@ export class FakeAzure extends FakeCloud {
 
 /**
  * Like the SDK's paged iterators: async-iterable, and `byPage()` yields arrays
- * (two items per page, so pagination is exercised) carrying a `continuationToken`,
- * or with the token hidden (readable only via the stubbed SDK helpers).
+ * (two items per page, so pagination is exercised) carrying a `continuationToken`.
  * Like the SDK, an iterator that threw is finished.  Errors in `failures` are
  * thrown, one per page fetch.
  */
-const hiddenTokens = new WeakMap();
-const pagedList = (map, convert, failures = [], hideToken = false) => {
+const pagedList = (map, convert, failures = []) => {
   const items = () => [...map].map(convert);
   return {
     async *[Symbol.asyncIterator]() {
@@ -104,12 +96,7 @@ const pagedList = (map, convert, failures = [], hideToken = false) => {
           throw failures.shift();
         }
         const page = all.slice(i, i + 2);
-        const token = i + 2 < all.length ? String(i + 2) : undefined;
-        if (hideToken) {
-          hiddenTokens.set(page, token);
-        } else {
-          page.continuationToken = token;
-        }
+        page.continuationToken = i + 2 < all.length ? String(i + 2) : undefined;
         yield page;
       }
     },
@@ -196,12 +183,7 @@ class ResourceManager {
   }
 
   listAll() {
-    return pagedList(
-      this._resources,
-      ([key, res]) => ({ name: key.split('/').pop(), ...res }),
-      this.listFailures,
-      this.hideTokens
-    );
+    return pagedList(this._resources, ([key, res]) => ({ name: key.split('/').pop(), ...res }), this.listFailures);
   }
 
   // disks.list() lists the whole subscription, like listAll() for other types
@@ -363,6 +345,7 @@ export class DeploymentManager extends ResourceManager {
       get: async (rg, name) => this.get(rg, name),
       beginCreateOrUpdate: async (rg, name, params) => this.beginCreateOrUpdate(rg, name, params),
       beginDelete: async (rg, name) => this.beginDelete(rg, name),
+      cancel: async (rg, name) => this.cancel(rg, name),
       deploymentExists: (rg, name) => this.deploymentExists(rg, name),
       setFakeDeploymentState: (rg, name, state, error) => this.setFakeDeploymentState(rg, name, state, error),
       setFakeDeploymentOutputs: (rg, name, outputs) => this.setFakeDeploymentOutputs(rg, name, outputs),
@@ -426,6 +409,21 @@ export class DeploymentManager extends ResourceManager {
     this._requests.set(key, req);
 
     return req;
+  }
+
+  /**
+   * Cancel a deployment; like Azure, only Accepted or Running deployments can be canceled
+   */
+  async cancel(resourceGroupName, name) {
+    const key = `${resourceGroupName}/${name}`;
+    const deployment = this._deployments.get(key);
+    if (!deployment) {
+      throw makeError(`${this.resourceType} ${key} not found`, 404);
+    }
+    if (!['Accepted', 'Running'].includes(deployment.properties.provisioningState)) {
+      throw makeError(`${this.resourceType} ${key} cannot be canceled`, 409);
+    }
+    deployment.properties.provisioningState = 'Canceled';
   }
 
   /**
@@ -513,16 +511,11 @@ class GenericResources {
     };
     const manager = managers[filter];
     assert(manager, `unsupported filter ${filter}`);
-    return pagedList(
-      manager._resources,
-      ([key, res]) => ({
-        id: res.id,
-        name: key.split('/').pop(),
-        createdTime: res.createdTime,
-      }),
-      [],
-      true
-    );
+    return pagedList(manager._resources, ([key, res]) => ({
+      id: res.id,
+      name: key.split('/').pop(),
+      createdTime: res.createdTime,
+    }));
   }
 }
 
@@ -637,6 +630,24 @@ export class FakeRestClient {
     this._throttleNextN = 0;
     this._throttleHeaders = {};
     this._responseHeaders = null;
+    // Spot placement score per `<region>/<sku>` (default High), and the HTTP status to answer with
+    this.spotScores = {};
+    this.spotScoreStatus = 200;
+    this.spotScoreRequests = [];
+  }
+
+  /** Fake the Spot Placement Score API, the only `sendRequest` caller */
+  async sendRequest(req) {
+    this.spotScoreRequests.push(req);
+    assert.match(req.url, /\/placementScores\/spot\/generate\?api-version=/);
+    if (this.spotScoreStatus !== 200) {
+      return { status: this.spotScoreStatus, bodyAsText: '{"error":{"code":"AuthorizationFailed"}}', headers: null };
+    }
+    const { desiredLocations, desiredSizes } = req.body;
+    const placementScores = desiredLocations.flatMap(region =>
+      desiredSizes.map(({ sku }) => ({ region, sku, score: this.spotScores[`${region}/${sku}`] ?? 'High' }))
+    );
+    return { status: 200, parsedBody: { placementScores }, headers: null };
   }
 
   /**

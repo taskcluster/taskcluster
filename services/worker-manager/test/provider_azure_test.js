@@ -94,8 +94,7 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
   };
 
   // This is the intermediate certificate that azure_signature_good.json is signed
-  // with; see services/worker-manager/README.md#Testing for how to work out which
-  // one a refreshed fixture uses.  It will be one of the certs on
+  // with, one of the certs on
   // https://learn.microsoft.com/en-us/azure/security/fundamentals/azure-ca-details
   const intermediateCertFingerprint = '27:E6:66:32:99:D3:40:DF:E5:45:71:CE:CC:EC:01:BE:74:49:5D:C6';
   const intermediateCertSubject = '/C=US,/O=Microsoft Corporation,/CN=Microsoft TLS G2 RSA CA OCSP 16';
@@ -116,6 +115,18 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
   const azureSignatures = JSON.parse(
     fs.readFileSync(path.resolve(__dirname, 'fixtures/azure_signature_good.json'), 'utf-8')
   );
+  // The provider checks the document's `expiresOn` and its certificate chain
+  // against `provider._now()`. Pinning the clock to when the document was
+  // created keeps the fixture valid after its certificate expires.
+  const fixtureTimeStamp = (() => {
+    const message = forge.pkcs7.messageFromAsn1(forge.asn1.fromDer(forge.util.decode64(azureSignatures[0].document)));
+    const { createdOn, expiresOn } = JSON.parse(message.rawCapture.content.value[0].value).timeStamp;
+    return {
+      createdOn: new Date(createdOn),
+      expiresOn: new Date(expiresOn),
+      certNotAfter: message.certificates[0].validity.notAfter,
+    };
+  })();
   const allCertificates = loadCertificates();
 
   const getIntermediateCert = () => {
@@ -348,8 +359,8 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
       },
     });
 
-    // So that checked-in certs are still valid
-    provider._now = () => taskcluster.fromNow('-10 years');
+    // So that the checked-in document and its certificates are still valid
+    provider._now = () => fixtureTimeStamp.createdOn;
 
     await helper.db.fns.delete_worker_pool(workerPoolId);
 
@@ -775,12 +786,13 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
       };
       // sanitized shape of a real InvalidTemplateDeployment failure: the
       // actionable error is two `details` levels down, `err.innererror` is unset
-      fake.deploymentsClient.deployments.beginCreateOrUpdate = async () => {
+      fake.deploymentsClient.deployments.beginCreateOrUpdate = async (_group, _name, _parameters, options) => {
         const err = new Error("The template deployment 'deploy-x' is not valid. See inner errors for details.");
         err.name = 'RestError';
         err.code = 'InvalidTemplateDeployment';
         err.statusCode = 400;
-        err.response = {
+        err.response = { status: 400 };
+        options?.onResponse?.({
           status: 400,
           parsedBody: {
             error: {
@@ -801,8 +813,8 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
               ],
             },
           },
-        };
-        throw err;
+        });
+        throw Object.freeze(err);
       };
 
       try {
@@ -1362,6 +1374,136 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
       }
     });
 
+    suite('terminateAfter while the ARM deployment is in progress', () => {
+      const armLaunchConfig = {
+        armDeployment: {
+          mode: 'Incremental',
+          templateLink: {
+            id: '/subscriptions/test/resourceGroups/test/providers/Microsoft.Resources/templateSpecs/test/versions/1.0.0',
+          },
+          parameters: {
+            location: { value: 'east' },
+          },
+        },
+      };
+
+      const setup = async ({ state = 'requested', terminateAfter }) => {
+        await provisionWorkerPool(armLaunchConfig);
+        const [worker] = await helper.getWorkers();
+        const { resourceGroupName } = worker.providerData;
+        const deploymentName = worker.providerData.deployment.name;
+        fake.deploymentsClient.deployments.setFakeDeploymentState(resourceGroupName, deploymentName, 'Running');
+        await worker.update(helper.db, w => {
+          w.state = state;
+          w.providerData.terminateAfter = terminateAfter;
+          w.created = taskcluster.fromNow('-11 minutes');
+        });
+        await provider.scanPrepare();
+        return { worker, resourceGroupName, deploymentName };
+      };
+
+      const deploymentState = async (resourceGroupName, deploymentName) =>
+        (await fake.deploymentsClient.deployments.get(resourceGroupName, deploymentName)).properties.provisioningState;
+
+      test('cancels the deployment and removes a REQUESTED worker after terminateAfter', async () => {
+        const { worker, resourceGroupName, deploymentName } = await setup({ terminateAfter: Date.now() - 1000 });
+
+        await provider.checkWorker({ worker });
+        await worker.reload(helper.db);
+
+        assert.equal(worker.state, 'stopping');
+        assert.equal(worker.providerData.reasonRemoved, 'terminateAfter time exceeded during ARM deployment');
+        assert.equal(await deploymentState(resourceGroupName, deploymentName), 'Canceled');
+      });
+
+      test('removes the worker if the cancel fails, and retries the cancel on the next check', async () => {
+        const { worker, resourceGroupName, deploymentName } = await setup({ terminateAfter: Date.now() - 1000 });
+        const cancelStub = sinon
+          .stub(fake.deploymentsClient.deployments, 'cancel')
+          .rejects(Object.assign(new Error('transient'), { statusCode: 500 }));
+        try {
+          await provider.checkWorker({ worker });
+        } finally {
+          cancelStub.restore();
+        }
+        await worker.reload(helper.db);
+        assert(cancelStub.called);
+        assert.equal(worker.state, 'stopping');
+
+        await provider.checkWorker({ worker });
+        assert.equal(await deploymentState(resourceGroupName, deploymentName), 'Canceled');
+
+        // the canceled deployment is cleaned up without a worker pool error
+        fake.deploymentsClient.deploymentOperations.setFakeDeploymentOperations(resourceGroupName, deploymentName, []);
+        await provider.checkWorker({ worker });
+        await worker.reload(helper.db);
+        assert.equal(worker.providerData.provisioningComplete, true);
+        assert.equal(
+          (await helper.db.fns.get_worker_pool_errors_for_worker_pool2(null, null, null, null, null)).length,
+          0
+        );
+      });
+
+      test('does not remove a worker during the deployment start grace period', async () => {
+        const { worker } = await setup({ terminateAfter: Date.now() - 1000 });
+        // the provisioner has not recorded the deployment operation yet
+        await worker.update(helper.db, w => {
+          w.created = new Date();
+          w.providerData.deployment.operation = false;
+        });
+
+        await provider.checkWorker({ worker });
+        await worker.reload(helper.db);
+        assert.equal(worker.state, 'requested');
+      });
+
+      test('does not remove a REQUESTED worker before terminateAfter', async () => {
+        const { worker, resourceGroupName, deploymentName } = await setup({ terminateAfter: Date.now() + 60000 });
+
+        await provider.checkWorker({ worker });
+        await worker.reload(helper.db);
+
+        assert.equal(worker.state, 'requested');
+        assert.equal(await deploymentState(resourceGroupName, deploymentName), 'Running');
+      });
+
+      test('does not remove a RUNNING worker after terminateAfter', async () => {
+        const { worker, resourceGroupName, deploymentName } = await setup({
+          state: 'running',
+          terminateAfter: Date.now() - 1000,
+        });
+
+        await provider.checkWorker({ worker });
+        await worker.reload(helper.db);
+
+        assert.equal(worker.state, 'running');
+        assert.equal(await deploymentState(resourceGroupName, deploymentName), 'Running');
+      });
+
+      test('does not remove a worker that registered during the deployment check', async () => {
+        const { worker, resourceGroupName, deploymentName } = await setup({ terminateAfter: Date.now() - 1000 });
+        const getDeployment = fake.deploymentsClient.deployments.get;
+        const getStub = sinon.stub(fake.deploymentsClient.deployments, 'get').callsFake(async (...args) => {
+          // the worker registers while worker-manager waits for Azure
+          const [fresh] = await helper.getWorkers();
+          await fresh.update(helper.db, w => {
+            w.state = 'running';
+            w.providerData.terminateAfter = Date.now() + 60000;
+          });
+          return getDeployment(...args);
+        });
+
+        try {
+          await provider.checkWorker({ worker });
+        } finally {
+          getStub.restore();
+        }
+        await worker.reload(helper.db);
+        assert.equal(worker.state, 'running');
+        assert.equal(await deploymentState(resourceGroupName, deploymentName), 'Running');
+      });
+    });
+
     test('checkWorker continues after completed ARM deployment', async () => {
       await provisionWorkerPool({
         armDeployment: {
@@ -1398,6 +1540,143 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
         queryInstanceStub.restore();
         provisionSpy.restore();
       }
+    });
+  });
+
+  suite('spot placement score', () => {
+    const sku = 'Standard_D2_v5';
+    const sequentialEastus = {
+      workerManager: { launchConfigId: 'lc-eastus' },
+      priority: 'spot',
+      subnetId: 'some/subnet',
+      location: 'eastus',
+      hardwareProfile: { vmSize: sku },
+      storageProfile: { osDisk: {} },
+    };
+    const armWestus = {
+      workerManager: { launchConfigId: 'lc-westus' },
+      armDeployment: {
+        mode: 'Incremental',
+        templateLink: {
+          id: '/subscriptions/test/resourceGroups/test/providers/Microsoft.Resources/templateSpecs/test/versions/1.0.0',
+        },
+        parameters: {
+          location: { value: 'westus' },
+          vmSize: { value: sku },
+          priority: { value: 'Spot' },
+        },
+      },
+    };
+
+    const provisionPool = async (launchConfigs = [sequentialEastus, armWestus]) => {
+      const workerPool = await makeWorkerPool({
+        config: { minCapacity: 4, maxCapacity: 4, scalingRatio: 1, launchConfigs },
+      });
+      const workerPoolStats = new WorkerPoolStats(workerPoolId);
+      // scores are fetched in the background, so let a first selection fetch them before provisioning
+      await provider.selectLaunchConfigsForSpawn({ workerPool, toSpawn: 4, workerPoolStats });
+      await provider.spotPlacementScores.refreshing;
+      await provider.provision({ workerPool, workerPoolStats });
+      return workerPool;
+    };
+    const spawnedLaunchConfigs = async () => (await helper.getWorkers()).map(w => w.launchConfigId).sort();
+
+    test('is off by default', async () => {
+      await provisionPool();
+      assert.equal(fake.restClient.spotScoreRequests.length, 0);
+      assert.equal((await spawnedLaunchConfigs()).length, 4);
+    });
+
+    test('makes no request for pools without spot launch configs', async () => {
+      provider.providerConfig.spotPlacementScore = true;
+      await provisionPool([{ ...sequentialEastus, priority: 'Regular' }]);
+      assert.equal(fake.restClient.spotScoreRequests.length, 0);
+      assert.equal((await spawnedLaunchConfigs()).length, 4);
+    });
+
+    for (const [restricted, expected] of [
+      ['westus', 'lc-eastus'],
+      ['eastus', 'lc-westus'],
+    ]) {
+      test(`skips launch configs restricted in ${restricted}`, async () => {
+        provider.providerConfig.spotPlacementScore = true;
+        fake.restClient.spotScores = { [`${restricted}/${sku}`]: 'RestrictedSkuNotAvailable' };
+        await provisionPool();
+
+        assert.deepEqual(await spawnedLaunchConfigs(), [expected, expected, expected, expected]);
+        assert.equal(fake.restClient.spotScoreRequests.length, 1);
+        const { method, url, body } = fake.restClient.spotScoreRequests[0];
+        assert.equal(method, 'POST');
+        assert.match(
+          url,
+          /^https:\/\/management\.azure\.com\/subscriptions\/a%20subscription%20id\/providers\/Microsoft\.Compute\/locations\/(eastus|westus)\/placementScores\/spot\/generate\?api-version=2025-06-05$/
+        );
+        assert.deepEqual(
+          { ...body, desiredLocations: body.desiredLocations.sort() },
+          { desiredLocations: ['eastus', 'westus'], desiredSizes: [{ sku }], desiredCount: 4, availabilityZones: false }
+        );
+      });
+    }
+
+    test('retries throttled and failed score requests through the request queue', async () => {
+      provider.providerConfig.spotPlacementScore = true;
+      // fail once, then succeed, so the queue does not exhaust its retries and leave a timer behind
+      fake.restClient.spotScoreStatus = 503;
+      const send = fake.restClient.sendRequest.bind(fake.restClient);
+      const sendRequest = sinon.stub(fake.restClient, 'sendRequest').callsFake(async req => {
+        const resp = await send(req);
+        fake.restClient.spotScoreStatus = 200;
+        return resp;
+      });
+      try {
+        await provisionPool();
+      } finally {
+        sendRequest.restore();
+      }
+      assert.equal(fake.restClient.spotScoreRequests.length, 2);
+      assert.equal((await spawnedLaunchConfigs()).length, 4);
+    });
+
+    test('provisions without waiting for the score request', async () => {
+      provider.providerConfig.spotPlacementScore = true;
+      let respond;
+      const pending = new Promise(resolve => {
+        respond = resolve;
+      });
+      const sendRequest = sinon.stub(fake.restClient, 'sendRequest').returns(pending);
+      try {
+        const workerPool = await makeWorkerPool({
+          config: { minCapacity: 4, maxCapacity: 4, scalingRatio: 1, launchConfigs: [sequentialEastus, armWestus] },
+        });
+        await provider.provision({ workerPool, workerPoolStats: new WorkerPoolStats(workerPoolId) });
+        assert(sendRequest.called, 'a score request was started');
+        assert.equal((await spawnedLaunchConfigs()).length, 4);
+      } finally {
+        // finish the request so it does not stay on the queue after the test
+        respond({ status: 200, parsedBody: { placementScores: [] }, headers: null });
+        await provider.spotPlacementScores.refreshing;
+        sendRequest.restore();
+      }
+    });
+
+    test('ignores scores when every launch config scores zero', async () => {
+      provider.providerConfig.spotPlacementScore = true;
+      fake.restClient.spotScores = {
+        [`eastus/${sku}`]: 'RestrictedSkuNotAvailable',
+        [`westus/${sku}`]: 'RestrictedSkuNotAvailable',
+      };
+      await provisionPool();
+      assert.equal((await spawnedLaunchConfigs()).length, 4);
+    });
+
+    test('keeps weights when the API fails, and caches the failure', async () => {
+      provider.providerConfig.spotPlacementScore = true;
+      fake.restClient.spotScoreStatus = 403;
+      const workerPool = await provisionPool();
+      assert.equal((await spawnedLaunchConfigs()).length, 4);
+
+      await provider.provision({ workerPool, workerPoolStats: new WorkerPoolStats(workerPoolId) });
+      assert.equal(fake.restClient.spotScoreRequests.length, 1);
     });
   });
 
@@ -3640,6 +3919,25 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
           assert.equal(log.error, 'Error: Unparsed DER bytes remain after ASN.1 parsing.');
         });
 
+        test('expired signing certificate', async () => {
+          const workerPool = await makeWorkerPool();
+          const worker = Worker.fromApi({
+            ...defaultWorker,
+          });
+          await worker.create(helper.db);
+
+          const workerIdentityProof = { document: azureSignatures[0].document };
+          provider._now = () => new Date(fixtureTimeStamp.certNotAfter.getTime() + 60 * 1000);
+          await assert.rejects(
+            () => provider.registerWorker({ workerPool, worker, workerIdentityProof }),
+            /Signature validation error/
+          );
+          const warning = monitor.manager.messages.find(row => row.Type === 'registration-error-warning');
+          assert.equal(warning.Fields.message, 'Error verifying certificate chain');
+          assert.match(warning.Fields.error, /not valid yet or has expired/);
+          helper.assertNoPulseMessage('worker-running');
+        });
+
         test('expired message', async () => {
           const workerPool = await makeWorkerPool();
           const worker = Worker.fromApi({
@@ -3647,9 +3945,9 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
           });
           await worker.create(helper.db);
 
-          // see services/worker-manager/README.md#Testing on how this file was obtained
           const workerIdentityProof = { document: azureSignatures[0].document };
-          provider._now = () => new Date(new Date().getFullYear() + 1, 1, 1); // in the future for this fixture
+          // after the document expires, but while its certificate is still valid
+          provider._now = () => new Date(fixtureTimeStamp.expiresOn.getTime() + 60 * 1000);
           await assert.rejects(
             () => provider.registerWorker({ workerPool, worker, workerIdentityProof }),
             /Signature validation error/
@@ -4739,6 +5037,7 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
     nic.makeFakeResource('rgrp', 'nic-1', { tags, createdTime: created, virtualMachine: { id: 'id/vm-1' } });
     ip.makeFakeResource('rgrp', 'pip-1', { tags, createdTime: created });
     ip.makeFakeResource('rgrp', 'pip-nat', { tags, createdTime: created, natGateway: { id: 'id/nat' } });
+    ip.makeFakeResource('rgrp', 'pip-second-page', { tags, createdTime: created });
 
     const resources = await provider.listManagedResources();
     assert.deepEqual(
@@ -4756,8 +5055,35 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
         ['nic', 'nic-1', helper.rootUrl, undefined, true, created.toJSON()],
         ['ip', 'pip-1', helper.rootUrl, undefined, false, created.toJSON()],
         ['ip', 'pip-nat', helper.rootUrl, undefined, true, created.toJSON()],
+        ['ip', 'pip-second-page', helper.rootUrl, undefined, false, created.toJSON()],
       ]
     );
+  });
+
+  test('listManagedResources skips unattached resources that are listed but not found', async () => {
+    const tags = { 'managed-by': 'taskcluster', 'root-url': helper.rootUrl };
+    const { disk } = fake._managers;
+    const id = name => `/subscriptions/sub/resourceGroups/rgrp/providers/Microsoft.Compute/disks/${name}`;
+    for (const name of ['disk-real', 'disk-phantom']) {
+      disk.makeFakeResource('rgrp', name, { id: id(name), tags, diskState: 'Unattached' });
+    }
+    const get = disk.get.bind(disk);
+    const stub = sinon.stub(disk, 'get').callsFake(async (rg, name) => {
+      if (name === 'disk-phantom') {
+        throw Object.assign(new Error('not found'), { statusCode: 404 });
+      }
+      return get(rg, name);
+    });
+    try {
+      const resources = await provider.listManagedResources();
+      assert.deepEqual(
+        resources.map(r => r.name),
+        ['disk-real']
+      );
+      assert(stub.calledWith('rgrp', 'disk-phantom'));
+    } finally {
+      stub.restore();
+    }
   });
 
   suite('listManagedResources failures', () => {

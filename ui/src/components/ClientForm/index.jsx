@@ -3,22 +3,22 @@ import { oneOfType, object, string, func, bool } from 'prop-types';
 import { parse } from 'qs';
 import { addYears } from 'date-fns';
 import { withRouter } from 'react-router-dom';
-import { withStyles } from '@material-ui/core/styles';
-import Typography from '@material-ui/core/Typography';
-import classNames from 'classnames';
-import List from '@material-ui/core/List';
-import ListItem from '@material-ui/core/ListItem';
-import ListItemText from '@material-ui/core/ListItemText';
-import Switch from '@material-ui/core/Switch';
-import FormGroup from '@material-ui/core/FormGroup';
-import FormControlLabel from '@material-ui/core/FormControlLabel';
+import withStyles from '../../utils/withStyles';
+import Typography from '@mui/material/Typography';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
+import ListItemButton from '@mui/material/ListItemButton';
+import ListItemText from '@mui/material/ListItemText';
+import Switch from '@mui/material/Switch';
+import FormGroup from '@mui/material/FormGroup';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import ContentSaveIcon from 'mdi-react/ContentSaveIcon';
 import CancelIcon from 'mdi-react/CancelIcon';
 import DeleteIcon from 'mdi-react/DeleteIcon';
 import LinkIcon from 'mdi-react/LinkIcon';
 import PowerIcon from 'mdi-react/PowerIcon';
 import LockResetIcon from 'mdi-react/LockResetIcon';
-import TextField from '../TextField';
+import TextField from '@mui/material/TextField';
 import MarkdownTextArea from '../MarkdownTextArea';
 import DateDistance from '../DateDistance';
 import DiffTextArea from '../DiffTextArea';
@@ -27,22 +27,15 @@ import SpeedDialAction from '../SpeedDialAction';
 import AuditHistorySpeedDialAction from '../AuditHistorySpeedDialAction';
 import DialogAction from '../DialogAction';
 import DatePicker from '../DatePicker';
-import Button from '../Button';
+import Fab from '../Fab';
 import { client } from '../../utils/prop-types';
 import splitLines from '../../utils/splitLines';
 import Link from '../../utils/Link';
 import scopeLink from '../../utils/scopeLink';
+import WhitespaceHighlight from '../WhitespaceHighlight';
 
 @withRouter
 @withStyles(theme => ({
-  fab: {
-    ...theme.mixins.fab,
-  },
-  saveClientSpan: {
-    position: 'fixed',
-    bottom: theme.spacing(2),
-    right: theme.spacing(11),
-  },
   expandedScopesListItem: {
     paddingTop: 0,
     paddingBottom: 0,
@@ -55,12 +48,6 @@ import scopeLink from '../../utils/scopeLink';
   },
   saveIcon: {
     ...theme.mixins.successIcon,
-  },
-  deleteIcon: {
-    ...theme.mixins.errorIcon,
-  },
-  deleteTooltipLabel: {
-    backgroundColor: theme.mixins.errorIcon.backgroundColor,
   },
   clientDescriptionListItem: {
     marginTop: theme.spacing(1),
@@ -345,10 +332,16 @@ export default class ClientForm extends Component {
                     <List dense>
                       {expandedScopes.map(scope => (
                         <Link key={scope} to={scopeLink(scope)}>
-                          <ListItem button className={classes.listItemButton}>
-                            <ListItemText secondary={<code>{scope}</code>} />
+                          <ListItemButton className={classes.listItemButton}>
+                            <ListItemText
+                              secondary={
+                                <code>
+                                  <WhitespaceHighlight text={scope} />
+                                </code>
+                              }
+                            />
                             <LinkIcon />
-                          </ListItem>
+                          </ListItemButton>
                         </Link>
                       ))}
                     </List>
@@ -359,29 +352,25 @@ export default class ClientForm extends Component {
           ) : null}
         </List>
         {isNewClient ? (
-          <Button
-            spanProps={{ className: classes.fab }}
-            tooltipProps={{ title: 'Save' }}
+          <Fab
+            tooltip="Save"
             requiresAuth
             disabled={loading || !isClientDirty || !expires}
-            variant="circular"
             onClick={this.handleSaveClient}
             classes={{ root: classes.saveIcon }}>
             <ContentSaveIcon />
-          </Button>
+          </Fab>
         ) : (
           <Fragment>
-            <Button
-              variant="circular"
+            <Fab
               onClick={this.handleSaveClient}
-              spanProps={{
-                className: classNames(classes.fab, classes.saveClientSpan),
-              }}
-              tooltipProps={{ title: 'Save' }}
+              slot={1}
+              tooltip="Save"
+              requiresAuth
               disabled={loading || !isClientDirty || !expires}
               classes={{ root: classes.saveIcon }}>
               <ContentSaveIcon />
-            </Button>
+            </Fab>
             <SpeedDial>
               <AuditHistorySpeedDialAction
                 entityName="client"
@@ -393,10 +382,7 @@ export default class ClientForm extends Component {
                 tooltipOpen
                 icon={<DeleteIcon />}
                 onClick={onDialogActionOpen}
-                classes={{
-                  icon: classes.deleteIcon,
-                  staticTooltipLabel: classes.deleteTooltipLabel,
-                }}
+                color="error"
                 tooltipTitle="Delete"
                 FabProps={{ disabled: loading }}
               />

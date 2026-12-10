@@ -1,6 +1,6 @@
 {
   "name": "@taskcluster/client-web",
-  "version": "115.0.1",
+  "version": "118.1.0",
   "type": "module",
   "main": "src/index.js",
   "exports": "./src/index.js",
@@ -17,13 +17,13 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.4",
-    "@vitest/browser": "^5.0.5",
-    "@vitest/browser-playwright": "^5.0.5",
-    "playwright": "1.62.1",
-    "vite": "^8.3.5",
+    "@biomejs/biome": "^2.6.9",
+    "@vitest/browser": "^5.1.1",
+    "@vitest/browser-playwright": "^5.1.1",
+    "playwright": "1.65.1",
+    "vite": "^8.3.7",
     "vite-plugin-node-polyfills": "^0.28.0",
-    "vitest": "^5.0.5"
+    "vitest": "^5.1.1"
   },
   "dependencies": {
     "crypto-js": "^4.2.0",

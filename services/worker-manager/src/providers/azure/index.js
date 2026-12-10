@@ -10,6 +10,7 @@ import { WorkerPool, Worker } from '../../data.js';
 import azureApi from './azure-api.js';
 import { ApiError, Provider, TransientApiError } from '../provider.js';
 import { CloudAPI } from '../cloudapi.js';
+import { SpotPlacementScores } from './spot-placement-scores.js';
 import { loadCertificates } from './azure-ca-certs/index.js';
 import {
   nicerId,
@@ -22,6 +23,7 @@ import {
   ArmDeploymentProvisioningState,
   azureErrorDetails,
   formatAzureError,
+  armParameterValue,
 } from './utils.js';
 
 /** @typedef {import('../../data.js').WorkerPoolStats} WorkerPoolStats */
@@ -145,14 +147,6 @@ function firstMetricLabel(...values) {
   return UNKNOWN_METRIC_LABEL;
 }
 
-function armParameterValue(parameters, name) {
-  const param = parameters?.[name];
-  if (param && typeof param === 'object' && 'value' in param) {
-    return param.value;
-  }
-  return param;
-}
-
 function extractAzureMetricError(error) {
   const queue = [error?.response?.parsedBody?.error, error?.parsedBody?.error, error?.body?.error, error?.error, error];
   const seen = new Set();
@@ -209,6 +203,24 @@ export class AzureProvider extends Provider {
     this.resourceGroupCache = new Map();
     /** @type {Map<string, number>} Consecutive `instanceView` 404s per worker */
     this.instanceView404Streaks = new Map();
+    this.spotPlacementScores = new SpotPlacementScores({
+      subscriptionId: providerConfig.subscriptionId,
+      monitor: this.monitor,
+      // use the request queue so its error handler backs off on 429 and 5xx
+      request: req =>
+        this._enqueue('get', async () => {
+          // the fetch runs in the background, but a hung request would block every later refresh
+          const resp = await this.restClient.sendRequest({ ...req, abortSignal: AbortSignal.timeout(30000) });
+          this._recordRateLimitHeaders({ headers: resp.headers, statusCode: resp.status, operationType: 'read' });
+          if (resp.status !== 200) {
+            throw Object.assign(new Error(`HTTP ${resp.status}: ${resp.bodyAsText}`), {
+              statusCode: resp.status,
+              response: resp,
+            });
+          }
+          return resp.parsedBody;
+        }),
+    });
   }
 
   // Add a PEM-encoded root certificate rootCertPem
@@ -445,6 +457,17 @@ export class AzureProvider extends Provider {
         }
       })
     );
+  }
+
+  /**
+   * Scale the weight of each Spot launch config by its Azure Spot Placement Score when
+   * `spotPlacementScore` is set, so regions and sizes with more Spot capacity are picked more often.
+   */
+  adjustLaunchConfigWeights({ workerPool, toSpawn, configs }) {
+    if (!this.providerConfig.spotPlacementScore) {
+      return configs;
+    }
+    return this.spotPlacementScores.adjustWeights({ workerPoolId: workerPool.workerPoolId, toSpawn, configs });
   }
 
   /**
@@ -730,14 +753,29 @@ export class AzureProvider extends Provider {
       resourceGroup: providerData.resourceGroupName,
     });
 
+    let errorBody;
     try {
       // triggering arm deployment right away
-      const deploymentRequest = await this._enqueue('query', () =>
-        this.deploymentsClient.deployments.beginCreateOrUpdate(resourceGroupName, deploymentName, {
-          properties: deploymentProperties,
-          tags,
-        })
-      );
+      const deploymentRequest = await this._enqueue('query', () => {
+        // reset per CloudAPI retry attempt so a stale body isn't reported
+        errorBody = undefined;
+        return this.deploymentsClient.deployments.beginCreateOrUpdate(
+          resourceGroupName,
+          deploymentName,
+          { properties: deploymentProperties, tags },
+          {
+            onResponse: response => {
+              if (
+                response?.status >= 400 &&
+                response.parsedBody?.error &&
+                typeof response.parsedBody.error === 'object'
+              ) {
+                errorBody = response.parsedBody;
+              }
+            },
+          }
+        );
+      });
 
       await worker.update(this.db, worker => {
         worker.providerData.deployment.operation = deploymentRequest.getOperationState()?.config?.operationLocation;
@@ -751,15 +789,20 @@ export class AzureProvider extends Provider {
         error: err,
       });
 
+      // Preserve the SDK error while supplying ARM details to the reporting helpers.
+      const reportError =
+        errorBody && !err?.response?.parsedBody?.error && !err?.body?.error
+          ? { body: errorBody, message: err?.message, code: err?.code, name: err?.name }
+          : err;
       this.#recordAzureArmDeploymentError({
         worker,
         errorKind: 'creation-error',
-        error: err,
+        error: reportError,
         statusCode: err?.statusCode ?? err?.response?.status,
         provisioningOperation: 'Create',
       });
 
-      const description = formatAzureError(err) || 'Failed to create ARM deployment';
+      const description = formatAzureError(reportError) || 'Failed to create ARM deployment';
 
       await this.reportError({
         workerPool,
@@ -767,7 +810,7 @@ export class AzureProvider extends Provider {
         title: 'Failed to create ARM deployment',
         description,
         extra: {
-          azureErrors: azureErrorDetails(err),
+          azureErrors: azureErrorDetails(reportError),
           innerError: err?.innererror ?? '',
           workerId: worker.workerId,
           workerGroup: workerGroup,
@@ -875,13 +918,20 @@ export class AzureProvider extends Provider {
           worker.providerData.provisioningComplete = true;
         }, operations);
 
-        await this.#reportARMDeploymentErrors({
-          worker,
-          monitor,
-          deployment,
-          defaultMessage: errorMessage,
-          operations,
-        });
+        // checkWorker cancels deployments of stopping workers, so a Canceled
+        // deployment on a STOPPING worker is expected and is not an error.
+        const canceledByUs =
+          provisioningState === ArmDeploymentProvisioningState.Canceled && worker.state === Worker.states.STOPPING;
+
+        if (!canceledByUs) {
+          await this.#reportARMDeploymentErrors({
+            worker,
+            monitor,
+            deployment,
+            defaultMessage: errorMessage,
+            operations,
+          });
+        }
 
         if (worker.state === Worker.states.REQUESTED) {
           await this.removeWorker({ worker, reason: `deployment ${provisioningState}: ${errorMessage}` });
@@ -1376,7 +1426,11 @@ export class AzureProvider extends Provider {
       // (direct-signed vs cross-signed), potentially causing future request failures
       // https://github.com/digitalbazaar/forge/issues/1003
       // https://github.com/taskcluster/taskcluster/issues/7685
-      forge.pki.verifyCertificateChain(cloneCaStore(this.caStore), [crt]);
+      // Check validity against the provider's clock, so tests can verify a
+      // recorded document after its certificate has expired.
+      forge.pki.verifyCertificateChain(cloneCaStore(this.caStore), [crt], {
+        validityCheckDate: this._now(),
+      });
     } catch (err) {
       this.monitor.log.registrationErrorWarning({
         message: 'Error verifying certificate chain',
@@ -2044,6 +2098,29 @@ export class AzureProvider extends Provider {
         return;
       }
       if (!deploymentComplete) {
+        // a stuck VM create can outlast registrationTimeout, and the worker blocks replacements until removed;
+        // without a recorded operation the create may still be in flight, so wait for the start grace period
+        if (
+          worker.state === states.REQUESTED &&
+          worker.providerData.terminateAfter < Date.now() &&
+          (worker.providerData.deployment.operation ||
+            Date.now() - worker.created.getTime() >= ARM_DEPLOYMENT_START_GRACE_MS)
+        ) {
+          // the worker may have registered since it was fetched
+          await worker.reload(this.db);
+          if (worker.state === states.REQUESTED && worker.providerData.terminateAfter < Date.now()) {
+            await this.removeWorker({ worker, reason: 'terminateAfter time exceeded during ARM deployment' });
+          }
+        }
+        // cleanup waits for the deployment to end, so cancel it; repeated each scan in case a cancel failed
+        if (worker.state === states.STOPPING) {
+          await this._enqueue('query', () =>
+            this.deploymentsClient.deployments.cancel(
+              worker.providerData.resourceGroupName,
+              worker.providerData.deployment.name
+            )
+          ).catch(err => monitor.debug({ message: 'failed to cancel ARM deployment', error: err.message }));
+        }
         return;
       }
     }
@@ -2251,13 +2328,13 @@ export class AzureProvider extends Provider {
     // One queued call per page, so a large subscription does not hit the per-call timeout.
     // A failed SDK page iterator is finished for good, so every attempt starts a new one
     // from the continuation token; retrying `next()` on the failed one would look like the end.
-    const collect = async (iterable, getToken = page => page.continuationToken) => {
+    const collect = async iterable => {
       const items = [];
       let continuationToken;
       do {
         const { page, token } = await this._enqueue('list', async () => {
           const { value, done } = await iterable().byPage({ continuationToken }).next();
-          return done ? { page: [], token: undefined } : { page: value, token: getToken(value) };
+          return done ? { page: [], token: undefined } : { page: value, token: value.continuationToken };
         });
         items.push(...page);
         continuationToken = token;
@@ -2273,12 +2350,7 @@ export class AzureProvider extends Provider {
       workerPoolId: r.tags['worker-pool-id'] ?? null,
     });
 
-    for (const vm of (
-      await collect(
-        () => this.computeClient.virtualMachines.listAll(),
-        page => azureApi.getComputeContinuationToken(page)
-      )
-    ).filter(isManaged)) {
+    for (const vm of (await collect(() => this.computeClient.virtualMachines.listAll())).filter(isManaged)) {
       const workerPoolId = vm.tags['worker-pool-id'];
       const workerGroup = vm.tags['worker-group'] || vm.location;
       resources.push({
@@ -2289,12 +2361,7 @@ export class AzureProvider extends Provider {
       });
     }
 
-    for (const disk of (
-      await collect(
-        () => this.computeClient.disks.list(),
-        page => azureApi.getComputeContinuationToken(page)
-      )
-    ).filter(isManaged)) {
+    for (const disk of (await collect(() => this.computeClient.disks.list())).filter(isManaged)) {
       resources.push({
         ...base(disk),
         resourceType: 'disk',
@@ -2306,9 +2373,8 @@ export class AzureProvider extends Provider {
     // NICs and IPs carry no creation time; the generic resources API has it
     const createdTimes = new Map();
     for (const type of ['Microsoft.Network/networkInterfaces', 'Microsoft.Network/publicIPAddresses']) {
-      const items = await collect(
-        () => this.resourcesClient.resources.list({ filter: `resourceType eq '${type}'`, expand: 'createdTime' }),
-        page => azureApi.getResourcesContinuationToken(page)
+      const items = await collect(() =>
+        this.resourcesClient.resources.list({ filter: `resourceType eq '${type}'`, expand: 'createdTime' })
       );
       for (const item of items) {
         createdTimes.set(item.id?.toLowerCase(), item.createdTime);
@@ -2337,7 +2403,37 @@ export class AzureProvider extends Provider {
       });
     }
 
-    return resources;
+    const exists = await Promise.all(resources.map(r => this.#unattachedResourceExists(r)));
+    return resources.filter((_, i) => exists[i]);
+  }
+
+  /**
+   * Subscription-wide listings can keep returning resources that no longer exist
+   * (seen with disks deleted long ago: listed as Unattached, but a GET by ID
+   * returns 404), so confirm an unattached resource before it is reported.
+   *
+   * @param {import('../provider.js').ManagedResource} resource
+   */
+  async #unattachedResourceExists({ resourceType, resourceId, name, attached }) {
+    const resourceGroup = resourceId?.match(/\/resourceGroups\/([^/]+)\//i)?.[1];
+    if (attached !== false || !resourceGroup) {
+      return true;
+    }
+    const get = {
+      disk: () => this.computeClient.disks.get(resourceGroup, name),
+      nic: () => this.networkClient.networkInterfaces.get(resourceGroup, name),
+      ip: () => this.networkClient.publicIPAddresses.get(resourceGroup, name),
+    }[resourceType];
+    try {
+      await this._enqueue('get', get);
+      return true;
+    } catch (err) {
+      if (err.statusCode !== 404) {
+        throw err;
+      }
+      this.monitor.notice({ message: 'listed resource not found, not checking it', resourceType, resourceId });
+      return false;
+    }
   }
 
   /*

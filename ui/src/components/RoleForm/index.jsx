@@ -1,17 +1,17 @@
 import React, { Component, Fragment } from 'react';
 import { oneOfType, object, string, func, bool } from 'prop-types';
-import { withStyles } from '@material-ui/core/styles';
-import classNames from 'classnames';
-import List from '@material-ui/core/List';
-import ListItem from '@material-ui/core/ListItem';
-import ListItemText from '@material-ui/core/ListItemText';
-import Typography from '@material-ui/core/Typography';
+import withStyles from '../../utils/withStyles';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
+import ListItemButton from '@mui/material/ListItemButton';
+import ListItemText from '@mui/material/ListItemText';
+import Typography from '@mui/material/Typography';
 import ContentSaveIcon from 'mdi-react/ContentSaveIcon';
 import DeleteIcon from 'mdi-react/DeleteIcon';
 import LinkIcon from 'mdi-react/LinkIcon';
-import TextField from '../TextField';
+import TextField from '@mui/material/TextField';
 import MarkdownTextArea from '../MarkdownTextArea';
-import Button from '../Button';
+import Fab from '../Fab';
 import DiffTextArea from '../DiffTextArea';
 import SpeedDial from '../SpeedDial';
 import SpeedDialAction from '../SpeedDialAction';
@@ -21,16 +21,9 @@ import { role } from '../../utils/prop-types';
 import Link from '../../utils/Link';
 import splitLines from '../../utils/splitLines';
 import scopeLink from '../../utils/scopeLink';
+import WhitespaceHighlight from '../WhitespaceHighlight';
 
 @withStyles(theme => ({
-  fab: {
-    ...theme.mixins.fab,
-  },
-  saveRoleSpan: {
-    position: 'fixed',
-    bottom: theme.spacing(2),
-    right: theme.spacing(11),
-  },
   expandedScopesListItem: {
     paddingTop: 0,
     paddingBottom: 0,
@@ -43,9 +36,6 @@ import scopeLink from '../../utils/scopeLink';
   },
   saveIcon: {
     ...theme.mixins.successIcon,
-  },
-  deleteIcon: {
-    ...theme.mixins.errorIcon,
   },
   roleDescriptionListItem: {
     marginTop: theme.spacing(1),
@@ -185,7 +175,10 @@ export default class RoleForm extends Component {
           {role && (
             <Fragment>
               <ListItem>
-                <ListItemText primary="Role ID" secondary={roleId} />
+                <ListItemText
+                  primary="Role ID"
+                  secondary={<WhitespaceHighlight text={roleId} />}
+                />
               </ListItem>
               <ListItem>
                 <ListItemText primary="Date Created" secondary={created} />
@@ -243,10 +236,16 @@ export default class RoleForm extends Component {
                     <List dense>
                       {expandedScopes.map(scope => (
                         <Link key={scope} to={scopeLink(scope)}>
-                          <ListItem button className={classes.listItemButton}>
-                            <ListItemText secondary={<code>{scope}</code>} />
+                          <ListItemButton className={classes.listItemButton}>
+                            <ListItemText
+                              secondary={
+                                <code>
+                                  <WhitespaceHighlight text={scope} />
+                                </code>
+                              }
+                            />
                             <LinkIcon />
-                          </ListItem>
+                          </ListItemButton>
                         </Link>
                       ))}
                     </List>
@@ -257,30 +256,26 @@ export default class RoleForm extends Component {
           ) : null}
         </List>
         {isNewRole ? (
-          <Button
-            spanProps={{ className: classes.fab }}
-            tooltipProps={{ title: 'Save' }}
+          <Fab
+            tooltip="Save"
             requiresAuth
             disabled={loading || !isRoleDirty}
-            variant="circular"
             onClick={this.handleSaveRole}
             classes={{ root: classes.saveIcon }}>
             <ContentSaveIcon />
-          </Button>
+          </Fab>
         ) : (
           <Fragment>
-            <Button
-              spanProps={{
-                className: classNames(classes.fab, classes.saveRoleSpan),
-              }}
+            <Fab
+              slot={1}
               onClick={this.handleSaveRole}
               className={classes.saveIcon}
-              variant="circular"
-              tooltipProps={{ title: 'Save' }}
+              tooltip="Save"
+              requiresAuth
               disabled={loading || !isRoleDirty}
               classes={{ root: classes.saveIcon }}>
               <ContentSaveIcon />
-            </Button>
+            </Fab>
             <SpeedDial>
               <AuditHistorySpeedDialAction
                 entityName="role"
@@ -293,7 +288,7 @@ export default class RoleForm extends Component {
                 onClick={onDialogActionOpen}
                 icon={<DeleteIcon />}
                 tooltipTitle="Delete"
-                className={classes.deleteIcon}
+                color="error"
                 FabProps={{
                   disabled: loading,
                 }}
@@ -312,7 +307,7 @@ export default class RoleForm extends Component {
             title="Delete Role?"
             body={
               <Typography variant="body2">
-                This will delete the {roleId} role.
+                This will delete the <WhitespaceHighlight text={roleId} /> role.
               </Typography>
             }
             confirmText="Delete Role"

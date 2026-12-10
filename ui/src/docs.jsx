@@ -1,9 +1,9 @@
 import React from 'react';
-import { render } from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import App from './App';
 import routes from './App/docsRoutes';
-import Link from './utils/Link';
+import { setLinkRoutes } from './utils/linkRoutes';
 
-Link.setRoutes(routes);
+setLinkRoutes(routes);
 
-render(<App routes={routes} />, document.getElementById('root'));
+createRoot(document.getElementById('root')).render(<App routes={routes} />);

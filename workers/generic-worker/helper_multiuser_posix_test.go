@@ -1,4 +1,4 @@
-//go:build multiuser && (darwin || linux || freebsd)
+//go:build multiuser && (darwin || linux)
 
 package main
 
@@ -11,6 +11,14 @@ func makeFileUnreachable(t *testing.T, path string) {
 	t.Helper()
 	err := os.Chmod(path, 0000)
 	if err != nil {
+		t.Fatalf("Failed to chmod %s: %v", path, err)
+	}
+}
+
+// makeReadableByOthers lets every user read path.
+func makeReadableByOthers(t *testing.T, path string) {
+	t.Helper()
+	if err := os.Chmod(path, 0644); err != nil {
 		t.Fatalf("Failed to chmod %s: %v", path, err)
 	}
 }

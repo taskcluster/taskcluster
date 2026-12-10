@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, act, fireEvent, cleanup } from '@testing-library/react';
-import { MuiThemeProvider } from '@material-ui/core/styles';
+import { ThemeProvider } from '@mui/material/styles';
 import appTheme from '../../theme';
 import { AuthContext } from '../../utils/Auth';
 import HookBindingDebugger from './index';
@@ -31,7 +31,7 @@ const defaultSchema = { type: 'object', additionalProperties: false };
 
 const tree = (props, auth) => {
   const debuggerComponent = (
-    <MuiThemeProvider theme={appTheme.darkTheme}>
+    <ThemeProvider theme={appTheme.darkTheme}>
       <HookBindingDebugger
         open
         onClose={vi.fn()}
@@ -39,7 +39,7 @@ const tree = (props, auth) => {
         triggerSchema={defaultSchema}
         {...props}
       />
-    </MuiThemeProvider>
+    </ThemeProvider>
   );
 
   return auth ? (

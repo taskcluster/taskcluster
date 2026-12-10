@@ -23,6 +23,7 @@ const (
 	CANT_CREATE_DIRECTORY       ExitCode = 80
 	CANT_UNARCHIVE              ExitCode = 81
 	CANT_GET_WORKER_STATUS      ExitCode = 84
+	CANT_CREATE_KEYPAIRS        ExitCode = 85
 )
 
 func usage(versionName string) string {
@@ -38,7 +39,8 @@ and reports back results to the queue.
                                             [--with-worker-runner]
                                             [--worker-runner-protocol-pipe PIPE]` + installServiceSummary() + `
     generic-worker show-payload-schema
-    generic-worker new-ed25519-keypair      --file ED25519-PRIVATE-KEY-FILE` + customTargetsSummary() + `
+    generic-worker new-ed25519-keypair      --file ED25519-PRIVATE-KEY-FILE
+    generic-worker new-keypairs             --dir SIGNING-KEYS-DIR` + customTargetsSummary() + `
     generic-worker cat-file                 --cat-file CAT-FILE
     generic-worker create-file              --root ROOT --create-file CREATE-FILE
     generic-worker create-dir               --root ROOT --create-dir CREATE-DIR
@@ -61,7 +63,20 @@ and reports back results to the queue.
     new-ed25519-keypair                     This will generate a fresh, new ed25519
                                             compliant private/public key pair. The public
                                             key will be written to stdout and the private
-                                            key will be written to the specified file.` + customTargets() + `
+                                            key will be written to the specified file.
+    new-keypairs                            This will generate every kind of Chain of Trust
+                                            signing key that this version of generic-worker
+                                            supports, and that doesn't already exist in the
+                                            specified directory (see config setting
+                                            signingKeysDir). Existing private keys are
+                                            never overwritten, so it is safe to run again,
+                                            for example after upgrading generic-worker. The
+                                            files written are:
+                                              * ed25519.key / ed25519.pub
+                                              * mldsa65.key / mldsa65.pub (ML-DSA-65)
+                                            Private keys (*.key) are base64-encoded 32 byte
+                                            seeds. Public keys (*.pub) are base64-encoded
+                                            raw public keys.` + customTargets() + `
     cat-file                                This will write the contents of the specified
                                             file to stdout. Intended for internal use.
     create-file                             This will create a file at the specified path.
@@ -91,7 +106,9 @@ and reports back results to the queue.
     --file PRIVATE-KEY-FILE                 The path to the file to write the private key
                                             to. The parent directory must already exist.
                                             If the file exists it will be overwritten,
-                                            otherwise it will be created.` + sidSID() + `
+                                            otherwise it will be created.
+    --dir SIGNING-KEYS-DIR                  The directory to write the signing keys to. It
+                                            will be created if it doesn't already exist.` + sidSID() + `
     --cat-file CAT-FILE                     The path to the file to write to stdout.
     --root ROOT                             The directory that --create-file, --create-dir
                                             and --archive-dst must stay inside of, even
@@ -126,7 +143,10 @@ and reports back results to the queue.
                                             to talk to taskcluster queue.
           clientId                          Taskcluster client ID used by generic worker to
                                             talk to taskcluster queue.
-          ed25519SigningKeyLocation         The ed25519 signing key for signing artifacts with.
+          ed25519SigningKeyLocation         The file containing the ed25519 private key for
+                                            signing Chain of Trust artifacts. Not required
+                                            if signingKeysDir is set and contains
+                                            ed25519.key.
           rootURL                           The root URL of the taskcluster deployment to which
                                             clientId and accessToken grant access. For example,
                                             'https://firefox-ci-tc.services.mozilla.com/'.
@@ -216,13 +236,11 @@ and reports back results to the queue.
                                             task to perform, before the worker process exits.
                                             An integer, >= 0. A value of 0 means "never reach
                                             the idle state" - i.e. continue running
-                                            indefinitely. When running with worker-runner
-                                            (other than with the static or standalone
-                                            providers), the worker checks with Worker Manager
-                                            before shutting down; if Worker Manager says the
-                                            worker is still needed (e.g. to satisfy
-                                            minCapacity), the idle timer resets instead of
-                                            shutting down.
+                                            indefinitely. Has no effect on workers managed by
+                                            Worker Manager (worker-runner v115.0.0 or later on
+                                            aws, azure, or google), which exit when Worker
+                                            Manager says they are no longer needed (exit code
+                                            70), before or after idleTimeoutSecs.
                                             See also shutdownMachineOnIdle.
                                             [default: 0]
           instanceID                        The EC2 instance ID of the worker. Used by chain of trust.
@@ -311,6 +329,14 @@ and reports back results to the queue.
                                             for machines running in production, such as on AWS
                                             EC2 spot instances. Use with caution!
                                             [default: false]
+          signingKeysDir                    A directory containing Chain of Trust signing
+                                            keys, as created by the new-keypairs target.
+                                            Chain of Trust artifacts are signed with
+                                            ed25519.key (unless ed25519SigningKeyLocation
+                                            is set, which takes precedence), and also with
+                                            mldsa65.key (ML-DSA-65), if present, producing
+                                            an additional chain-of-trust.json.mldsa65.sig
+                                            artifact.
           taskclusterProxyExecutable        Filepath of taskcluster-proxy executable to use; see
                                             https://github.com/taskcluster/taskcluster/tree/main/tools/taskcluster-proxy
                                             [default: "taskcluster-proxy"]
@@ -363,15 +389,15 @@ and reports back results to the queue.
            config setting disableReboots is set to true - in either code this exit code will
            be issued.
     68     The generic-worker hit its idle timeout limit (see config settings idleTimeoutSecs
-           and shutdownMachineOnIdle). When running with worker-runner (other than with the
-           static or standalone providers), this only occurs if Worker Manager also confirms
-           the worker should terminate.
+           and shutdownMachineOnIdle). Workers managed by Worker Manager (see idleTimeoutSecs)
+           normally exit with code 70 instead.
     69     Worker panic - either a worker bug, or the environment is not suitable for running
            a task, e.g. a file cannot be written to the file system, or something else did
            not work that was required in order to execute a task. See config setting
            shutdownMachineOnInternalError.
     70     Worker Manager advised this worker that it is no longer needed and should be
-           terminated.
+           terminated, because its worker pool is over capacity or its launch configuration
+           was archived.
     71     The worker was terminated via an interrupt signal (e.g. Ctrl-C pressed).
     72     The worker is running on spot infrastructure and has been served a
            spot termination notice, and therefore has shut down.
@@ -382,5 +408,7 @@ and reports back results to the queue.
     79     Not able to create file at --create-file path.
     80     Not able to create directory at --create-dir path.
     81     Not able to unarchive --archive-src to --archive-dst.` + exitCode82() + exitCode83() + `
+    84     Not able to get worker status.
+    85     Not able to create keypairs in --dir directory.` + exitCode86() + exitCode87() + `
 `
 }

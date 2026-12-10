@@ -1,13 +1,11 @@
 import React, { Component } from 'react';
 import { arrayOf, bool } from 'prop-types';
-import TableCell from '@material-ui/core/TableCell';
-import TableRow from '@material-ui/core/TableRow';
+import TableCell from '@mui/material/TableCell';
+import TableRow from '@mui/material/TableRow';
 import LinkIcon from 'mdi-react/LinkIcon';
 import TableCellItem from '../TableCellItem';
 import PaginatedDataTable from '../PaginatedDataTable';
 import { VIEW_NAMESPACES_PAGE_SIZE } from '../../utils/constants';
-import sort from '../../utils/sort';
-import Link from '../../utils/Link';
 import { namespace, pagination } from '../../utils/prop-types';
 
 const iconSize = 16;
@@ -30,18 +28,6 @@ export default class IndexNamespacesTable extends Component {
     hasPreviousPage: false,
   };
 
-  state = {
-    sortBy: null,
-    sortDirection: null,
-  };
-
-  handleHeaderClick = sortBy => {
-    const toggled = this.state.sortDirection === 'desc' ? 'asc' : 'desc';
-    const sortDirection = this.state.sortBy === sortBy ? toggled : 'desc';
-
-    this.setState({ sortBy, sortDirection });
-  };
-
   render() {
     const {
       namespaces,
@@ -52,16 +38,10 @@ export default class IndexNamespacesTable extends Component {
       onNextPage,
       onPreviousPage,
     } = this.props;
-    const { sortBy, sortDirection } = this.state;
-    const sortedNamespaces = sortBy
-      ? [...namespaces].sort((a, b) =>
-          sortDirection === 'desc' ? sort(b.name, a.name) : sort(a.name, b.name)
-        )
-      : namespaces;
 
     return (
       <PaginatedDataTable
-        items={sortedNamespaces}
+        items={namespaces}
         pageSize={VIEW_NAMESPACES_PAGE_SIZE}
         page={page}
         loading={loading}
@@ -69,19 +49,15 @@ export default class IndexNamespacesTable extends Component {
         hasPreviousPage={hasPreviousPage}
         onNextPage={onNextPage}
         onPreviousPage={onPreviousPage}
-        sortByHeader={sortBy}
-        sortDirection={sortDirection}
-        onHeaderClick={this.handleHeaderClick}
-        headers={['Name']}
+        headers={[{ id: 'name', label: 'Name' }]}
         renderRow={({ name, namespace }) => (
           <TableRow key={name}>
             <TableCell>
-              <Link to={`/tasks/index/${encodeURIComponent(namespace)}`}>
-                <TableCellItem button>
-                  {name}
-                  <LinkIcon size={iconSize} />
-                </TableCellItem>
-              </Link>
+              <TableCellItem
+                to={`/tasks/index/${encodeURIComponent(namespace)}`}>
+                {name}
+                <LinkIcon size={iconSize} />
+              </TableCellItem>
             </TableCell>
           </TableRow>
         )}

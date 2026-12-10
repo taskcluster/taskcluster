@@ -18,8 +18,8 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/taskcluster/taskcluster/v115/workers/generic-worker/process"
-	gwruntime "github.com/taskcluster/taskcluster/v115/workers/generic-worker/runtime"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/process"
+	gwruntime "github.com/taskcluster/taskcluster/v118/workers/generic-worker/runtime"
 )
 
 func defaultTasksDir() string {
@@ -328,4 +328,19 @@ func handleConnection(conn net.Conn) {
 	err = <-exitErr
 	r.UserTime = cmd.ProcessState.UserTime()
 	r.KernelTime = cmd.ProcessState.SystemTime()
+}
+
+func platformFeatures() []Feature {
+	return []Feature{
+		&RunTaskAsCurrentUserFeature{},
+		// keep chain of trust as low down as possible, as it checks permissions
+		// of signing key file, and a feature could change them, so we want these
+		// checks as late as possible
+		&ChainOfTrustFeature{},
+		// ArtifactFeature last in the list, to match previous behaviour. It
+		// may be possible to move further up at some point, but then task
+		// log comments might need to be adjusted (since they refer to other
+		// features running later in the Stop() method).
+		&ArtifactFeature{},
+	}
 }

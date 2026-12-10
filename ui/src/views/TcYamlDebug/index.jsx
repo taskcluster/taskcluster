@@ -1,15 +1,15 @@
 // biome-ignore-all lint/suspicious/noTemplateCurlyInString: we embed JSON-e here, which looks a lot like a template
 import React, { Component } from 'react';
 import { Github } from '@taskcluster/client-web';
-import { withStyles } from '@material-ui/core/styles';
-import List from '@material-ui/core/List';
-import ListItem from '@material-ui/core/ListItem';
-import ListItemText from '@material-ui/core/ListItemText';
-import Typography from '@material-ui/core/Typography';
+import withStyles from '../../utils/withStyles';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
+import ListItemText from '@mui/material/ListItemText';
+import Typography from '@mui/material/Typography';
 import { dump, load } from 'js-yaml';
 import debounce from 'lodash.debounce';
-import { Grid, MenuItem } from '@material-ui/core';
-import TextField from '../../components/TextField';
+import { Grid, MenuItem } from '@mui/material';
+import TextField from '@mui/material/TextField';
 import CodeEditor from '../../components/CodeEditor';
 import Dashboard from '../../components/Dashboard';
 import Button from '../../components/Button';
@@ -185,6 +185,9 @@ const getCustomContext = () => {
   },
   dropdown: {
     minWidth: 200,
+  },
+  findings: {
+    width: '100%',
   },
   findingsRow: {
     fontSize: 14,
@@ -532,7 +535,7 @@ export default class TcYamlDebug extends Component {
     }
 
     return (
-      <Grid container spacing={2} id="findings">
+      <Grid container id="findings" className={classes.findings}>
         {findings.map(
           ({
             type,
@@ -544,8 +547,8 @@ export default class TcYamlDebug extends Component {
             tasksCount,
             validation,
           }) => (
-            <Grid container key={idx} className={classes.findingsRow}>
-              <Grid item xs={12} sm={4}>
+            <Grid container key={idx} size={12} className={classes.findingsRow}>
+              <Grid size={{ xs: 12, sm: 4 }}>
                 <ListItemText
                   primary={
                     <Typography>
@@ -556,7 +559,7 @@ export default class TcYamlDebug extends Component {
                 />
                 {scopes?.length ? (
                   <JsonDisplay
-                    wrapperClassName={classes.scopes}
+                    className={classes.scopes}
                     syntax="yaml"
                     objectContent={{ scopes }}
                   />
@@ -564,7 +567,7 @@ export default class TcYamlDebug extends Component {
                   ''
                 )}
               </Grid>
-              <Grid item xs={12} sm={8} className={classes.tasks}>
+              <Grid className={classes.tasks} size={{ xs: 12, sm: 8 }}>
                 {tasksCount ? (
                   <JsonDisplay syntax="yaml" objectContent={{ tasks }} />
                 ) : (
@@ -651,18 +654,23 @@ export default class TcYamlDebug extends Component {
             />
           </ListItem>
           <ListItem>
-            <Grid container spacing={2} alignItems="flex-end">
-              <Grid item>
+            <Grid
+              container
+              spacing={2}
+              sx={{
+                alignItems: 'flex-end',
+              }}>
+              <Grid>
                 <Button
                   spanProps={{ className: classes.analyzeButton }}
-                  tooltipProps={{ title: 'Analyze' }}
+                  tooltip="Analyze"
                   onClick={this.handleAnalyze}
                   variant="contained"
                   color="primary">
                   Analyze
                 </Button>
               </Grid>
-              <Grid item>
+              <Grid>
                 <TextField
                   className={classes.dropdown}
                   select
@@ -702,7 +710,7 @@ export default class TcYamlDebug extends Component {
                 </TextField>
               </Grid>
               {parsed && (
-                <Grid item>
+                <Grid>
                   <div>{parserOk ? '' : '⛔️ could not parse YAML'}</div>
                   <div>
                     {parserVersion === 0

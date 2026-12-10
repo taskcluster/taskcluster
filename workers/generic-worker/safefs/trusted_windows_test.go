@@ -1,0 +1,155 @@
+//go:build windows
+
+package safefs
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"testing"
+
+	"golang.org/x/sys/windows"
+)
+
+// restrict gives path a protected DACL granting full control to SYSTEM,
+// Administrators and the current user only.
+func restrictToTrusted(t *testing.T, path string) {
+	t.Helper()
+	user, err := windows.GetCurrentProcessToken().GetTokenUser()
+	if err != nil {
+		t.Fatal(err)
+	}
+	icacls(t, path, "/inheritance:r", "/grant:r",
+		"*S-1-5-18:(OI)(CI)F", "*S-1-5-32-544:(OI)(CI)F", "*"+user.User.Sid.String()+":(OI)(CI)F")
+}
+
+func icacls(t *testing.T, args ...string) {
+	t.Helper()
+	if out, err := exec.Command("icacls", args...).CombinedOutput(); err != nil {
+		t.Fatalf("icacls %v: %v\n%s", args, err, out)
+	}
+}
+
+// Users, Authenticated Users and Everyone, as granted by icacls.
+const users = "*S-1-5-32-545"
+
+func TestUsersCanRead(t *testing.T) {
+	d := trustedTempDir(t)
+	f := filepath.Join(d, "key")
+	writeSecret(t, f)
+	icacls(t, f, "/grant", users+":(RX)")
+	wantInsecure(t, CheckPrivateFile(f), f)
+	if err := CheckFile(f); err != nil {
+		t.Fatalf("CheckFile rejected a file Users can read: %v", err)
+	}
+}
+
+func TestUsersCanModifyFile(t *testing.T) {
+	d := trustedTempDir(t)
+	f := filepath.Join(d, "key")
+	writeSecret(t, f)
+	icacls(t, f, "/grant", users+":(M)")
+	wantInsecure(t, CheckFile(f), f)
+}
+
+func TestUsersCanCreateInDir(t *testing.T) {
+	d := trustedTempDir(t)
+	sub := filepath.Join(d, "keys")
+	if err := os.Mkdir(sub, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	restrictToTrusted(t, sub)
+	f := filepath.Join(sub, "key")
+	writeSecret(t, f)
+
+	// Creating entries is allowed in a directory above the checked one...
+	icacls(t, d, "/grant", users+":(AD)")
+	if err := CheckPrivateFile(f); err != nil {
+		t.Fatalf("Users creating folders in an ancestor was refused: %v", err)
+	}
+	// ...but not in the directory holding the checked file.
+	icacls(t, sub, "/grant", users+":(WD)")
+	wantInsecure(t, CheckPrivateFile(f), sub)
+}
+
+func TestInheritOnlyIgnored(t *testing.T) {
+	d := trustedTempDir(t)
+	sub := filepath.Join(d, "keys")
+	if err := os.Mkdir(sub, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	restrictToTrusted(t, sub)
+	icacls(t, d, "/grant", users+":(OI)(CI)(IO)(M)")
+	if err := CheckDir(sub); err != nil {
+		t.Fatalf("an inherit-only ACE on the parent was counted: %v", err)
+	}
+}
+
+func TestJunctionRefused(t *testing.T) {
+	d := trustedTempDir(t)
+	real := filepath.Join(d, "real")
+	if err := os.Mkdir(real, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	restrictToTrusted(t, real)
+	j := filepath.Join(d, "junction")
+	if out, err := exec.Command("cmd", "/c", "mklink", "/J", j, real).CombinedOutput(); err != nil {
+		t.Fatalf("mklink: %v\n%s", err, out)
+	}
+	wantInsecure(t, CheckDir(j), j)
+}
+
+func TestDescriptors(t *testing.T) {
+	trustedSIDs, err := trusted()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name      string
+		sddl      string
+		forbidden uint32
+		ok        bool
+	}{
+		{"private", "O:BAD:P(A;;FA;;;SY)(A;;FA;;;BA)", privateRights, true},
+		{"users read private", "O:BAD:P(A;;FA;;;SY)(A;;0x1200a9;;;BU)", privateRights, false},
+		{"users read file", "O:BAD:P(A;;FA;;;SY)(A;;0x1200a9;;;BU)", fileRights, true},
+		{"users generic write", "O:BAD:P(A;;FA;;;SY)(A;;GW;;;BU)", fileRights, false},
+		{"owned by users", "O:BUD:P(A;;FA;;;SY)", privateRights, false},
+		{"null dacl", "O:BAD:NO_ACCESS_CONTROL", ancestorDirRights, false},
+		{"drive root", "O:S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464D:PAI(A;;0x4;;;AU)(A;OICIIO;SDGXGWGR;;;AU)(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;BU)", ancestorDirRights, true},
+		{"drive root as leaf", "O:BAD:PAI(A;;0x4;;;AU)(A;OICI;FA;;;SY)", leafDirRights, false},
+		// C:\ProgramData: Users may create entries and write attributes.
+		{"programdata", "O:SYD:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICIIO;GA;;;CO)(A;OICI;0x1200a9;;;BU)(A;CI;0x116;;;BU)", ancestorDirRights, true},
+		{"programdata as leaf", "O:SYD:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICIIO;GA;;;CO)(A;OICI;0x1200a9;;;BU)(A;CI;0x116;;;BU)", leafDirRights, false},
+		{"deny ignored", "O:BAD:P(D;;FA;;;BU)(A;;FA;;;BU)", privateRights, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sd, err := windows.SecurityDescriptorFromString(tc.sddl)
+			if err != nil {
+				t.Fatal(err)
+			}
+			err = checkDescriptor("test", sd, tc.forbidden, trustedSIDs)
+			if tc.ok && err != nil {
+				t.Fatalf("rejected: %v", err)
+			}
+			if !tc.ok && err == nil {
+				t.Fatal("accepted")
+			}
+		})
+	}
+}
+
+// A file's permissions belong to the file, not its name, so another name for
+// it grants nothing, and refusing one would let a task that can create one
+// (as on macOS) stop the worker starting.
+func TestTrustedHardLinkAllowed(t *testing.T) {
+	d := trustedTempDir(t)
+	f := filepath.Join(d, "key")
+	writeSecret(t, f)
+	if err := os.Link(f, filepath.Join(d, "other")); err != nil {
+		t.Fatal(err)
+	}
+	if err := CheckPrivateFile(f); err != nil {
+		t.Fatalf("a second name was refused: %v", err)
+	}
+}

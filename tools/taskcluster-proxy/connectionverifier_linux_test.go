@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"os/user"
+	"path/filepath"
 	"strconv"
 	"syscall"
 	"testing"
@@ -85,10 +86,37 @@ func TestLookupUIDFromProcNetSelf(t *testing.T) {
 	defer server.Close()
 
 	clientAddr := server.RemoteAddr().(*net.TCPAddr)
+	proxyAddr := server.LocalAddr().(*net.TCPAddr)
 
-	uid, err := lookupUIDFromProcNet(clientAddr)
+	uid, err := lookupUIDFromProcNet(clientAddr, proxyAddr)
 	require.NoError(t, err)
 	assert.Equal(t, uint32(os.Getuid()), uid)
+}
+
+// TestScanProcNetMatchesWholeConnection checks that the lookup ignores rows
+// that share the client's address and port but belong to another
+// connection, such as a TIME_WAIT row (which reports UID 0) left by an
+// earlier connection to a different destination.
+func TestScanProcNetMatchesWholeConnection(t *testing.T) {
+	client := &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 50000}
+	proxy := &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 8080}
+	other := &net.TCPAddr{IP: net.IPv4(10, 0, 0, 1), Port: 443}
+	row := func(local, remote *net.TCPAddr, state, uid string) string {
+		return "0: " + ipPortToHex(local.IP, local.Port) + " " + ipPortToHex(remote.IP, remote.Port) +
+			" " + state + " 00000000:00000000 00:00000000 00000000 " + uid + " 0 0 1\n"
+	}
+	procFile := filepath.Join(t.TempDir(), "tcp")
+	require.NoError(t, os.WriteFile(procFile, []byte(
+		"  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode\n"+
+			row(client, other, "06", "0")+ // TIME_WAIT, earlier connection elsewhere
+			row(client, proxy, "06", "0")+ // TIME_WAIT, earlier connection to the proxy
+			row(client, other, "01", "2000")+ // another user's connection elsewhere
+			row(client, proxy, "01", "1000"), // the connection being verified
+	), 0o644))
+
+	uid, err := scanProcNet(procFile, client, proxy)
+	require.NoError(t, err)
+	assert.Equal(t, uint32(1000), uid)
 }
 
 func TestVerifiedListenerSelfConnection(t *testing.T) {
@@ -122,7 +150,12 @@ func TestVerifiedListenerSelfConnection(t *testing.T) {
 
 	conn, err := vl.Accept()
 	require.NoError(t, err)
-	conn.Close()
+	defer conn.Close()
+	// The allowed user is never restricted to /credentials. When the tests
+	// run as root, this also covers root as the allowed user (as when
+	// generic-worker runs a task as the current user).
+	_, worker := conn.(*workerConn)
+	assert.False(t, worker)
 }
 
 // TestProxyRejectsForeignUser proves the parallel-task isolation

@@ -3,7 +3,7 @@ package win32_test
 import (
 	"fmt"
 
-	"github.com/taskcluster/taskcluster/v115/workers/generic-worker/win32"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/win32"
 )
 
 func ExampleMergeEnvLists() {

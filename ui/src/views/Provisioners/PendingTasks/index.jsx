@@ -1,20 +1,20 @@
 import React, { Component } from 'react';
 import { Queue, WorkerManager } from '@taskcluster/client-web';
-import { TableRow, TableCell, Box, Typography } from '@material-ui/core';
+import { TableRow, TableCell, Box, Typography } from '@mui/material';
 import LinkIcon from 'mdi-react/LinkIcon';
 import Spinner from '../../../components/Spinner';
 import Dashboard from '../../../components/Dashboard';
 import { VIEW_WORKER_POOL_PENDING_TASKS_PAGE_SIZE } from '../../../utils/constants';
 import PaginatedDataTable from '../../../components/PaginatedDataTable';
+import { TASK_PRIORITIES } from '../../../components/ChangeTaskPriorityDialog';
 import Link from '../../../utils/Link';
 import TableCellItem from '../../../components/TableCellItem';
-import DateDistance from '../../../components/DateDistance';
 import Label from '../../../components/Label';
 import Breadcrumbs from '../../../components/Breadcrumbs';
 import ErrorPanel from '../../../components/ErrorPanel';
 import { joinWorkerPoolId } from '../../../utils/workerPool';
 import WorkersNavbar from '../../../components/WorkersNavbar';
-import CopyToClipboardTableCell from '../../../components/CopyToClipboardTableCell';
+import DateTableCell from '../../../components/DateTableCell';
 import withPaginatedResource from '../../../hocs/withPaginatedResource';
 import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 
@@ -82,28 +82,20 @@ export default class WMViewPendingTasks extends Component {
     }
   };
 
-  renderRow = ({ taskId, runId, inserted, task }, style, key) => {
+  renderRow = ({ taskId, runId, inserted, task }) => {
     return (
-      <TableRow key={key ?? taskId} style={style}>
+      <TableRow key={taskId}>
         <TableCell>
-          <Link to={`/tasks/${taskId}`}>
-            <TableCellItem button>
-              {taskId}
-              <LinkIcon size={16} />
-            </TableCellItem>
-          </Link>
+          <TableCellItem to={`/tasks/${taskId}`}>
+            {taskId}
+            <LinkIcon size={16} />
+          </TableCellItem>
         </TableCell>
         <TableCell>{runId}</TableCell>
         <TableCell>
-          <Label mini status="info">
-            {task.priority}
-          </Label>
+          <Label status="info">{task.priority}</Label>
         </TableCell>
-        <CopyToClipboardTableCell
-          tooltipTitle={inserted}
-          textToCopy={inserted}
-          text={<DateDistance from={inserted} />}
-        />
+        <DateTableCell date={inserted} />
         <TableCell>{task.metadata?.name}</TableCell>
       </TableRow>
     );
@@ -174,7 +166,22 @@ export default class WMViewPendingTasks extends Component {
             onNextPage={nextPage}
             onPreviousPage={previousPage}
             renderRow={this.renderRow}
-            headers={['Task ID', 'Run ID', 'Priority', 'Scheduled', 'Title']}
+            headers={[
+              { id: 'taskId', label: 'Task ID' },
+              { id: 'runId', label: 'Run ID' },
+              {
+                id: 'priority',
+                label: 'Priority',
+                sortValue: ({ task }) =>
+                  -TASK_PRIORITIES.indexOf(task.priority),
+              },
+              { id: 'inserted', label: 'Scheduled' },
+              {
+                id: 'title',
+                label: 'Title',
+                sortValue: ({ task }) => task.metadata?.name,
+              },
+            ]}
           />
         )}
       </Dashboard>

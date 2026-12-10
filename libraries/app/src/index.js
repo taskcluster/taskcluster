@@ -6,7 +6,6 @@ import assert from 'node:assert';
 import http from 'node:http';
 import sslify from 'express-sslify';
 import hsts from 'hsts';
-import csp from 'content-security-policy';
 import { v4 } from 'uuid';
 import { loadVersion } from '@taskcluster/lib-api';
 
@@ -34,6 +33,17 @@ export const traceMiddleware = (req, res, next) => {
 };
 
 let listenersAdded = false;
+
+// How long to wait, after SIGTERM, for in-flight requests to finish before
+// closing their connections anyway.
+//
+// This has to fit in what Kubernetes leaves us after SIGTERM:
+// terminationGracePeriodSeconds (210s) minus the preStop hook (`sleep 120`),
+// both set in the deployment's helm chart (taskcluster/k8s/taskcluster/values.yaml
+// in webservices-infra), so 90s before SIGKILL. 60s keeps a margin, so the
+// process exits on its own (and logs it) rather than being killed mid-response.
+// If either of those values changes, revisit this one.
+const GRACEFUL_SHUTDOWN_TIMEOUT_MS = 60 * 1000;
 
 /**
  * Create server; this becomes a method of the `app` object, so `this`
@@ -65,7 +75,7 @@ const createServer = function () {
       }
       debug(`Connections open: ${count}`);
     });
-    server.terminate().then(() => {
+    server.terminate({ gracefulTimeoutMs: GRACEFUL_SHUTDOWN_TIMEOUT_MS }).then(() => {
       debug('Server terminated');
       process.exit(0);
     });
@@ -81,9 +91,15 @@ const createServer = function () {
     // Launch HTTP server
     server = http.createServer(this);
 
-    // Add a little method to help kill the server
-    server.terminate = () => {
+    server.app = this;
+
+    // Add a little method to help kill the server. With `gracefulTimeoutMs`,
+    // requests in progress get that long to finish; otherwise all connections
+    // are closed immediately.
+    server.terminate = ({ gracefulTimeoutMs = 0 } = {}) => {
       debug('Terminating server');
+      this.locals.shutdownController.abort();
+
       // tell existing connections to close
       server.on('request', (req, res) => {
         if (!res.headersSent) {
@@ -94,10 +110,25 @@ const createServer = function () {
 
       return new Promise((accept, _reject) => {
         server.close(accept);
-        // force-close all open connections so the port is released immediately;
-        // called after server.close per Node.js docs to avoid race conditions
-        // where new connections arrive between the two calls
-        server.closeAllConnections();
+
+        if (!gracefulTimeoutMs) {
+          // force-close all open connections so the port is released immediately;
+          // called after server.close per Node.js docs to avoid race conditions
+          // where new connections arrive between the two calls
+          server.closeAllConnections();
+          return;
+        }
+
+        // close keep-alive connections as they go idle
+        const idleSweep = setInterval(() => server.closeIdleConnections(), 1000);
+        const forceClose = setTimeout(() => {
+          debug(`Connections still open after ${gracefulTimeoutMs}ms; closing them`);
+          server.closeAllConnections();
+        }, gracefulTimeoutMs);
+        server.once('close', () => {
+          clearInterval(idleSweep);
+          clearTimeout(forceClose);
+        });
       }).then(() => {
         debug(`Server terminated on port ${this.get('port')}`);
       });
@@ -189,14 +220,13 @@ export const App = async options => {
 
   if (options.contentSecurityPolicy) {
     // if you're loading HTML from an API, you're doing it wrong..
-    app.use(
-      csp.getCSP({
-        'default-src': csp.SRC_NONE,
-        'frame-ancestors': csp.SRC_NONE,
-        'base-uri': csp.SRC_NONE,
-        'report-uri': '/__cspreport__',
-      })
-    );
+    app.use((_req, res, next) => {
+      res.setHeader(
+        'Content-Security-Policy',
+        "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; report-uri /__cspreport__"
+      );
+      next();
+    });
   }
 
   if (options.trustProxy) {
@@ -212,6 +242,13 @@ export const App = async options => {
 
   // attach trace-id and request-id to request object and response
   app.use(traceMiddleware);
+
+  // Aborted when the server starts shutting down, so long-polls can reply early
+  app.locals.shutdownController = new AbortController();
+  app.use((req, _res, next) => {
+    req.shutdownSignal = app.locals.shutdownController.signal;
+    next();
+  });
 
   if (options.robotsTxt) {
     app.use('/robots.txt', (_req, res) => {

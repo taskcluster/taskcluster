@@ -1,7 +1,6 @@
 import React, { Component } from 'react';
 import { Secrets } from '@taskcluster/client-web';
-import { withStyles } from '@material-ui/core/styles';
-import Typography from '@material-ui/core/Typography';
+import Typography from '@mui/material/Typography';
 import PlusIcon from 'mdi-react/PlusIcon';
 import qs from 'qs';
 import Spinner from '../../../components/Spinner';
@@ -9,18 +8,13 @@ import Dashboard from '../../../components/Dashboard';
 import Search from '../../../components/Search';
 import SecretsTable from '../../../components/SecretsTable';
 import HelpView from '../../../components/HelpView';
-import Button from '../../../components/Button';
+import Fab from '../../../components/Fab';
 import ErrorPanel from '../../../components/ErrorPanel';
 import DialogAction from '../../../components/DialogAction';
 import withPaginatedResource from '../../../hocs/withPaginatedResource';
 import { VIEW_SECRETS_PAGE_SIZE } from '../../../utils/constants';
 import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 
-@withStyles(theme => ({
-  plusIconSpan: {
-    ...theme.mixins.fab,
-  },
-}))
 @withTaskclusterClient
 @withPaginatedResource({
   fetch: props => options =>
@@ -89,7 +83,6 @@ export default class ViewSecrets extends Component {
 
   render() {
     const {
-      classes,
       description,
       items,
       loading,
@@ -138,18 +131,12 @@ export default class ViewSecrets extends Component {
             onDialogActionOpen={this.handleDialogActionOpen}
           />
         )}
-        <Button
-          spanProps={{ className: classes.plusIconSpan }}
-          tooltipProps={{
-            title: 'Create Secret',
-            id: 'create-secret-tooltip',
-            enterDelay: 300,
-          }}
+        <Fab
+          tooltip="Create Secret"
           onClick={this.handleCreate}
-          variant="circular"
           color="secondary">
           <PlusIcon />
-        </Button>
+        </Fab>
         {dialogOpen && (
           <DialogAction
             open={dialogOpen}

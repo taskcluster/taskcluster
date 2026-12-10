@@ -3,7 +3,7 @@
 //go:generate go run ../codegen/cmd/gen-services
 package apis
 
-import "github.com/taskcluster/taskcluster/v115/clients/client-shell/apis/definitions"
+import "github.com/taskcluster/taskcluster/v118/clients/client-shell/apis/definitions"
 
 var services = map[string]definitions.Service{
 	"Auth": definitions.Service{
@@ -468,7 +468,7 @@ var services = map[string]definitions.Service{
 			definitions.Entry{
 				Name:        "builds",
 				Title:       "List of Builds",
-				Description: "A paginated list of builds that have been run in\nTaskcluster. Can be filtered on various git-specific\nfields.",
+				Description: "A paginated list of builds that have been run in\nTaskcluster. Can be filtered on various git-specific\nfields, or on `taskGroupId` to fetch the build for a\nsingle task group. `taskGroupId` cannot be combined with\nany other query parameter.",
 				Stability:   "stable",
 				Method:      "get",
 				Route:       "/builds",
@@ -480,6 +480,7 @@ var services = map[string]definitions.Service{
 					"repository",
 					"sha",
 					"pullRequest",
+					"taskGroupId",
 				},
 				Input: "",
 			},

@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/taskcluster/taskcluster/v115/workers/generic-worker/host"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/host"
 )
 
 var (

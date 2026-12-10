@@ -1,14 +1,15 @@
 import React, { Component, Fragment } from 'react';
 import { Queue } from '@taskcluster/client-web';
 import classNames from 'classnames';
-import Typography from '@material-ui/core/Typography';
-import { withStyles } from '@material-ui/core/styles';
-import List from '@material-ui/core/List';
-import ListItem from '@material-ui/core/ListItem';
-import ListItemText from '@material-ui/core/ListItemText';
-import Divider from '@material-ui/core/Divider';
-import FormControlLabel from '@material-ui/core/FormControlLabel';
-import Switch from '@material-ui/core/Switch';
+import Typography from '@mui/material/Typography';
+import withStyles from '../../../utils/withStyles';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
+import ListItemButton from '@mui/material/ListItemButton';
+import ListItemText from '@mui/material/ListItemText';
+import Divider from '@mui/material/Divider';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import Switch from '@mui/material/Switch';
 import ConsoleIcon from 'mdi-react/ConsoleIcon';
 import LinkIcon from 'mdi-react/LinkIcon';
 import OpenInNewIcon from 'mdi-react/OpenInNewIcon';
@@ -80,7 +81,7 @@ const fetchShellArtifact = async (queue, taskId) => {
     ...theme.mixins.listItemButton,
   },
   divider: {
-    margin: `${theme.spacing(2)}px 0`,
+    margin: `${theme.spacing(2)} 0`,
   },
   warningPanel: {
     marginTop: theme.spacing(2),
@@ -322,15 +323,14 @@ export default class InteractiveConnect extends Component {
             />
           </ListItem>
           <Link to={`/tasks/${taskId}`}>
-            <ListItem
-              button
+            <ListItemButton
               className={classNames(
                 classes.listItemButton,
                 classes.viewTaskDetails
               )}>
               <ListItemText primary="View task details" />
               <LinkIcon />
-            </ListItem>
+            </ListItemButton>
           </Link>
         </List>
         {isSessionReady && (
@@ -342,15 +342,14 @@ export default class InteractiveConnect extends Component {
               after that the task will shutdown when all connections are closed.
             </Typography>
             <List>
-              <ListItem
+              <ListItemButton
                 disabled={!user}
-                button
                 onClick={this.handleShellOpen}
                 className={classes.listItemButton}>
                 <ConsoleIcon className={classes.listItemLeftIcon} />
                 <ListItemText primary="Shell" />
                 <OpenInNewIcon />
-              </ListItem>
+              </ListItemButton>
             </List>
           </Fragment>
         )}

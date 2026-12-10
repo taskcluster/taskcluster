@@ -196,7 +196,6 @@ export const worker = shape({
   recentTasks: arrayOf(taskRun),
   expires: date,
   quarantineUntil: date,
-  latestTasks: arrayOf(task),
 });
 
 export const WMError = shape({
@@ -269,14 +268,6 @@ export const providersArray = arrayOf(
     providerType: string,
   })
 );
-
-export const provisioner = shape({
-  provisionerId: string,
-  stability,
-  description: string,
-  expires: date,
-  lastDateActive: date,
-});
 
 export const client = shape({
   clientId: string,

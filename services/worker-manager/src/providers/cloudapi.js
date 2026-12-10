@@ -14,6 +14,18 @@ const defaultMetrics = () => ({
 });
 
 /**
+ * Map errors thrown by a cloud SDK call to an HTTP status.
+ */
+const errorStatusCode = err => {
+  if (err.name === 'TimeoutError') {
+    return 504;
+  }
+
+  const status = err.statusCode ?? err.$metadata?.httpStatusCode ?? err.code;
+  return Number.isInteger(status) && status >= 100 && status < 600 ? status : 500;
+};
+
+/**
  * All cloud providers we interface with have things like api request rate
  * limiting. This class provides an abstracted way to talk to them but pause
  * with backoffs when we're told to slow down.
@@ -83,9 +95,9 @@ export class CloudAPI {
     try {
       return await queue.add(func, { priority: tries });
     } catch (err) {
-      const { backoff, level, reason } = this.errorHandler({ err, tries });
       success = false;
-      statusCode = err.statusCode || err.code || 500;
+      statusCode = errorStatusCode(err);
+      const { backoff, level, reason } = this.errorHandler({ err, tries });
 
       if (!queue.isPaused) {
         this.monitor.log.cloudApiPaused(

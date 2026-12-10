@@ -1,7 +1,8 @@
 import React, { Component, Fragment } from 'react';
-import { withStyles } from '@material-ui/core/styles';
-import List from '@material-ui/core/List';
-import ListItem from '@material-ui/core/ListItem';
+import withStyles from '../../../utils/withStyles';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
+import ListItemButton from '@mui/material/ListItemButton';
 import ArrowExpandVerticalIcon from 'mdi-react/ArrowExpandVerticalIcon';
 import LinkIcon from 'mdi-react/LinkIcon';
 import { parse, stringify } from 'qs';
@@ -10,18 +11,17 @@ import Spinner from '../../../components/Spinner';
 import CodeEditor from '../../../components/CodeEditor';
 import HelpView from '../../../components/HelpView';
 import Dashboard from '../../../components/Dashboard/index';
-import Button from '../../../components/Button';
+import Fab from '../../../components/Fab';
 import ErrorPanel from '../../../components/ErrorPanel';
 import splitLines from '../../../utils/splitLines';
+import queryParamToArray from '../../../utils/queryParamToArray';
 import Link from '../../../utils/Link';
 import scopeLink from '../../../utils/scopeLink';
+import WhitespaceHighlight from '../../../components/WhitespaceHighlight';
 import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 
 @withTaskclusterClient
 @withStyles(theme => ({
-  actionButton: {
-    ...theme.mixins.fab,
-  },
   editor: {
     marginBottom: theme.spacing(2),
   },
@@ -41,10 +41,10 @@ export default class ScopesetExpander extends Component {
     super(props);
 
     const query = parse(this.props.location.search.slice(1));
-    const scopes = query.scopes ? [].concat(query.scopes) : null;
+    const scopes = queryParamToArray(query.scopes);
 
     this.state = {
-      scopeText: scopes ? scopes.join('\n') : '',
+      scopeText: scopes.join('\n'),
       scopes: null,
       expandedScopes: null,
       loading: false,
@@ -100,7 +100,7 @@ export default class ScopesetExpander extends Component {
           className={classes.editor}
           onChange={this.handleScopesChange}
           placeholder="new-scope:for-something:*"
-          mode="scopemode"
+          mode="text"
           value={scopeText}
         />
         {scopes && (
@@ -114,23 +114,23 @@ export default class ScopesetExpander extends Component {
               )}
               {expandedScopes?.map(scope => (
                 <Link key={scope} to={scopeLink(scope)}>
-                  <ListItem button className={classes.listItemButton}>
-                    <code>{scope}</code>
+                  <ListItemButton className={classes.listItemButton}>
+                    <code>
+                      <WhitespaceHighlight text={scope} />
+                    </code>
                     <LinkIcon size={16} />
-                  </ListItem>
+                  </ListItemButton>
                 </Link>
               ))}
             </List>
           </Fragment>
         )}
-        <Button
-          tooltipProps={{ title: 'Expand Scopes' }}
-          spanProps={{ className: classes.actionButton }}
+        <Fab
+          tooltip="Expand Scopes"
           color="secondary"
-          variant="circular"
           onClick={this.handleExpandScopesClick}>
           <ArrowExpandVerticalIcon />
-        </Button>
+        </Fab>
       </Dashboard>
     );
   }

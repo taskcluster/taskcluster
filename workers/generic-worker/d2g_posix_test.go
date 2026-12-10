@@ -1,4 +1,4 @@
-//go:build darwin || linux || freebsd
+//go:build darwin || linux
 
 package main
 
@@ -7,7 +7,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/taskcluster/taskcluster/v115/tools/d2g/dockerworker"
+	"github.com/taskcluster/taskcluster/v118/tools/d2g/dockerworker"
 )
 
 // TestDockerWorkerSchemaMatchesD2G verifies that this engine's embedded

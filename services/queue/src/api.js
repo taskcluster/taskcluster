@@ -1516,12 +1516,30 @@ builder.declare(
       timer = setTimeout(accept, CLAIM_WORK_TIMEOUT_MS);
     });
 
+    // Stop waiting when the server shuts down; the worker will call again
+    const shutdownSignal = req.shutdownSignal;
+    let onShutdown;
+    const shutdown = new Promise(accept => {
+      onShutdown = () => {
+        if (!res.headersSent) {
+          res.setHeader('Connection', 'close');
+        }
+        accept();
+      };
+      if (shutdownSignal?.aborted) {
+        onShutdown();
+      } else {
+        shutdownSignal?.addEventListener('abort', onShutdown, { once: true });
+      }
+    });
+    const waited = Promise.race([timeout, shutdown]);
+
     try {
       // Don't claim tasks when worker is quarantined (but do record the worker
       // being seen, and be sure to wait the 20 seconds so as not to cause a
       // tight loop of claimWork calls from the worker
       if (worker && worker.quarantineUntil.getTime() > Date.now()) {
-        await Promise.all([this.workerInfo.seen(taskQueueId, workerGroup, workerId), timeout]);
+        await Promise.all([this.workerInfo.seen(taskQueueId, workerGroup, workerId), waited]);
         return res.reply({
           tasks: [],
         });
@@ -1529,7 +1547,7 @@ builder.declare(
 
       // Allow request to abort their claim request, if the connection closes
       const aborted = new Promise(accept => {
-        timeout.then(accept);
+        waited.then(accept);
         res.once('close', accept);
       });
 
@@ -1555,6 +1573,7 @@ builder.declare(
       });
     } finally {
       clearTimeout(timer);
+      shutdownSignal?.removeEventListener('abort', onShutdown);
     }
   }
 );

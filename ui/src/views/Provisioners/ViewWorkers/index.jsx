@@ -1,12 +1,12 @@
 import React, { Component, Fragment } from 'react';
 import { Queue, WorkerManager } from '@taskcluster/client-web';
 import { parse, stringify } from 'qs';
-import Typography from '@material-ui/core/Typography';
-import { withStyles } from '@material-ui/core/styles';
-import MenuItem from '@material-ui/core/MenuItem';
-import { Box } from '@material-ui/core';
+import Typography from '@mui/material/Typography';
+import withStyles from '../../../utils/withStyles';
+import MenuItem from '@mui/material/MenuItem';
+import { Box } from '@mui/material';
 import Spinner from '../../../components/Spinner';
-import TextField from '../../../components/TextField';
+import TextField from '@mui/material/TextField';
 import WorkersTable from '../../../components/WorkersTable';
 import Dashboard from '../../../components/Dashboard';
 import { VIEW_WORKERS_PAGE_SIZE } from '../../../utils/constants';
@@ -244,7 +244,10 @@ export default class ViewWorkers extends Component {
                 />
               </Breadcrumbs>
 
-              <Box marginTop={-2}>
+              <Box
+                sx={{
+                  marginTop: -2,
+                }}>
                 <TextField
                   disabled={loading}
                   className={classes.dropdown}

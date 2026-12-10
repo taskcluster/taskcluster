@@ -1,21 +1,23 @@
 import React from 'react';
-import { Grid, withStyles, Typography } from '@material-ui/core';
+import { Grid, Typography } from '@mui/material';
+import withStyles from '../../utils/withStyles';
 import { Link } from 'react-router-dom';
 import { StatusItem } from './StatusItem';
 
 const styles = theme => ({
   grid: {
-    marginTop: theme.spacing(4),
+    marginTop: theme.spacing(5),
   },
   tinyGrid: {
-    marginTop: theme.spacing(0),
+    marginTop: theme.spacing(1),
+    marginBottom: theme.spacing(1),
   },
   item: {
-    backgroundColor: theme.palette.type === 'dark' ? '#444' : '#eee',
+    backgroundColor: theme.palette.mode === 'dark' ? '#444' : '#eee',
     padding: theme.spacing(1),
     textAlign: 'center',
     color:
-      theme.palette.type === 'dark'
+      theme.palette.mode === 'dark'
         ? theme.palette.text.primary
         : theme.palette.text.secondary,
     transition: 'all 0.8s ease-in-out',
@@ -46,12 +48,12 @@ const StatusGroup = ({ widgets, showTitle = true, tiny = false, classes }) => {
         .map(group => (
           <React.Fragment key={group}>
             {showTitle && (
-              <Grid item xs={12}>
+              <Grid size={12}>
                 <Typography>{group}</Typography>
               </Grid>
             )}
             {widgets[group].map(props => (
-              <Grid item xs={12} sm={6} md={3} key={props.title}>
+              <Grid key={props.title} size={{ xs: 12, sm: 6, md: 3 }}>
                 {props.link ? (
                   <Link to={props.link}>
                     <StatusItem

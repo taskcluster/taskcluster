@@ -1,15 +1,17 @@
 import React, { Component } from 'react';
-import { withStyles } from '@material-ui/core/styles';
+import withStyles from '../../../utils/withStyles';
 import { equals } from 'ramda';
 import { scopeUnion, scopeIntersection } from 'taskcluster-lib-scopes';
-import Grid from '@material-ui/core/Grid';
-import Typography from '@material-ui/core/Typography';
+import Grid from '@mui/material/Grid';
+import Typography from '@mui/material/Typography';
 import ScaleBalanceIcon from 'mdi-react/ScaleBalanceIcon';
 import { parse, stringify } from 'qs';
 import CodeEditor from '../../../components/CodeEditor';
 import Dashboard from '../../../components/Dashboard/index';
-import Button from '../../../components/Button/index';
+import Fab from '../../../components/Fab';
+import WhitespaceHighlight from '../../../components/WhitespaceHighlight';
 import splitLines from '../../../utils/splitLines';
+import queryParamToArray from '../../../utils/queryParamToArray';
 
 const getScopesetDiff = (scopesA, scopesB) => {
   const scopesUnion = scopeUnion(scopesA, scopesB);
@@ -44,9 +46,6 @@ const getCellColors = scopesetDiff => {
 };
 
 @withStyles(theme => ({
-  actionButton: {
-    ...theme.mixins.fab,
-  },
   listItemButton: {
     ...theme.mixins.listItemButton,
   },
@@ -60,10 +59,10 @@ const getCellColors = scopesetDiff => {
     backgroundColor: 'rgba(255, 255, 0, 0.25)',
   },
   editorGrid: {
-    marginBottom: theme.spacing(1),
+    marginBottom: theme.spacing(1.5),
   },
   cellGrid: {
-    padding: `0 ${theme.spacing(1)}px`,
+    padding: `0 ${theme.spacing(1)}`,
   },
 }))
 export default class ScopesetComparison extends Component {
@@ -71,9 +70,10 @@ export default class ScopesetComparison extends Component {
     super(props);
 
     const query = parse(this.props.location.search.slice(1));
-    const { scopesA, scopesB } = query;
+    const scopesA = queryParamToArray(query.scopesA);
+    const scopesB = queryParamToArray(query.scopesB);
 
-    if (scopesA && scopesB) {
+    if (scopesA.length && scopesB.length) {
       const scopesetDiff = getScopesetDiff(scopesA, scopesB);
       const cellColors = getCellColors(scopesetDiff);
 
@@ -126,7 +126,7 @@ export default class ScopesetComparison extends Component {
     return (
       <Dashboard title="Compare Scopes">
         <Grid className={classes.editorGrid} container spacing={1}>
-          <Grid item xs={12} md={6}>
+          <Grid size={{ xs: 12, md: 6 }}>
             <Typography gutterBottom variant="subtitle1">
               Scope A
             </Typography>
@@ -134,11 +134,11 @@ export default class ScopesetComparison extends Component {
               className={classes.editor}
               onChange={this.handleScopesAChange}
               placeholder="new-scope:for-something:*"
-              mode="scopemode"
+              mode="text"
               value={scopeTextA}
             />
           </Grid>
-          <Grid item xs={12} md={6}>
+          <Grid size={{ xs: 12, md: 6 }}>
             <Typography gutterBottom variant="subtitle1">
               Scope B
             </Typography>
@@ -146,7 +146,7 @@ export default class ScopesetComparison extends Component {
               className={classes.editor}
               onChange={this.handleScopesBChange}
               placeholder="new-scope:for-something:*"
-              mode="scopemode"
+              mode="text"
               value={scopeTextB}
             />
           </Grid>
@@ -155,38 +155,36 @@ export default class ScopesetComparison extends Component {
           cellColors &&
           scopesetDiff.map((scopes, index) => (
             <Grid key={scopes} container>
-              <Grid item xs={6} className={classes[cellColors[index][0]]}>
+              <Grid className={classes[cellColors[index][0]]} size={6}>
                 {scopes[0].length > 0 &&
                   scopes[0].map(scope => (
                     <Typography
                       key={scope}
                       variant="body2"
                       className={classes.cellGrid}>
-                      {scope}
+                      <WhitespaceHighlight text={scope} />
                     </Typography>
                   ))}
               </Grid>
-              <Grid item xs={6} className={classes[cellColors[index][1]]}>
+              <Grid className={classes[cellColors[index][1]]} size={6}>
                 {scopes[1].length > 0 &&
                   scopes[1].map(scope => (
                     <Typography
                       key={scope}
                       variant="body2"
                       className={classes.cellGrid}>
-                      {scope}
+                      <WhitespaceHighlight text={scope} />
                     </Typography>
                   ))}
               </Grid>
             </Grid>
           ))}
-        <Button
-          spanProps={{ className: classes.actionButton }}
-          tooltipProps={{ title: 'Compare Scopes' }}
+        <Fab
+          tooltip="Compare Scopes"
           color="secondary"
-          variant="circular"
           onClick={this.handleCompareScopesClick}>
           <ScaleBalanceIcon />
-        </Button>
+        </Fab>
       </Dashboard>
     );
   }

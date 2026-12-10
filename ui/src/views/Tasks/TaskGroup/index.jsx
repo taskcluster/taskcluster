@@ -3,13 +3,14 @@ import { sum, isEmpty } from 'ramda';
 import { kebabCase } from 'change-case';
 import jsonSchemaDefaults from 'json-schema-defaults';
 import { dump } from 'js-yaml';
-import { alpha, withStyles } from '@material-ui/core/styles';
-import Badge from '@material-ui/core/Badge';
-import FormControl from '@material-ui/core/FormControl';
-import FormControlLabel from '@material-ui/core/FormControlLabel';
-import Checkbox from '@material-ui/core/Checkbox';
-import Grid from '@material-ui/core/Grid';
-import FormGroup from '@material-ui/core/FormGroup';
+import { alpha } from '@mui/material/styles';
+import withStyles from '../../../utils/withStyles';
+import Badge from '@mui/material/Badge';
+import FormControl from '@mui/material/FormControl';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import Checkbox from '@mui/material/Checkbox';
+import Grid from '@mui/material/Grid';
+import FormGroup from '@mui/material/FormGroup';
 import HammerIcon from 'mdi-react/HammerIcon';
 import BellIcon from 'mdi-react/BellIcon';
 import ChartIcon from 'mdi-react/ChartBarIcon';
@@ -120,6 +121,46 @@ const toNodeStatus = status => ({
   })),
 });
 
+const calculateStatusCount = edges => {
+  const statusCount = {
+    completed: 0,
+    failed: 0,
+    exception: 0,
+    running: 0,
+    pending: 0,
+    unscheduled: 0,
+  };
+
+  (edges ?? []).forEach(({ node }) => {
+    const { state } = node.status;
+
+    switch (state) {
+      case TASK_STATE.COMPLETED:
+        statusCount.completed += 1;
+        break;
+      case TASK_STATE.FAILED:
+        statusCount.failed += 1;
+        break;
+      case TASK_STATE.EXCEPTION:
+        statusCount.exception += 1;
+        break;
+      case TASK_STATE.RUNNING:
+        statusCount.running += 1;
+        break;
+      case TASK_STATE.PENDING:
+        statusCount.pending += 1;
+        break;
+      case TASK_STATE.UNSCHEDULED:
+        statusCount.unscheduled += 1;
+        break;
+      default:
+        break;
+    }
+  });
+
+  return statusCount;
+};
+
 @withStyles(theme => ({
   dashboard: {
     overflow: 'hidden',
@@ -163,46 +204,6 @@ const toNodeStatus = status => ({
 export default class TaskGroup extends Component {
   static contextType = AuthContext;
 
-  static calculateStatusCount(edges) {
-    const statusCount = {
-      completed: 0,
-      failed: 0,
-      exception: 0,
-      running: 0,
-      pending: 0,
-      unscheduled: 0,
-    };
-
-    (edges ?? []).forEach(({ node }) => {
-      const { state } = node.status;
-
-      switch (state) {
-        case TASK_STATE.COMPLETED:
-          statusCount.completed += 1;
-          break;
-        case TASK_STATE.FAILED:
-          statusCount.failed += 1;
-          break;
-        case TASK_STATE.EXCEPTION:
-          statusCount.exception += 1;
-          break;
-        case TASK_STATE.RUNNING:
-          statusCount.running += 1;
-          break;
-        case TASK_STATE.PENDING:
-          statusCount.pending += 1;
-          break;
-        case TASK_STATE.UNSCHEDULED:
-          statusCount.unscheduled += 1;
-          break;
-        default:
-          break;
-      }
-    });
-
-    return statusCount;
-  }
-
   constructor(props) {
     super(props);
 
@@ -218,6 +219,8 @@ export default class TaskGroup extends Component {
     // Batching for table updates
     this.tableUpdateTimer = null;
   }
+
+  editedActionInputs = {};
 
   state = {
     filter: null,
@@ -332,6 +335,7 @@ export default class TaskGroup extends Component {
       this.tableUpdateTimer = null;
     }
 
+    this.editedActionInputs = {};
     this.setState({
       loading: true,
       error: null,
@@ -436,6 +440,7 @@ export default class TaskGroup extends Component {
           }
         });
 
+      this.editedActionInputs = {};
       this.setState({ taskActions, groupActions, actionInputs, actionData });
     } catch (_error) {
       // a missing or malformed actions.json just means no in-tree actions
@@ -511,7 +516,7 @@ export default class TaskGroup extends Component {
 
     this.edges = this.edges.concat(edges);
 
-    const statusCount = TaskGroup.calculateStatusCount(this.edges);
+    const statusCount = calculateStatusCount(this.edges);
 
     this.setState({
       loading: false,
@@ -658,7 +663,7 @@ export default class TaskGroup extends Component {
   }
 
   afterEdgesChanged(taskGroupId) {
-    const statusCount = TaskGroup.calculateStatusCount(this.edges);
+    const statusCount = calculateStatusCount(this.edges);
 
     if (
       JSON.stringify(statusCount) !== JSON.stringify(this.state.statusCount)
@@ -777,7 +782,7 @@ export default class TaskGroup extends Component {
 
       const { actionInputs, actionData, decisionTask, taskActions } =
         this.state;
-      const form = actionInputs[name];
+      const form = this.editedActionInputs[name] ?? actionInputs[name];
       const { action } = actionData[name];
       const taskId = await submitTaskAction({
         task: decisionTask,
@@ -796,13 +801,9 @@ export default class TaskGroup extends Component {
     }
   };
 
-  handleFormChange = (value, name) =>
-    this.setState({
-      actionInputs: {
-        ...this.state.actionInputs,
-        [name]: value,
-      },
-    });
+  handleFormChange = (value, name) => {
+    this.editedActionInputs[name] = value;
+  };
 
   handleStatusClick = async ({ currentTarget: { name } }) => {
     const filter = this.state.filter === name ? null : name;
@@ -983,7 +984,7 @@ export default class TaskGroup extends Component {
     return (
       <Dashboard
         title={title.join(' - ')}
-        className={classes.dashboard}
+        classes={{ content: classes.dashboard }}
         helpView={<HelpView description={description} />}
         search={
           <Search
@@ -1006,18 +1007,16 @@ export default class TaskGroup extends Component {
               onStatusClick={this.handleStatusClick}
             />
             <Grid container className={classes.firstGrid}>
-              <Grid item xs={6}>
+              <Grid size={6}>
                 <CopyToClipboardListItem
-                  tooltipTitle={taskGroupInfo.expires}
                   textToCopy={taskGroupInfo.expires}
                   primary="Task Group Expires"
                   secondary={<DateDistance from={taskGroupInfo.expires} />}
                 />
               </Grid>
-              <Grid item xs={6}>
+              <Grid size={6}>
                 {taskGroupInfo.sealed && (
                   <CopyToClipboardListItem
-                    tooltipTitle={taskGroupInfo.sealed}
                     textToCopy={taskGroupInfo.sealed}
                     primary="Task Group Sealed"
                     secondary={<DateDistance from={taskGroupInfo.sealed} />}
@@ -1029,15 +1028,15 @@ export default class TaskGroup extends Component {
         )}
         {!loading && taskGroupConnection && (
           <Grid container>
-            <Grid item xs={12} sm={8} className={classes.firstGrid}>
+            <Grid className={classes.firstGrid} size={{ xs: 12, sm: 8 }}>
               <Search
-                formProps={{ className: classes.taskNameFormSearch }}
+                classes={{ root: classes.taskNameFormSearch }}
                 placeholder="Name contains"
                 defaultValue={searchTerm}
                 onSubmit={this.handleSearchTaskSubmit}
               />
             </Grid>
-            <Grid item xs={9} sm={4} className={classes.secondGrid}>
+            <Grid className={classes.secondGrid} size={{ xs: 9, sm: 4 }}>
               <Button
                 size="small"
                 onClick={this.handleStatsChart}
@@ -1120,7 +1119,10 @@ export default class TaskGroup extends Component {
             body={
               <TaskActionForm
                 action={selectedAction}
-                form={actionInputs[selectedAction.name]}
+                form={
+                  this.editedActionInputs[selectedAction.name] ??
+                  actionInputs[selectedAction.name]
+                }
                 onFormChange={this.handleFormChange}
               />
             }

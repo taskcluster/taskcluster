@@ -165,6 +165,8 @@ if configure_task not in task_transforms._transforms:
 def parameterize_mounts(config, tasks):
     node_version, go_version, golangci_lint_version, rust_version, _, uv_version = _dependency_versions()
     for task in tasks:
+        # OS/arch suffix of the Go and golangci-lint downloads, e.g. darwin-arm64
+        platform = task.pop("mount-platform", "linux-amd64")
         mounts = task.get("worker", {}).get("mounts")
         if mounts:
             for mount in mounts:
@@ -175,14 +177,16 @@ def parameterize_mounts(config, tasks):
                                 golangci_lint_version=golangci_lint_version,
                                 rust_version=rust_version,
                                 node_version=node_version,
-                                uv_version=uv_version)
+                                uv_version=uv_version,
+                                platform=platform)
                 if mount.get("directory"):
                     mount["directory"] = mount["directory"].format(
                             go_version=go_version,
                             golangci_lint_version=golangci_lint_version,
                             rust_version=rust_version,
                             node_version=node_version,
-                            uv_version=uv_version)
+                            uv_version=uv_version,
+                            platform=platform)
         yield task
 
 

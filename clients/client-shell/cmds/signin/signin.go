@@ -9,20 +9,22 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"regexp"
 	"strings"
 
 	"github.com/pkg/browser"
 	"github.com/spf13/cobra"
 	"github.com/taskcluster/shell"
 	libUrls "github.com/taskcluster/taskcluster-lib-urls"
-	tcclient "github.com/taskcluster/taskcluster/v115/clients/client-go"
-	"github.com/taskcluster/taskcluster/v115/clients/client-go/tcauth"
-	"github.com/taskcluster/taskcluster/v115/clients/client-shell/cmds/root"
-	"github.com/taskcluster/taskcluster/v115/clients/client-shell/config"
-	"github.com/taskcluster/taskcluster/v115/internal/slugid"
+	tcclient "github.com/taskcluster/taskcluster/v118/clients/client-go"
+	"github.com/taskcluster/taskcluster/v118/clients/client-go/tcauth"
+	"github.com/taskcluster/taskcluster/v118/clients/client-shell/cmds/root"
+	"github.com/taskcluster/taskcluster/v118/clients/client-shell/config"
+	"github.com/taskcluster/taskcluster/v118/internal/slugid"
 )
 
 var log = root.Logger
+var scopeRe = regexp.MustCompile(`^[\x20-\x7e]*$`)
 
 func init() {
 	cmd := &cobra.Command{
@@ -58,6 +60,11 @@ tools using those libraries can also benefit from this signin method.`,
 func cmdSignin(cmd *cobra.Command, _ []string) error {
 	if check, _ := cmd.Flags().GetBool("check"); check {
 		return checkSignin()
+	}
+
+	scopes, _ := cmd.Flags().GetStringArray("scope")
+	if err := validateScopes(scopes); err != nil {
+		return err
 	}
 
 	// Load configuration
@@ -117,7 +124,6 @@ func cmdSignin(cmd *cobra.Command, _ []string) error {
 	callbackURL := "http://" + strings.Replace(listener.Addr().String(), "127.0.0.1", "localhost", 1)
 	description := url.QueryEscape("Temporary client for use on the command line")
 	name, _ := cmd.Flags().GetString("name")
-	scopes, _ := cmd.Flags().GetStringArray("scope")
 	expires, _ := cmd.Flags().GetString("expires")
 	var loginURL string
 
@@ -172,6 +178,15 @@ func cmdSignin(cmd *cobra.Command, _ []string) error {
 		log.Errorf("Error shutting down server: %s\n", err)
 	}
 
+	return nil
+}
+
+func validateScopes(scopes []string) error {
+	for _, scope := range scopes {
+		if !scopeRe.MatchString(scope) {
+			return fmt.Errorf("invalid scope %q: scopes may only contain printable ASCII characters", scope)
+		}
+	}
 	return nil
 }
 

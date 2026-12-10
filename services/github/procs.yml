@@ -10,6 +10,11 @@ sync:
   schedule: '0 2 * * *'
   deadline: 86400
   command: node services/github/src/main.js syncInstallations
+expireBuilds:
+  type: cron
+  schedule: '45 0 * * *'
+  deadline: 86400
+  command: node services/github/src/main.js expireBuilds
 write-docs:
   type: build
   command: node services/github/src/main.js writeDocs

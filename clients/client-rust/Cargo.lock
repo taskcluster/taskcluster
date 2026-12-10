@@ -43,9 +43,9 @@ dependencies = [
 
 [[package]]
 name = "anyhow"
-version = "1.0.104"
+version = "1.0.105"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470"
+checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
 
 [[package]]
 name = "async-compression"
@@ -431,9 +431,9 @@ checksum = "1c66915cc5391097de7a2b0b972e8505aa33c0df401fd3a6811dbdb32881ba48"
 
 [[package]]
 name = "flate2"
-version = "1.1.10"
+version = "1.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6e634e2e0ebac1ee034020da1ca582e17ffe4e0f5e985823721e168928136dcb"
+checksum = "626d4928326b646e70f65ed36fc7cf9f206bdb68a0019ee7c6b4709da4e084c4"
 dependencies = [
  "crc32fast",
  "miniz_oxide",
@@ -1671,7 +1671,7 @@ dependencies = [
 
 [[package]]
 name = "taskcluster"
-version = "115.0.1"
+version = "118.1.0"
 dependencies = [
  "anyhow",
  "backon",
@@ -1691,7 +1691,7 @@ dependencies = [
 
 [[package]]
 name = "taskcluster-download"
-version = "115.0.1"
+version = "118.1.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -1711,7 +1711,7 @@ dependencies = [
 
 [[package]]
 name = "taskcluster-integration-tests"
-version = "115.0.1"
+version = "118.1.0"
 dependencies = [
  "anyhow",
  "httptest",
@@ -1728,7 +1728,7 @@ dependencies = [
 
 [[package]]
 name = "taskcluster-upload"
-version = "115.0.1"
+version = "118.1.0"
 dependencies = [
  "anyhow",
  "async-trait",

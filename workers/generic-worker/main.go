@@ -1,14 +1,13 @@
 //go:generate go run ./gw-codegen file://schemas/insecure_posix.yml     generated_insecure_linux.go      insecure
 //go:generate go run ./gw-codegen file://schemas/insecure_posix.yml     generated_insecure_darwin.go     insecure
-//go:generate go run ./gw-codegen file://schemas/insecure_posix.yml     generated_insecure_freebsd.go    insecure
 //go:generate go run ./gw-codegen file://schemas/multiuser_posix.yml    generated_multiuser_darwin.go    multiuser
 //go:generate go run ./gw-codegen file://schemas/multiuser_posix.yml    generated_multiuser_linux.go     multiuser
-//go:generate go run ./gw-codegen file://schemas/multiuser_posix.yml    generated_multiuser_freebsd.go   multiuser
 //go:generate go run ./gw-codegen file://schemas/multiuser_windows.yml  generated_multiuser_windows.go   multiuser
 
 package main
 
 import (
+	"crypto/rand"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -28,21 +27,21 @@ import (
 
 	docopt "github.com/docopt/docopt-go"
 	"github.com/mcuadros/go-defaults"
-	tcclient "github.com/taskcluster/taskcluster/v115/clients/client-go"
-	"github.com/taskcluster/taskcluster/v115/clients/client-go/tcqueue"
-	"github.com/taskcluster/taskcluster/v115/internal"
-	"github.com/taskcluster/taskcluster/v115/internal/mocktc/tc"
-	"github.com/taskcluster/taskcluster/v115/internal/scopes"
-	"github.com/taskcluster/taskcluster/v115/tools/workerproto"
-	"github.com/taskcluster/taskcluster/v115/workers/generic-worker/artifacts"
-	"github.com/taskcluster/taskcluster/v115/workers/generic-worker/errorreport"
-	"github.com/taskcluster/taskcluster/v115/workers/generic-worker/expose"
-	"github.com/taskcluster/taskcluster/v115/workers/generic-worker/fileutil"
-	"github.com/taskcluster/taskcluster/v115/workers/generic-worker/graceful"
-	"github.com/taskcluster/taskcluster/v115/workers/generic-worker/gwconfig"
-	"github.com/taskcluster/taskcluster/v115/workers/generic-worker/host"
-	"github.com/taskcluster/taskcluster/v115/workers/generic-worker/process"
-	gwruntime "github.com/taskcluster/taskcluster/v115/workers/generic-worker/runtime"
+	tcclient "github.com/taskcluster/taskcluster/v118/clients/client-go"
+	"github.com/taskcluster/taskcluster/v118/clients/client-go/tcqueue"
+	"github.com/taskcluster/taskcluster/v118/internal"
+	"github.com/taskcluster/taskcluster/v118/internal/mocktc/tc"
+	"github.com/taskcluster/taskcluster/v118/internal/scopes"
+	"github.com/taskcluster/taskcluster/v118/tools/workerproto"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/artifacts"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/errorreport"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/expose"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/fileutil"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/graceful"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/gwconfig"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/host"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/process"
+	gwruntime "github.com/taskcluster/taskcluster/v118/workers/generic-worker/runtime"
 	"github.com/xeipuuv/gojsonschema"
 )
 
@@ -235,6 +234,9 @@ func main() {
 	case arguments["new-ed25519-keypair"]:
 		err := generateEd25519Keypair(arguments["--file"].(string))
 		exitOnError(CANT_CREATE_ED25519_KEYPAIR, err, "Error generating ed25519 keypair %v for worker", arguments["--file"].(string))
+	case arguments["new-keypairs"]:
+		err := generateKeypairs(arguments["--dir"].(string), os.Stdout)
+		exitOnError(CANT_CREATE_KEYPAIRS, err, "Error generating keypairs in %v for worker", arguments["--dir"].(string))
 	case arguments["cat-file"]:
 		err := fileutil.CatFile(arguments["--cat-file"].(string), os.Stdout)
 		exitOnError(CANT_CAT_FILE, err, "Error writing file %v to stdout", arguments["--cat-file"].(string))
@@ -496,6 +498,12 @@ func RunWorker() (exitCode ExitCode) {
 		return REBOOT_REQUIRED
 	}
 
+	// Warn after any setup reboot, and only before the first task, so
+	// workers that reboot between tasks warn just once.
+	if tasksResolved == 0 {
+		warnIfIdleTimeoutIgnored()
+	}
+
 	// Initial cleanup of old task directories
 	purgeOldTasks(taskManager.RunningTaskDirNames()...)
 
@@ -653,17 +661,16 @@ mainLoop:
 			tasks := ClaimWork(claimCount)
 			for _, task := range tasks {
 				// Create per-task context
-				// Include runId to avoid collisions when tasks are rerun (same taskId, new runId)
-				// Format: task_<taskIdPart>_<runId> (max 20 chars for Windows username limit)
-				// Dynamically size taskIdPart based on runId length to guarantee <= 20 chars
-				runIDStr := fmt.Sprintf("%d", task.RunID)
-				maxTaskIDLen := 20 - len("task_") - len("_") - len(runIDStr)
-				taskIDPart := task.TaskID
-				if len(taskIDPart) > maxTaskIDLen {
-					taskIDPart = taskIDPart[:maxTaskIDLen]
-				}
-				taskDirName := fmt.Sprintf("task_%s_%s", taskIDPart, runIDStr)
+				// Random rather than derived from the taskId, since task
+				// submitters choose taskIds and could pick two that collide.
+				// 20 chars, the Windows username limit.
+				taskDirName := "task_" + strings.ToLower(rand.Text()[:15])
 				ctx := CreateTaskContext(taskDirName)
+				if ctx.User != nil {
+					log.Printf("Task %s/%d using task directory %s and user %s", task.TaskID, task.RunID, ctx.TaskDir, ctx.User.Name)
+				} else {
+					log.Printf("Task %s/%d using task directory %s", task.TaskID, task.RunID, ctx.TaskDir)
+				}
 				task.Context = ctx
 				if runningTests && config.Capacity == 1 {
 					// Update global taskContext for test compatibility (tests read logs via LogText).
@@ -691,7 +698,7 @@ mainLoop:
 					deleteTaskUserOnCleanup(ctx)
 				}
 
-				ctx.ReservedArtifactsDir, err = createTaskReservedArtifactsDir(task.TaskID, task.RunID)
+				ctx.ReservedArtifactsDir, err = createTaskReservedArtifactsDir()
 				if err != nil {
 					log.Printf("ERROR creating reserved artifacts dir for task %s: %v", task.TaskID, err)
 					_ = task.StatusManager.ReportException(internalError)
@@ -852,6 +859,23 @@ type taskCompletionResult struct {
 // should-worker-terminate capability for providers where it does.
 func managedByWorkerManager() bool {
 	return withWorkerRunner && WorkerRunnerProtocol.Capable("should-worker-terminate")
+}
+
+// warnIfIdleTimeoutIgnored logs a warning if idleTimeoutSecs is set, since it
+// has no effect when Worker Manager decides termination. It is only logged,
+// not reported as a worker pool error, since Worker Manager counts those
+// against the launch config.
+func warnIfIdleTimeoutIgnored() {
+	if config.IdleTimeoutSecs == 0 || !managedByWorkerManager() {
+		return
+	}
+	log.Printf(
+		"WARNING: idleTimeoutSecs is set to %d but has no effect, since Worker Manager decides when this worker terminates. "+
+			"Remove idleTimeoutSecs from the worker config. "+
+			"To keep workers running when there are few tasks, set the worker pool's minCapacity instead. "+
+			"See https://docs.taskcluster.net/docs/reference/core/worker-manager/worker-interaction#worker-termination",
+		config.IdleTimeoutSecs,
+	)
 }
 
 func checkWhetherToTerminate() bool {
@@ -1341,15 +1365,12 @@ func ensureReservedArtifactsDir() error {
 	return nil
 }
 
-func createTaskReservedArtifactsDir(taskID string, runID uint) (string, error) {
-	dir, err := filepath.Abs(filepath.Join(config.ReservedArtifactsDir, fmt.Sprintf("task_%s_%d", taskID, runID)))
+func createTaskReservedArtifactsDir() (string, error) {
+	parent, err := filepath.Abs(config.ReservedArtifactsDir)
 	if err != nil {
 		return "", err
 	}
-	if err := os.Mkdir(dir, 0700); err != nil {
-		return "", err
-	}
-	return dir, nil
+	return os.MkdirTemp(parent, "task_")
 }
 
 func removeReservedArtifactsDir(ctx *TaskContext) {

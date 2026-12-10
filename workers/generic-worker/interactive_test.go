@@ -1,4 +1,4 @@
-//go:build darwin || linux || freebsd
+//go:build darwin || linux
 
 package main
 
@@ -15,7 +15,7 @@ import (
 
 	"github.com/gorilla/websocket"
 	"github.com/mcuadros/go-defaults"
-	"github.com/taskcluster/taskcluster/v115/clients/client-go/tcqueue"
+	"github.com/taskcluster/taskcluster/v118/clients/client-go/tcqueue"
 )
 
 func skipWithoutShellArtifactAccess(t *testing.T) {

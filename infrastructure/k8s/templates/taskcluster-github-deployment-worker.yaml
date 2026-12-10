@@ -46,12 +46,3 @@ spec:
             - configMapRef:
                 name: taskcluster-github
           ports: []
-          livenessProbe:
-            exec:
-              command:
-                - /bin/sh
-                - -c
-                - exit $(awk 'BEGIN{srand(); print (rand() > 0.3)}')
-            initialDelaySeconds: 432000
-            periodSeconds: 60
-            failureThreshold: 1

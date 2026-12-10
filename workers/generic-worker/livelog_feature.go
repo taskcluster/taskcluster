@@ -7,12 +7,12 @@ import (
 	"os"
 	"time"
 
-	tcclient "github.com/taskcluster/taskcluster/v115/clients/client-go"
-	"github.com/taskcluster/taskcluster/v115/internal/scopes"
-	"github.com/taskcluster/taskcluster/v115/workers/generic-worker/artifacts"
-	"github.com/taskcluster/taskcluster/v115/workers/generic-worker/expose"
-	"github.com/taskcluster/taskcluster/v115/workers/generic-worker/livelog"
-	"github.com/taskcluster/taskcluster/v115/workers/generic-worker/process"
+	tcclient "github.com/taskcluster/taskcluster/v118/clients/client-go"
+	"github.com/taskcluster/taskcluster/v118/internal/scopes"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/artifacts"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/expose"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/livelog"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/process"
 )
 
 type LiveLogFeature struct {

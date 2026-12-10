@@ -2,9 +2,11 @@ import assert from 'node:assert';
 import helper from './helper.js';
 import testing from '@taskcluster/lib-testing';
 import taskcluster from '@taskcluster/client';
+import slugid from 'slugid';
 import { LEVELS } from '@taskcluster/lib-monitor';
+import sinon from 'sinon';
 import { WorkerPool, Worker } from '../src/data.js';
-import { ApiError } from '../src/providers/provider.js';
+import { TestingProvider } from '../src/providers/testing.js';
 
 helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
   helper.withDb(mock, skipping);
@@ -437,36 +439,195 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
       );
     });
 
-    test('provision loop is not running in parallel', async () => {
-      await WorkerPool.fromApi({
-        workerPoolId: 'pp/ww',
-        providerId: 'testing1',
-        previousProviderIds: ['NO-SUCH'],
-        description: '',
-        created: new Date(),
-        lastModified: new Date(),
-        config: {},
-        owner: 'me@example.com',
-        emailOnError: false,
-        providerData: {},
-      }).create(helper.db);
-      const provisioner = await helper.load('provisioner');
+    test('terminate finishes the pool in progress and skips the rest', async () => {
+      for (const workerPoolId of ['pp/aa', 'pp/bb']) {
+        await WorkerPool.fromApi({
+          workerPoolId,
+          providerId: 'testing1',
+          previousProviderIds: [],
+          description: '',
+          created: new Date(),
+          lastModified: new Date(),
+          config: {},
+          owner: 'me@example.com',
+          emailOnError: false,
+          providerData: {},
+        }).create(helper.db);
+      }
 
-      await assert.rejects(async () => {
-        await Promise.all([provisioner.provision(), provisioner.provision()]);
-      }, new ApiError('provision loop interference'));
+      // earlier tests leave a cached provisioner behind (possibly mid-loop)
+      helper.load.remove('provisioner');
+      const provider = (await helper.load('provisioner')).providers.get('testing1');
+      const originalProvision = provider.provision;
+      let started, release;
+      const startedPromise = new Promise(resolve => (started = resolve));
+      const releasePromise = new Promise(resolve => (release = resolve));
+      const provisioned = [];
+      provider.provision = async ({ workerPool }) => {
+        started();
+        await releasePromise;
+        provisioned.push(workerPool.workerPoolId);
+      };
 
-      assert.deepEqual(
-        monitor.manager.messages.find(msg => msg.Type === 'loop-interference'),
-        {
-          Fields: {},
-          Logger: 'taskcluster.test.provisioner',
-          Severity: 1,
-          Type: 'loop-interference',
-        }
-      );
-      monitor.manager.reset();
+      try {
+        await helper.initiateProvisioner();
+        await startedPromise;
+
+        let terminated = false;
+        const terminating = helper.terminateProvisioner().then(() => (terminated = true));
+        await new Promise(resolve => setTimeout(resolve, 50));
+        assert(!terminated, 'terminate must wait for the pool in progress');
+
+        release();
+        await terminating;
+        assert.deepEqual(provisioned, ['pp/aa']);
+      } finally {
+        provider.provision = originalProvision;
+      }
     });
+
+    suite('watchdog and repeated failures', () => {
+      let provisioner, provider, originalProvision, release, startedPromise, provisioned;
+
+      setup(async () => {
+        await WorkerPool.fromApi({
+          workerPoolId: 'pp/aa',
+          providerId: 'testing1',
+          previousProviderIds: [],
+          description: '',
+          created: new Date(),
+          lastModified: new Date(),
+          config: {},
+          owner: 'me@example.com',
+          emailOnError: false,
+          providerData: {},
+        }).create(helper.db);
+
+        helper.load.remove('provisioner');
+        provisioner = await helper.load('provisioner');
+        provider = provisioner.providers.get('testing1');
+        originalProvision = provider.provision;
+        let started;
+        startedPromise = new Promise(resolve => (started = resolve));
+        const releasePromise = new Promise(resolve => (release = resolve));
+        provisioned = [];
+        provider.provision = async ({ workerPool }) => {
+          started();
+          await releasePromise;
+          provisioned.push(workerPool.workerPoolId);
+        };
+      });
+
+      teardown(() => {
+        release();
+        provider.provision = originalProvision;
+        sinon.restore();
+        helper.load.remove('provisioner');
+      });
+
+      test('the loop touches the watchdog after each pool', async () => {
+        release();
+        let touches = 0;
+        await provisioner.provision({ touch: () => touches++ });
+        assert.deepEqual(provisioned, ['pp/aa']);
+        assert.equal(touches, 1);
+      });
+
+      test('repeated failures exit only after the pool in progress, bounded by exitTimeout', async () => {
+        let exited;
+        const exitPromise = new Promise(resolve => (exited = resolve));
+        sinon.stub(process, 'exit').callsFake(code => exited(code));
+        provisioner.exitTimeout = 50;
+
+        await provisioner.iterate.start();
+        await startedPromise;
+        provisioner.iterate.emit('error', new Error('boom'));
+
+        // the pool never finishes, so exit happens once exitTimeout expires
+        assert.equal(await exitPromise, 1);
+        assert(provisioner.stopping);
+        release();
+        await provisioner.iterate.stop();
+        monitor.manager.reset();
+      });
+    });
+
+    const healthWindowCases = [
+      { name: 'the default window', healthWindowMinutes: undefined, workerPoolId: 'pp/hh', expected: 1 },
+      { name: 'a configured window', healthWindowMinutes: 60, workerPoolId: 'pp/hh60', expected: 2 },
+    ];
+    for (const { name, healthWindowMinutes, workerPoolId, expected } of healthWindowCases) {
+      test(`provision scan collects launch config health within ${name}`, async () => {
+        await WorkerPool.fromApi({
+          workerPoolId,
+          providerId: 'testing1',
+          previousProviderIds: [],
+          description: '',
+          created: new Date(),
+          lastModified: new Date(),
+          config: {},
+          owner: 'me@example.com',
+          emailOnError: false,
+          providerData: {},
+        }).create(helper.db);
+
+        const minutesAgo = minutes => new Date(Date.now() - minutes * 60 * 1000);
+        const addError = reported =>
+          helper.db.fns.create_worker_pool_error_launch_config(
+            slugid.v4(),
+            workerPoolId,
+            reported,
+            'operation-error',
+            'Operation Error',
+            'zone does not have enough resources',
+            {},
+            'lc1'
+          );
+        await addError(minutesAgo(5)); // inside both windows
+        await addError(minutesAgo(30)); // inside only the 60 minute window
+
+        const addWorker = (workerId, lastModified, state) =>
+          Worker.fromApi({
+            workerPoolId,
+            workerGroup: 'wg',
+            workerId,
+            providerId: 'testing1',
+            lastModified,
+            capacity: 1,
+            state,
+            launchConfigId: 'lc1',
+            providerData: {},
+          }).create(helper.db);
+        await addWorker('recent-running', minutesAgo(5), Worker.states.RUNNING); // inside both windows
+        await addWorker('old-running', minutesAgo(30), Worker.states.RUNNING); // inside only the 60 minute window
+
+        let captured;
+        const originalProvision = TestingProvider.prototype.provision;
+        TestingProvider.prototype.provision = async ({ workerPool, workerPoolStats }) => {
+          if (workerPool.workerPoolId === workerPoolId) {
+            captured = workerPoolStats;
+          }
+        };
+        try {
+          const provisioner = await helper.load('provisioner');
+          const originalWindow = provisioner.healthWindowMinutes;
+          if (healthWindowMinutes) {
+            provisioner.healthWindowMinutes = healthWindowMinutes;
+          }
+          try {
+            await provisioner.provision();
+          } finally {
+            provisioner.healthWindowMinutes = originalWindow;
+          }
+        } finally {
+          TestingProvider.prototype.provision = originalProvision;
+        }
+
+        assert.ok(captured, 'provider.provision should have been called for the pool');
+        assert.equal(captured.errorsByLaunchConfig.get('lc1'), expected);
+        assert.equal(captured.successesByLaunchConfig.get('lc1'), expected);
+      });
+    }
   });
 
   suite('deprovisioning loop', () => {

@@ -9,9 +9,11 @@ import (
 
 // ConnectionVerifier verifies whether an incoming connection should be
 // accepted. Implementations inspect the connection (e.g. peer credentials)
-// and return nil to allow it or an error to reject it.
+// and return a nil error to allow it or an error to reject it. worker
+// reports whether the peer is the worker itself (root, or SYSTEM on
+// Windows), which may only use the /credentials endpoint.
 type ConnectionVerifier interface {
-	Verify(conn net.Conn) error
+	Verify(conn net.Conn) (worker bool, err error)
 }
 
 // ErrUnauthorizedConnection is returned when a connection is rejected because
@@ -40,8 +42,8 @@ var errPeerNotFound = errors.New("peer connection not found")
 // noopVerifier allows all connections without any verification.
 type noopVerifier struct{}
 
-func (n *noopVerifier) Verify(_ net.Conn) error {
-	return nil
+func (n *noopVerifier) Verify(_ net.Conn) (bool, error) {
+	return false, nil
 }
 
 // networkAdmittingVerifier wraps a platform UID verifier with a fallback
@@ -59,22 +61,22 @@ type networkAdmittingVerifier struct {
 	allowedNetwork *net.IPNet
 }
 
-func (v *networkAdmittingVerifier) Verify(conn net.Conn) error {
-	err := v.inner.Verify(conn)
+func (v *networkAdmittingVerifier) Verify(conn net.Conn) (bool, error) {
+	worker, err := v.inner.Verify(conn)
 	if err == nil {
-		return nil
+		return worker, nil
 	}
 	if !errors.Is(err, errPeerNotFound) {
-		return err
+		return false, err
 	}
 	tcpAddr, ok := conn.RemoteAddr().(*net.TCPAddr)
 	if !ok {
-		return err
+		return false, err
 	}
 	if v.allowedNetwork.Contains(tcpAddr.IP) {
-		return nil
+		return false, nil
 	}
-	return err
+	return false, err
 }
 
 // newConnectionVerifier returns a ConnectionVerifier appropriate for the
@@ -97,9 +99,14 @@ func newConnectionVerifier(username string, allowedNetwork *net.IPNet) (Connecti
 	return &networkAdmittingVerifier{inner: platform, allowedNetwork: allowedNetwork}, nil
 }
 
+// workerConn marks a connection from the worker itself (see
+// ConnectionVerifier).
+type workerConn struct{ net.Conn }
+
 // verifiedListener wraps a net.Listener and verifies each accepted connection
 // using a ConnectionVerifier. Connections that fail verification are logged
 // and closed; the listener then continues accepting new connections.
+// Connections from the worker are returned wrapped in a workerConn.
 type verifiedListener struct {
 	net.Listener
 	verifier ConnectionVerifier
@@ -115,10 +122,14 @@ func (vl *verifiedListener) Accept() (net.Conn, error) {
 		if err != nil {
 			return nil, err
 		}
-		if verifyErr := vl.verifier.Verify(conn); verifyErr != nil {
+		worker, verifyErr := vl.verifier.Verify(conn)
+		if verifyErr != nil {
 			log.Printf("Rejected connection: %v", verifyErr)
 			conn.Close()
 			continue
+		}
+		if worker {
+			return &workerConn{conn}, nil
 		}
 		return conn, nil
 	}

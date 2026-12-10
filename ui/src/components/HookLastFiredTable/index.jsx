@@ -1,18 +1,16 @@
 import React from 'react';
 import { func, array } from 'prop-types';
-import { withStyles } from '@material-ui/core/styles';
-import TableRow from '@material-ui/core/TableRow';
-import TableCell from '@material-ui/core/TableCell';
+import withStyles from '../../utils/withStyles';
+import TableRow from '@mui/material/TableRow';
+import TableCell from '@mui/material/TableCell';
 import { titleCase } from 'title-case';
-import IconButton from '@material-ui/core/IconButton';
+import IconButton from '@mui/material/IconButton';
 import LinkIcon from 'mdi-react/LinkIcon';
 import InformationVariantIcon from 'mdi-react/InformationVariantIcon';
-import CopyToClipboardTableCell from '../CopyToClipboardTableCell';
-import DateDistance from '../DateDistance';
+import DateTableCell from '../DateTableCell';
 import TableCellItem from '../TableCellItem';
 import StatusLabel from '../StatusLabel';
 import DataTable from '../DataTable';
-import Link from '../../utils/Link';
 
 const styles = theme => ({
   informationIcon: {
@@ -25,10 +23,10 @@ function HookLastFiredTable({ classes, ...props }) {
   const iconSize = 16;
   const headers = [
     { label: 'Task ID', id: 'taskId', type: 'string' },
-    { label: 'Reason', id: 'reason', type: 'string' },
+    { label: 'Reason', id: 'firedBy', type: 'string' },
     {
       label: 'Fire Status',
-      id: 'fireStatus',
+      id: 'result',
       type: 'string',
     },
     {
@@ -38,7 +36,7 @@ function HookLastFiredTable({ classes, ...props }) {
     },
     {
       label: 'Attempted',
-      id: 'attempted',
+      id: 'taskCreateTime',
       type: 'string',
     },
   ];
@@ -51,12 +49,10 @@ function HookLastFiredTable({ classes, ...props }) {
         <TableRow key={hookFire.taskId}>
           <TableCell>
             {(hookFire.result.toUpperCase() === 'SUCCESS' && (
-              <Link to={`/tasks/${hookFire.taskId}`}>
-                <TableCellItem button>
-                  {hookFire.taskId}
-                  <LinkIcon size={iconSize} />
-                </TableCellItem>
-              </Link>
+              <TableCellItem to={`/tasks/${hookFire.taskId}`}>
+                {hookFire.taskId}
+                <LinkIcon size={iconSize} />
+              </TableCellItem>
             )) || <div>{hookFire.taskId}</div>}
           </TableCell>
           <TableCell>{titleCase(hookFire.firedBy)}</TableCell>
@@ -66,7 +62,8 @@ function HookLastFiredTable({ classes, ...props }) {
               <IconButton
                 className={classes.informationIcon}
                 name={hookFire.taskId}
-                onClick={onErrorClick}>
+                onClick={onErrorClick}
+                size="large">
                 <InformationVariantIcon size={iconSize} />
               </IconButton>
             )}
@@ -74,11 +71,7 @@ function HookLastFiredTable({ classes, ...props }) {
           <TableCell>
             <StatusLabel state={hookFire.taskState} />
           </TableCell>
-          <CopyToClipboardTableCell
-            tooltipTitle={hookFire.taskCreateTime}
-            textToCopy={hookFire.taskCreateTime}
-            text={<DateDistance from={hookFire.taskCreateTime} />}
-          />
+          <DateTableCell date={hookFire.taskCreateTime} />
         </TableRow>
       )}
       {...rest}

@@ -13,7 +13,7 @@ export default ({ tasks, cmdOptions, credentials, baseDir, logsDir }) => {
 
       await execCommand({
         dir: path.join(REPO_ROOT, 'tools', 'taskcluster-proxy'),
-        command: ['./dockerbuild.sh', artifactsDir],
+        command: ['./build.sh', artifactsDir],
         utils,
       });
 

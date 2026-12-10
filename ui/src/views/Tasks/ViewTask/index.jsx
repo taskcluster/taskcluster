@@ -1,16 +1,16 @@
 import React, { Component, Fragment } from 'react';
 import { omit, pathOr, mergeRight } from 'ramda';
 import cloneDeep from 'lodash.clonedeep';
-import { withStyles } from '@material-ui/core/styles';
-import Chip from '@material-ui/core/Chip';
-import Grid from '@material-ui/core/Grid';
-import Typography from '@material-ui/core/Typography';
-import List from '@material-ui/core/List';
-import ListItem from '@material-ui/core/ListItem';
-import Checkbox from '@material-ui/core/Checkbox';
+import withStyles from '../../../utils/withStyles';
+import Chip from '@mui/material/Chip';
+import Grid from '@mui/material/Grid';
+import Typography from '@mui/material/Typography';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
+import Checkbox from '@mui/material/Checkbox';
 import jsonSchemaDefaults from 'json-schema-defaults';
 import { dump } from 'js-yaml';
-import { PurgeCache, Queue } from '@taskcluster/client-web';
+import { PurgeCache, Queue, nice } from '@taskcluster/client-web';
 import HammerIcon from 'mdi-react/HammerIcon';
 import CreationIcon from 'mdi-react/CreationIcon';
 import PencilIcon from 'mdi-react/PencilIcon';
@@ -49,7 +49,6 @@ import db from '../../../utils/db';
 import ErrorPanel from '../../../components/ErrorPanel';
 import formatError from '../../../utils/formatError';
 import parameterizeTask from '../../../utils/parameterizeTask';
-import { nice } from '../../../utils/slugid';
 import Link from '../../../utils/Link';
 import { changeTaskPriority } from '../../../utils/client';
 import { resolveLatestArtifactUrl } from '../../../utils/getArtifactUrl';
@@ -114,10 +113,10 @@ const selectedRunId = ({ match, statusResource }) => {
     marginBottom: theme.spacing(1),
   },
   divider: {
-    margin: `${theme.spacing(3)}px 0`,
+    margin: `${theme.spacing(3)} 0`,
   },
   tag: {
-    margin: `${theme.spacing(1)}px ${theme.spacing(1)}px 0 0`,
+    margin: `${theme.spacing(1)} ${theme.spacing(1)} 0 0`,
   },
   dialogListItem: {
     paddingTop: 0,
@@ -390,6 +389,7 @@ export default class ViewTask extends Component {
     const { actionData, actionInputs } = this.getTaskActionsData();
     const { action } = actionData[name];
 
+    this.editedFormInputs = actionInputs[name] ?? '';
     this.setState({
       dialogError: null,
       dialogOpen: true,
@@ -431,7 +431,6 @@ export default class ViewTask extends Component {
       const { getCredentials, match, taskResource, actionsResource } =
         this.props;
       const { taskActions, decisionTask } = actionsResource.data;
-      const { formInputs } = this.state;
       const { actionData } = this.getTaskActionsData();
       const { action } = actionData[name];
       const taskId = await submitTaskAction({
@@ -443,7 +442,7 @@ export default class ViewTask extends Component {
           decisionTask,
         },
         taskActions,
-        form: formInputs,
+        form: this.editedFormInputs,
         action,
         getCredentials,
       });
@@ -601,10 +600,9 @@ export default class ViewTask extends Component {
     this.handleEdit(task);
   };
 
-  handleFormChange = value =>
-    this.setState({
-      formInputs: value,
-    });
+  handleFormChange = value => {
+    this.editedFormInputs = value;
+  };
 
   handleOpenLogProfiler = () => {
     const { taskId } = this.props.match.params;
@@ -1030,7 +1028,7 @@ export default class ViewTask extends Component {
             <br />
             <br />
             <Grid container spacing={3}>
-              <Grid item xs={12} md={6}>
+              <Grid size={{ xs: 12, md: 6 }}>
                 <TaskDetailsCard
                   taskId={taskId}
                   task={task}
@@ -1048,7 +1046,7 @@ export default class ViewTask extends Component {
                 />
               </Grid>
 
-              <Grid item xs={12} md={6}>
+              <Grid size={{ xs: 12, md: 6 }}>
                 <TaskRunsCard
                   taskId={taskId}
                   selectedRunId={selectedRunId(this.props) ?? 0}

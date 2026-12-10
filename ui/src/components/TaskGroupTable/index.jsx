@@ -1,16 +1,15 @@
-import React, { Fragment, Component } from 'react';
+import { Component } from 'react';
 import { string, arrayOf, shape, bool } from 'prop-types';
 import classNames from 'classnames';
 import { pipe, map, sort as rSort } from 'ramda';
-import { withStyles } from '@material-ui/core/styles';
-import { FixedSizeList as List } from 'react-window';
-import { WindowScroller } from 'react-virtualized';
-import TableRow from '@material-ui/core/TableRow';
-import TableCell from '@material-ui/core/TableCell';
-import Typography from '@material-ui/core/Typography';
-import Table from '@material-ui/core/Table';
-import TableSortLabel from '@material-ui/core/TableSortLabel';
-import TableHead from '@material-ui/core/TableHead';
+import withStyles from '../../utils/withStyles';
+import { List } from 'react-window';
+import TableRow from '@mui/material/TableRow';
+import TableCell from '@mui/material/TableCell';
+import Typography from '@mui/material/Typography';
+import Table from '@mui/material/Table';
+import TableSortLabel from '@mui/material/TableSortLabel';
+import TableHead from '@mui/material/TableHead';
 import LinkIcon from 'mdi-react/LinkIcon';
 import { memoize } from '../../utils/memoize';
 import StatusLabel from '../StatusLabel';
@@ -50,8 +49,14 @@ const valueFromNode = (node, sortBy) => {
   return mapping[sortBy];
 };
 
-const ItemRenderer = ({ data, index, style }) => {
-  const { items, classes, showTimings, iconSize } = data;
+const ItemRenderer = ({
+  index,
+  style,
+  items,
+  classes,
+  showTimings,
+  iconSize,
+}) => {
   const taskGroup = items[index].node;
   const run = taskLastRun(taskGroup);
 
@@ -124,8 +129,6 @@ const ItemRenderer = ({ data, index, style }) => {
   );
 };
 
-const ItemRendererMemo = React.memo(ItemRenderer);
-
 @withStyles(theme => ({
   listItemCell: {
     display: 'flex',
@@ -148,6 +151,9 @@ const ItemRendererMemo = React.memo(ItemRenderer);
   },
   tableHead: {
     display: 'flex',
+    [theme.breakpoints.down('lg')]: {
+      display: 'flex',
+    },
   },
   tableHeadRow: {
     flex: 1,
@@ -158,6 +164,9 @@ const ItemRendererMemo = React.memo(ItemRenderer);
       paddingBottom: theme.spacing(1),
       paddingTop: theme.spacing(0.5),
     },
+    [theme.breakpoints.down('lg')]: {
+      display: 'flex',
+    },
   },
   tableHeadCell: {
     color: theme.palette.text.secondary,
@@ -167,13 +176,16 @@ const ItemRendererMemo = React.memo(ItemRenderer);
     flex: 1,
     justifyContent: 'flex-end',
     width: '12%',
+    [theme.breakpoints.down('lg')]: {
+      display: 'flex',
+    },
   },
   tableTimingHeadCell: {
     display: 'flex',
     flex: 1,
     justifyContent: 'flex-end',
     width: '12%',
-    [theme.breakpoints.down('md')]: {
+    [theme.breakpoints.down('lg')]: {
       display: 'none',
     },
   },
@@ -182,17 +194,23 @@ const ItemRendererMemo = React.memo(ItemRenderer);
     flex: 1,
     justifyContent: 'flex-end',
     width: '12%',
+    [theme.breakpoints.down('lg')]: {
+      display: 'flex',
+    },
   },
   tableRow: {
     display: 'flex',
     ...theme.mixins.hover,
+    [theme.breakpoints.down('lg')]: {
+      display: 'flex',
+    },
   },
   tableFirstCell: {
     width: '76%',
   },
   tableFirstShortCell: {
     width: '52%',
-    [theme.breakpoints.down('md')]: {
+    [theme.breakpoints.down('lg')]: {
       width: '76%',
     },
   },
@@ -202,6 +220,9 @@ const ItemRendererMemo = React.memo(ItemRenderer);
     alignItems: 'flex-end',
     width: '12%',
     paddingRight: theme.spacing(4),
+    [theme.breakpoints.down('lg')]: {
+      display: 'flex',
+    },
   },
   tableTimeCell: {
     display: 'flex',
@@ -212,7 +233,7 @@ const ItemRendererMemo = React.memo(ItemRenderer);
     '& abbr': {
       textDecoration: 'none',
     },
-    [theme.breakpoints.down('md')]: {
+    [theme.breakpoints.down('lg')]: {
       display: 'none',
     },
   },
@@ -221,17 +242,16 @@ const ItemRendererMemo = React.memo(ItemRenderer);
     justifyContent: 'flex-end',
     alignItems: 'center',
     width: '12%',
+    [theme.breakpoints.down('lg')]: {
+      display: 'flex',
+    },
   },
   noTasksText: {
     marginTop: theme.spacing(2),
   },
-  windowScrollerOverride: {
-    height: '100% !important',
-  },
 }))
 export default class TaskGroupTable extends Component {
   static defaultProps = {
-    filter: '',
     searchTerm: '',
   };
 
@@ -253,12 +273,6 @@ export default class TaskGroupTable extends Component {
     sortBy: 'Name',
     sortDirection: 'asc',
   };
-
-  static getDerivedStateFromProps() {
-    return {
-      windowHeight: window.innerHeight,
-    };
-  }
 
   createSortedTasks = memoize(
     (tasks, sortBy, sortDirection, filter, searchTerm) => {
@@ -298,15 +312,7 @@ export default class TaskGroupTable extends Component {
     this.setState({ sortBy, sortDirection });
   };
 
-  handleScroll = ({ scrollTop }) => {
-    if (this.list) {
-      this.list.scrollTo(scrollTop - 100);
-    }
-  };
-
-  handleListRef = component => {
-    this.list = component;
-  };
+  rowKey = (index, { items }) => items[index].node.taskId;
 
   render() {
     const { sortBy, sortDirection } = this.state;
@@ -416,22 +422,15 @@ export default class TaskGroupTable extends Component {
           </TableHead>
         </Table>
         {itemCount ? (
-          <Fragment>
-            <WindowScroller onScroll={this.handleScroll}>
-              {() => null}
-            </WindowScroller>
-            <List
-              ref={this.handleListRef}
-              height={window.innerHeight}
-              itemCount={itemCount}
-              itemSize={48}
-              className={classes.windowScrollerOverride}
-              overscanCount={50}
-              itemData={{ iconSize, items, showTimings, classes }}
-              itemKey={(index, data) => data.items[index]?.node.taskId}>
-              {ItemRendererMemo}
-            </List>
-          </Fragment>
+          <List
+            role="rowgroup"
+            scrollElement="window"
+            rowCount={itemCount}
+            rowHeight={48}
+            rowComponent={ItemRenderer}
+            rowProps={{ iconSize, items, showTimings, classes }}
+            rowKey={this.rowKey}
+          />
         ) : (
           <Typography variant="body2" className={classes.noTasksText}>
             No

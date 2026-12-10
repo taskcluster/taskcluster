@@ -1,12 +1,10 @@
 import React, { Component, Fragment } from 'react';
 import { Queue } from '@taskcluster/client-web';
-import { withStyles } from '@material-ui/core/styles';
 import ArrowLeftIcon from 'mdi-react/ArrowLeftIcon';
 import OpenInNewIcon from 'mdi-react/OpenInNewIcon';
 import Dashboard from '../../../components/Dashboard';
-import Button from '../../../components/Button';
+import Fab from '../../../components/Fab';
 import Log from '../../../components/Log';
-import Link from '../../../utils/Link';
 import Helmet from '../../../components/Helmet';
 import Search from '../../../components/Search';
 import ErrorPanel from '../../../components/ErrorPanel';
@@ -27,20 +25,6 @@ import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 @withAuth
 @withAnonymousScopes
 @withTaskclusterClient
-@withStyles(theme => ({
-  fab: {
-    ...theme.mixins.fab,
-    ...theme.mixins.actionButton,
-    bottom: theme.spacing(3),
-    right: theme.spacing(12),
-  },
-  rawLog: {
-    ...theme.mixins.fab,
-    ...theme.mixins.actionButton,
-    bottom: theme.spacing(3),
-    right: theme.spacing(3),
-  },
-}))
 export default class TaskLog extends Component {
   state = {
     task: null,
@@ -48,6 +32,8 @@ export default class TaskLog extends Component {
     // set when the unsigned URL of a public log fails to load
     forceSign: false,
   };
+
+  logUrl = { deps: [], url: null };
 
   // Guards against out-of-order responses when the task ID changes while a
   // fetch is in flight, and against updating state after unmounting.
@@ -136,6 +122,30 @@ export default class TaskLog extends Component {
     });
   }
 
+  getStableLogUrl() {
+    const {
+      user,
+      anonymousScopes,
+      match: {
+        params: { taskId, runId },
+      },
+    } = this.props;
+    const deps = [
+      taskId,
+      runId,
+      this.getLogName(),
+      this.state.forceSign,
+      user?.credentials?.clientId,
+      anonymousScopes,
+    ];
+
+    if (deps.some((dep, i) => dep !== this.logUrl.deps[i])) {
+      this.logUrl = { deps, url: this.getLogUrl() };
+    }
+
+    return this.logUrl.url;
+  }
+
   handleLogError = error => {
     const { user, anonymousScopes } = this.props;
 
@@ -151,6 +161,10 @@ export default class TaskLog extends Component {
     }
   };
 
+  handleHashChange = hash => {
+    this.props.history.replace({ hash });
+  };
+
   goToLog() {
     // as log url contains bewit, the link could expire
     // raw logs will be opened in new tab/window
@@ -160,9 +174,9 @@ export default class TaskLog extends Component {
   }
 
   render() {
-    const { classes, match, stream, anonymousScopesLoaded } = this.props;
+    const { match, location, anonymousScopesLoaded } = this.props;
     const { task } = this.state;
-    const url = this.getLogUrl();
+    const url = this.getStableLogUrl();
     const run = this.getCurrentRun();
 
     if (!url) {
@@ -188,28 +202,24 @@ export default class TaskLog extends Component {
         ) : (
           <Log
             url={url}
-            stream={stream}
+            hash={location.hash}
+            onHashChange={this.handleHashChange}
             onError={this.handleLogError}
             actions={
               <Fragment>
-                <Link
-                  to={`/tasks/${match.params.taskId}/runs/${match.params.runId}`}>
-                  <Button
-                    spanProps={{ className: classes.fab }}
-                    tooltipProps={{ title: 'View Task' }}
-                    variant="circular"
-                    color="secondary">
-                    <ArrowLeftIcon />
-                  </Button>
-                </Link>
-                <Button
+                <Fab
+                  to={`/tasks/${match.params.taskId}/runs/${match.params.runId}`}
+                  slot={1}
+                  tooltip="View Task"
+                  color="secondary">
+                  <ArrowLeftIcon />
+                </Fab>
+                <Fab
                   onClick={() => this.goToLog()}
-                  spanProps={{ className: classes.rawLog }}
-                  tooltipProps={{ title: 'Raw Log' }}
-                  variant="circular"
+                  tooltip="Raw Log"
                   color="secondary">
                   <OpenInNewIcon size={20} />
-                </Button>
+                </Fab>
               </Fragment>
             }
           />

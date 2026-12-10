@@ -69,14 +69,25 @@ We currently prefer if the `chain-of-trust.json` artifact is indented for easier
 
 In a subset of cases, we generate a detached ed25519 signature of the Chain of Trust artifact. This signature is uploaded as `public/chain-of-trust.json.sig` .
 
+If the worker also has an ML-DSA-65 ([FIPS 204](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.204.pdf)) signing key, it additionally uploads a detached ML-DSA-65 signature of the same bytes as `public/chain-of-trust.json.mldsa65.sig`. ML-DSA is a post-quantum signature scheme. The signature is created with the FIPS 204 context string `taskcluster-chain-of-trust-v1`, which verifiers must also use. We sign with both algorithms, rather than replacing ed25519, so that a forger would need to break both. The ML-DSA-65 key is optional so that it can be rolled out gradually: verifiers (such as scriptworker) should only require the ML-DSA-65 signature once all relevant workers produce it.
+
+#### Signing keys
+
+Each key is a file containing a base64-encoded 32 byte seed. generic-worker reads them from:
+
+- `ed25519SigningKeyLocation`, if set, for the ed25519 key.
+- The directory given by config setting `signingKeysDir`, using fixed file names `ed25519.key` and `mldsa65.key`.
+
+`generic-worker new-keypairs --dir DIR` creates any of these keys that don't already exist in `DIR`, and writes the corresponding public keys to `ed25519.pub` and `mldsa65.pub` (base64-encoded raw public keys). It never overwrites an existing private key, so it can be rerun after upgrading generic-worker to add keys for newly supported algorithms. The older `generic-worker new-ed25519-keypair --file FILE` still creates just an ed25519 key.
+
 Chain of Trust artifacts are not a mandatory behavior of workers, and can be configured off. Furthermore, the signature is an optional piece of the Chain of Trust feature. The signature is only needed to verify that artifacts at rest, including the Chain of Trust artifact itself, have not been tampered with. There may be a class of lower-security-sensitive tasks which can skip signature verification.
 
 #### Security of the private key
 
-Chain of Trust is only as secure as the private key. (The Chain of Trust signature shows the Chain of Trust artifact has not been tampered with.)
+Chain of Trust is only as secure as the private keys. (The Chain of Trust signatures show the Chain of Trust artifact has not been tampered with.)
 
 - This is a second factor to help secure Taskcluster scopes. Therefore, maintainers should not be able to access this secret without some credentials other than Taskcluster scopes.
-- The file should be read-only, and only readable by the worker user.
-- The task user must not be able to read the file.
+- Only root (posix) or SYSTEM and Administrators (Windows) may be able to read the files, or change them or any directory above them. generic-worker refuses to start otherwise, rather than fixing the permissions, since the cause isn't known. `new-keypairs` and `new-ed25519-keypair` create keys this way.
+- The task user must not be able to read the files. generic-worker checks this before running each task that uses the Chain of Trust feature.
 - Restricting access to, and usage of, workers with the private key will reduce the attack surface area.
 - Restricting access to the key by humans will also reduce the attack surface area.

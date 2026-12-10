@@ -1,7 +1,7 @@
 import React, { Component, Fragment } from 'react';
 import { WorkerManager } from '@taskcluster/client-web';
-import Tab from '@material-ui/core/Tab/Tab';
-import Tabs from '@material-ui/core/Tabs/Tabs';
+import Tab from '@mui/material/Tab';
+import Tabs from '@mui/material/Tabs';
 import {
   TableCell,
   TableRow,
@@ -9,7 +9,7 @@ import {
   Typography,
   Box,
   Button,
-} from '@material-ui/core';
+} from '@mui/material';
 import LinkIcon from 'mdi-react/LinkIcon';
 import Spinner from '../../../components/Spinner';
 import Dashboard from '../../../components/Dashboard';
@@ -111,36 +111,30 @@ export default class WMViewWorkers extends Component {
       <TableRow key={`${workerGroup}/${workerId}`}>
         <TableCell>{workerGroup}</TableCell>
         <TableCell>
-          <Link
+          <TableCellItem
             to={`/provisioners/${provisionerId}/worker-types/${workerType}/workers/${workerGroup}/${workerId}`}>
-            <TableCellItem button>
-              {workerId}
-              <LinkIcon size={16} />
-            </TableCellItem>
-          </Link>
+            {workerId}
+            <LinkIcon size={16} />
+          </TableCellItem>
         </TableCell>
         <TableCell>{dateItem(created)}</TableCell>
         <TableCell>{dateItem(expires)}</TableCell>
         <TableCell>
-          <Label mini status={stateToLabel[state]}>
-            {state}
-          </Label>
+          <Label status={stateToLabel[state]}>{state}</Label>
         </TableCell>
         <TableCell>
           {launchConfigId && (
-            <Link
+            <TableCellItem
               to={`/worker-manager/${encodeURIComponent(
                 workerPoolId
               )}/launch-configs?launchConfigId=${encodeURIComponent(
                 launchConfigId
               )}&includeArchived=true`}>
-              <TableCellItem button>
-                {launchConfigId}
-                <LinkIcon size={16} />
-              </TableCellItem>
-            </Link>
+              {launchConfigId}
+              <LinkIcon size={16} />
+            </TableCellItem>
           )}
-          {!launchConfigId && <TableCellItem button>n/a</TableCellItem>}
+          {!launchConfigId && <em>n/a</em>}
         </TableCell>
         <TableCell>{dateItem(lastModified)}</TableCell>
         <TableCell>{dateItem(lastChecked)}</TableCell>
@@ -243,14 +237,14 @@ export default class WMViewWorkers extends Component {
               onNextPage={nextPage}
               onPreviousPage={previousPage}
               headers={[
-                'Worker Group',
-                'Worker ID',
-                'Created',
-                'Expires',
-                'State',
-                'Launch Config',
-                'Last Modified',
-                'Last Checked',
+                { id: 'workerGroup', label: 'Worker Group' },
+                { id: 'workerId', label: 'Worker ID' },
+                { id: 'created', label: 'Created' },
+                { id: 'expires', label: 'Expires' },
+                { id: 'state', label: 'State' },
+                { id: 'launchConfigId', label: 'Launch Config' },
+                { id: 'lastModified', label: 'Last Modified' },
+                { id: 'lastChecked', label: 'Last Checked' },
               ]}
             />
           </Fragment>

@@ -168,18 +168,15 @@ class AsyncBaseClient(BaseClient):
                     pass  # Ignore JSON errors in error messages
 
                 # Find error message
-                message = "Unknown Server Error"
                 if isinstance(data, dict) and "message" in data:
                     message = data["message"]
+                elif status == 401:
+                    message = "Authentication Error"
+                elif status == 500:
+                    message = "Internal Server Error"
                 else:
-                    if status == 401:
-                        message = "Authentication Error"
-                    elif status == 500:
-                        message = "Internal Server Error"
-                    else:
-                        message = (
-                            f"Unknown Server Error {str(status)}\n{str(data)[:1024]}"
-                        )
+                    text = await response.text(errors="replace")
+                    message = f"Unknown Server Error {status}\n{text[:1024]}"
                 # Raise TaskclusterAuthFailure if this is an auth issue
                 if status == 401:
                     raise exceptions.TaskclusterAuthFailure(

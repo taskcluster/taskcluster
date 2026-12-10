@@ -7,6 +7,7 @@ defaults:
     resultStatusQueue: 'ch-result'
     rerunQueue: 're-run'
     taskclusterYmlQueue: 'tc-yml'
+    taskGroupExpiryQueue: 'tg-expiry'
     checkTaskRoute: 'checks'
     statusTaskRoute: 'statuses'
     statusContext: !env APPLICATION_NAME
@@ -64,6 +65,7 @@ test:
     deprecatedInitialStatusQueue: 'deprecated-tasks'
     resultStatusQueue: 'checks-statuses'
     taskclusterYmlQueue: 'test-tc-yml'
+    taskGroupExpiryQueue: 'test-tg-expiry'
     statusContext: 'Taskcluster-Test'
 
   github:

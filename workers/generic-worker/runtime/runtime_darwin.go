@@ -5,8 +5,8 @@ import (
 	"log"
 	"strings"
 
-	"github.com/taskcluster/taskcluster/v115/workers/generic-worker/host"
-	"github.com/taskcluster/taskcluster/v115/workers/generic-worker/kc"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/host"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/kc"
 )
 
 func (user *OSUser) CreateNew(okIfExists bool) (err error) {
@@ -21,7 +21,12 @@ func (user *OSUser) CreateNew(okIfExists bool) (err error) {
 		fullname="${0}"
 		password="${1}"
 		reuse_ids="${2}"
-		echo "Creating user '${username}' with home directory '${homedir}' and password '${password}'..."
+		echo "Creating user '${username}' with home directory '${homedir}'..."
+		# dscl -create silently updates an existing record, so check first
+		if /usr/bin/dscl . -read "/Users/${username}" >/dev/null 2>&1; then
+			echo "User '${username}' already exists" >&2
+			exit 1
+		fi
 		if [ "${reuse_ids}" = "true" ]; then
 			# The lowest free UID from 502, and a GeneratedUID derived from it, so
 			# that per-user macOS state keyed by the GeneratedUID (such as

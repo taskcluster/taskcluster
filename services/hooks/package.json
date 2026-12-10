@@ -1,6 +1,6 @@
 {
   "name": "@taskcluster/hooks",
-  "version": "115.0.1",
+  "version": "118.1.0",
   "private": true,
   "exports": "./src/main.js",
   "type": "module",
@@ -12,7 +12,7 @@
   },
   "license": "MPL-2.0",
   "devDependencies": {
-    "@biomejs/biome": "^2.6.4",
+    "@biomejs/biome": "^2.6.6",
     "mocha": "^12.0.3"
   }
 }

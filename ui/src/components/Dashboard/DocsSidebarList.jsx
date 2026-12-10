@@ -1,18 +1,17 @@
 import React, { Fragment, Component } from 'react';
 import { Link, withRouter } from 'react-router-dom';
 import classNames from 'classnames';
-import { withStyles } from '@material-ui/core/styles';
-import Typography from '@material-ui/core/Typography';
-import ListItem from '@material-ui/core/ListItem';
-import ListItemText from '@material-ui/core/ListItemText';
-import ListItemIcon from '@material-ui/core/ListItemIcon';
-import Divider from '@material-ui/core/Divider';
-import Collapse from '@material-ui/core/Collapse';
+import withStyles from '../../utils/withStyles';
+import Typography from '@mui/material/Typography';
+import ListItemButton from '@mui/material/ListItemButton';
+import ListItemText from '@mui/material/ListItemText';
+import ListItemIcon from '@mui/material/ListItemIcon';
+import Divider from '@mui/material/Divider';
+import Collapse from '@mui/material/Collapse';
 import ChevronDownIcon from 'mdi-react/ChevronDownIcon';
 import ChevronUpIcon from 'mdi-react/ChevronUpIcon';
 import { join } from 'path';
 import { DOCS_MENU_ITEMS, DOCS_PATH_PREFIX } from '../../utils/constants';
-import removeReadmeFromPath from '../../utils/removeReadmeFromPath';
 import docsTableOfContents from '../../../../generated/docs-table-of-contents.json';
 
 const getDocsSectionFromPathname = pathname => {
@@ -39,13 +38,13 @@ const getDocsSectionFromPathname = pathname => {
   },
   ul: {
     listStyle: 'none',
-    paddingInlineStart: `${theme.spacing(2)}px`,
+    paddingInlineStart: theme.spacing(2),
     marginTop: theme.spacing(0.5),
     marginBottom: theme.spacing(1),
   },
   link: {
     textDecoration: 'none',
-    padding: `0 ${theme.spacing(1)}px`,
+    padding: `0 ${theme.spacing(1)}`,
     display: 'block',
   },
   linkActive: {
@@ -68,16 +67,13 @@ const getDocsSectionFromPathname = pathname => {
     justifyContent: 'space-between',
   },
   collapse: {
-    margin: `${theme.spacing(1)}px 0 ${theme.spacing(2)}px 0`,
-    padding: `0 ${theme.spacing(2)}px`,
+    margin: `${theme.spacing(1)} 0 ${theme.spacing(2)} 0`,
+    padding: `0 ${theme.spacing(2)}`,
     overflowY: 'auto',
     maxHeight: '48vh',
   },
-  listItem: {
-    listStyle: 'none',
-  },
   divider: {
-    margin: `${theme.spacing(1)}px 0`,
+    margin: `${theme.spacing(1)} 0`,
   },
   inlineLink: {
     display: 'inline-block',
@@ -142,8 +138,8 @@ export default class DocsSidebarList extends Component {
           (
         </Typography>
         {nodes.map((node, idx) => {
-          const href = removeReadmeFromPath(`${DOCS_PATH_PREFIX}/${node.path}`);
-          const isLinkActive = removeReadmeFromPath(location.pathname) === href;
+          const href = `${DOCS_PATH_PREFIX}/${node.path}`;
+          const isLinkActive = location.pathname.replace(/\/+$/, '') === href;
 
           return (
             <Fragment key={node.name}>
@@ -174,19 +170,13 @@ export default class DocsSidebarList extends Component {
     );
   };
 
-  shouldRenderNode = node =>
-    !(
-      !node.children ||
-      (node.path.includes('README') && !node.children.length)
-    );
-
   renderNode = (node, isRoot = false) => {
     const {
       classes,
       history: { location },
     } = this.props;
-    const href = removeReadmeFromPath(join(DOCS_PATH_PREFIX, node.path));
-    const isLinkActive = removeReadmeFromPath(location.pathname) === href;
+    const href = join(DOCS_PATH_PREFIX, node.path);
+    const isLinkActive = location.pathname.replace(/\/+$/, '') === href;
 
     if (node.children?.length) {
       const [nodes, inlineNodes] = node.children.reduce(
@@ -219,12 +209,9 @@ export default class DocsSidebarList extends Component {
           </Link>
           {hasInlineNodes && this.renderInlineNodes(inlineNodes)}
           <ul className={classes.ul}>
-            {nodes.map(
-              child =>
-                this.shouldRenderNode(child) && (
-                  <li key={child.path}>{this.renderNode(child)}</li>
-                )
-            )}
+            {nodes.map(child => (
+              <li key={child.path}>{this.renderNode(child)}</li>
+            ))}
           </ul>
         </Fragment>
       );
@@ -263,12 +250,10 @@ export default class DocsSidebarList extends Component {
         {DOCS_MENU_ITEMS.map(item => (
           <Fragment key={item.label}>
             {item.hasChildren && <Divider />}
-            <Link to={removeReadmeFromPath(item.path)}>
-              <ListItem
+            <Link to={item.path}>
+              <ListItemButton
                 name={item.label}
-                button
-                onClick={this.handleSectionClick}
-                classes={{ container: classes.listItem }}>
+                onClick={this.handleSectionClick}>
                 <ListItemIcon>
                   <item.icon />
                 </ListItemIcon>
@@ -279,7 +264,7 @@ export default class DocsSidebarList extends Component {
                   ) : (
                     <ChevronDownIcon />
                   ))}
-              </ListItem>
+              </ListItemButton>
             </Link>
             <Collapse
               in={item.hasChildren && menuOpen && currentMenu === item.label}>

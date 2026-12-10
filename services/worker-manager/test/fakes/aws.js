@@ -4,6 +4,7 @@ import {
   EC2Client,
   DescribeInstanceStatusCommand,
   DescribeRegionsCommand,
+  EC2ServiceException,
   RunInstancesCommand,
   TerminateInstancesCommand,
 } from '@aws-sdk/client-ec2';
@@ -22,6 +23,7 @@ export class FakeEC2 extends FakeCloud {
   _reset() {
     this.mock = mockClient(EC2Client);
     this._regions = new Map();
+    this._throttleNextN = 0;
     TEST_REGIONS.forEach(region => {
       this.rgn(region);
     });
@@ -102,8 +104,20 @@ export class FakeEC2 extends FakeCloud {
     });
   }
 
+  setThrottle(count) {
+    this._throttleNextN = count;
+  }
+
   describeInstanceStatus() {
     this.mock.on(DescribeInstanceStatusCommand).callsFake(({ InstanceIds }) => {
+      if (this._throttleNextN > 0) {
+        this._throttleNextN--;
+        throw new EC2ServiceException({
+          name: 'RequestLimitExceeded',
+          $fault: 'client',
+          $metadata: { httpStatusCode: 503 },
+        });
+      }
       if (InstanceIds[0] === 'i-amgone') {
         const err = new Error('Instance not found');
         err.Code = 'InvalidInstanceID.NotFound';

@@ -1,13 +1,11 @@
 import React, { Component } from 'react';
 import { arrayOf, bool } from 'prop-types';
-import TableCell from '@material-ui/core/TableCell';
-import TableRow from '@material-ui/core/TableRow';
+import TableCell from '@mui/material/TableCell';
+import TableRow from '@mui/material/TableRow';
 import LinkIcon from 'mdi-react/LinkIcon';
 import TableCellItem from '../TableCellItem';
 import PaginatedDataTable from '../PaginatedDataTable';
 import { VIEW_NAMESPACES_PAGE_SIZE } from '../../utils/constants';
-import sort from '../../utils/sort';
-import Link from '../../utils/Link';
 import { indexedTask, pagination } from '../../utils/prop-types';
 
 const iconSize = 16;
@@ -33,18 +31,6 @@ export default class IndexTaskNamespaceTable extends Component {
     hasPreviousPage: false,
   };
 
-  state = {
-    sortBy: null,
-    sortDirection: null,
-  };
-
-  handleHeaderClick = sortBy => {
-    const toggled = this.state.sortDirection === 'desc' ? 'asc' : 'desc';
-    const sortDirection = this.state.sortBy === sortBy ? toggled : 'desc';
-
-    this.setState({ sortBy, sortDirection });
-  };
-
   render() {
     const {
       tasks,
@@ -55,22 +41,10 @@ export default class IndexTaskNamespaceTable extends Component {
       onNextPage,
       onPreviousPage,
     } = this.props;
-    const { sortBy, sortDirection } = this.state;
-    const sortedTasks =
-      sortBy === 'Name'
-        ? [...tasks].sort((a, b) => {
-            const first = taskFromNamespace(a.namespace);
-            const second = taskFromNamespace(b.namespace);
-
-            return sortDirection === 'desc'
-              ? sort(second, first)
-              : sort(first, second);
-          })
-        : tasks;
 
     return (
       <PaginatedDataTable
-        items={sortedTasks}
+        items={tasks}
         pageSize={VIEW_NAMESPACES_PAGE_SIZE}
         page={page}
         loading={loading}
@@ -78,33 +52,33 @@ export default class IndexTaskNamespaceTable extends Component {
         hasPreviousPage={hasPreviousPage}
         onNextPage={onNextPage}
         onPreviousPage={onPreviousPage}
-        sortByHeader={sortBy}
-        sortDirection={sortDirection}
-        onHeaderClick={this.handleHeaderClick}
-        headers={['Name', 'Task Group']}
+        headers={[
+          {
+            id: 'name',
+            label: 'Name',
+            sortValue: ({ namespace }) => taskFromNamespace(namespace),
+          },
+          { id: 'taskGroup', label: 'Task Group', sortValue: null },
+        ]}
         renderRow={({ namespace }) => (
           <TableRow key={namespace}>
             <TableCell>
-              <Link
+              <TableCellItem
                 to={`/tasks/index/${encodeURIComponent(
                   parentNamespace(namespace)
                 )}/${taskFromNamespace(namespace)}`}>
-                <TableCellItem button>
-                  {taskFromNamespace(namespace)}
-                  <LinkIcon size={iconSize} />
-                </TableCellItem>
-              </Link>
+                {taskFromNamespace(namespace)}
+                <LinkIcon size={iconSize} />
+              </TableCellItem>
             </TableCell>
             <TableCell size="medium">
-              <Link
+              <TableCellItem
                 to={`/tasks/index/${encodeURIComponent(
                   parentNamespace(namespace)
                 )}/${taskFromNamespace(namespace)}/task-group`}>
-                <TableCellItem button>
-                  Task Group
-                  <LinkIcon size={iconSize} />
-                </TableCellItem>
-              </Link>
+                Task Group
+                <LinkIcon size={iconSize} />
+              </TableCellItem>
             </TableCell>
           </TableRow>
         )}

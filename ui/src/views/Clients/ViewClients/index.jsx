@@ -1,14 +1,13 @@
 import React, { Component } from 'react';
 import { parse, stringify } from 'qs';
-import { withStyles } from '@material-ui/core/styles';
-import Typography from '@material-ui/core/Typography';
+import Typography from '@mui/material/Typography';
 import PlusIcon from 'mdi-react/PlusIcon';
 import { Auth } from '@taskcluster/client-web';
 import Spinner from '../../../components/Spinner';
 import Dashboard from '../../../components/Dashboard';
 import Search from '../../../components/Search';
 import HelpView from '../../../components/HelpView';
-import Button from '../../../components/Button';
+import Fab from '../../../components/Fab';
 import ClientsTable from '../../../components/ClientsTable';
 import DialogAction from '../../../components/DialogAction';
 import { VIEW_CLIENTS_PAGE_SIZE } from '../../../utils/constants';
@@ -16,11 +15,6 @@ import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 import withPaginatedResource from '../../../hocs/withPaginatedResource';
 import ErrorPanel from '../../../components/ErrorPanel';
 
-@withStyles(theme => ({
-  plusIcon: {
-    ...theme.mixins.fab,
-  },
-}))
 @withTaskclusterClient
 @withPaginatedResource({
   fetch: props => options =>
@@ -93,7 +87,6 @@ export default class ViewClients extends Component {
   render() {
     const { dialogOpen, dialogError, deleteClientId } = this.state;
     const {
-      classes,
       description,
       items,
       loading,
@@ -139,13 +132,12 @@ export default class ViewClients extends Component {
             onDialogActionOpen={this.handleDialogActionOpen}
           />
         )}
-        <Button
+        <Fab
+          tooltip="Create Client"
           onClick={this.handleCreate}
-          variant="circular"
-          color="secondary"
-          className={classes.plusIcon}>
+          color="secondary">
           <PlusIcon />
-        </Button>
+        </Fab>
         {dialogOpen && (
           <DialogAction
             open={dialogOpen}

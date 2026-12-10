@@ -1,14 +1,15 @@
 import React, { Component } from 'react';
-import { withStyles } from '@material-ui/core/styles';
-import Card from '@material-ui/core/Card';
-import CardContent from '@material-ui/core/CardContent';
-import TableRow from '@material-ui/core/TableRow';
-import TableCell from '@material-ui/core/TableCell';
+import withStyles from '../../../utils/withStyles';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import TableRow from '@mui/material/TableRow';
+import TableCell from '@mui/material/TableCell';
 import { formatDistanceStrict } from 'date-fns';
 import Spinner from '../../../components/Spinner';
 import Dashboard from '../../../components/Dashboard';
 import ErrorPanel from '../../../components/ErrorPanel';
 import DataTable from '../../../components/DataTable';
+import WhitespaceHighlight from '../../../components/WhitespaceHighlight';
 import { getClientAuditHistory } from '../../../utils/client';
 import { withAuth } from '../../../utils/Auth';
 
@@ -38,8 +39,6 @@ export default class ViewClientAuditHistory extends Component {
     auditHistory: null,
     loading: true,
     error: null,
-    sortBy: null,
-    sortDirection: 'desc',
   };
 
   async componentDidMount() {
@@ -71,22 +70,12 @@ export default class ViewClientAuditHistory extends Component {
     }
   };
 
-  handleHeaderClick = header => {
-    const sortBy = header.id;
-    const { sortDirection } = this.state;
-
-    this.setState({
-      sortBy,
-      sortDirection: sortDirection === 'desc' ? 'asc' : 'desc',
-    });
-  };
-
   render() {
-    const { auditHistory, loading, error, sortBy, sortDirection } = this.state;
+    const { auditHistory, loading, error } = this.state;
     const { classes, match } = this.props;
     const { clientId } = match.params;
     const headers = [
-      { id: 'serial_no', label: 'S.No.' },
+      { id: 'serialNumber', label: 'S.No.', sortValue: null },
       { id: 'actionType', label: 'Action Type' },
       { id: 'entityType', label: 'Entity Type' },
       { id: 'entityId', label: 'Entity ID' },
@@ -103,9 +92,6 @@ export default class ViewClientAuditHistory extends Component {
               <DataTable
                 items={auditHistory}
                 headers={headers}
-                sortByLabel={sortBy}
-                sortDirection={sortDirection}
-                onHeaderClick={this.handleHeaderClick}
                 renderRow={(entry, index) => (
                   <TableRow key={entry.created}>
                     <TableCell className={classes.serialNumberCell}>
@@ -118,7 +104,7 @@ export default class ViewClientAuditHistory extends Component {
                       {entry.entityType}
                     </TableCell>
                     <TableCell className={classes.tableCell}>
-                      {entry.entityId}
+                      <WhitespaceHighlight text={entry.entityId} />
                     </TableCell>
                     <TableCell className={classes.tableCell}>
                       {formatDistanceStrict(

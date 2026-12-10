@@ -416,6 +416,26 @@ type GithubDeleteGithubBuildFn = {
   task_group_id_in: string;
  }): Promise<void>;
 };
+type GithubExpireGithubBuildFn = {
+ (
+   task_group_id_in: string,
+   expires_in: Date
+ ): Promise<[{ expire_github_build: boolean }]>;
+ (params: {
+  task_group_id_in: string;
+  expires_in: Date;
+ }): Promise<[{ expire_github_build: boolean }]>;
+};
+type GithubExpireGithubBuildsFn = {
+ (
+   expires_in: Date,
+   batch_size_in: number
+ ): Promise<Array<{deleted_builds: number, refreshed_builds: number, deleted_checks: number}>>;
+ (params: {
+  expires_in: Date;
+  batch_size_in: number;
+ }): Promise<Array<{deleted_builds: number, refreshed_builds: number, deleted_checks: number}>>;
+};
 /** @deprecated */
 type GithubGetGithubBuildDeprecatedFn = {
  (
@@ -425,7 +445,16 @@ type GithubGetGithubBuildDeprecatedFn = {
   task_group_id_in: string;
  }): Promise<Array<{organization: string, repository: string, sha: string, task_group_id: string, state: string, created: Date, updated: Date, installation_id: number, event_type: string, event_id: string, etag: string}>>;
 };
-type GithubGetGithubBuildPrFn = {
+type GithubGetGithubBuild2Fn = {
+ (
+   task_group_id_in: string
+ ): Promise<Array<{organization: string, repository: string, sha: string, task_group_id: string, state: string, created: Date, updated: Date, installation_id: number, event_type: string, event_id: string, pull_request_number: number, expires: Date, etag: string}>>;
+ (params: {
+  task_group_id_in: string;
+ }): Promise<Array<{organization: string, repository: string, sha: string, task_group_id: string, state: string, created: Date, updated: Date, installation_id: number, event_type: string, event_id: string, pull_request_number: number, expires: Date, etag: string}>>;
+};
+/** @deprecated */
+type GithubGetGithubBuildPrDeprecatedFn = {
  (
    task_group_id_in: string
  ): Promise<Array<{organization: string, repository: string, sha: string, task_group_id: string, state: string, created: Date, updated: Date, installation_id: number, event_type: string, event_id: string, pull_request_number: number, etag: string}>>;
@@ -450,7 +479,26 @@ type GithubGetGithubBuildsDeprecatedFn = {
   sha_in?: string | null;
  }): Promise<Array<{organization: string, repository: string, sha: string, task_group_id: string, state: string, created: Date, updated: Date, installation_id: number, event_type: string, event_id: string, etag: string}>>;
 };
-type GithubGetGithubBuildsPrFn = {
+type GithubGetGithubBuilds2Fn = {
+ (
+   page_size_in: number | null,
+   page_offset_in: number | null,
+   organization_in: string | null,
+   repository_in: string | null,
+   sha_in: string | null,
+   pull_request_number_in: number | null
+ ): Promise<Array<{organization: string, repository: string, sha: string, task_group_id: string, state: string, created: Date, updated: Date, installation_id: number, event_type: string, event_id: string, pull_request_number: number, expires: Date, etag: string}>>;
+ (params: {
+  page_size_in?: number | null;
+  page_offset_in?: number | null;
+  organization_in?: string | null;
+  repository_in?: string | null;
+  sha_in?: string | null;
+  pull_request_number_in?: number | null;
+ }): Promise<Array<{organization: string, repository: string, sha: string, task_group_id: string, state: string, created: Date, updated: Date, installation_id: number, event_type: string, event_id: string, pull_request_number: number, expires: Date, etag: string}>>;
+};
+/** @deprecated */
+type GithubGetGithubBuildsPrDeprecatedFn = {
  (
    page_size_in: number | null,
    page_offset_in: number | null,
@@ -544,6 +592,24 @@ type GithubGetPendingGithubBuildsFn = {
   sha_in?: string | null;
   pull_request_number_in?: number | null;
  }): Promise<Array<{organization: string, repository: string, sha: string, task_group_id: string, state: string, created: Date, updated: Date, installation_id: number, event_type: string, event_id: string, pull_request_number: number, etag: string}>>;
+};
+type GithubRefreshGithubBuildExpiresFn = {
+ (
+   task_group_id_in: string
+ ): Promise<void>;
+ (params: {
+  task_group_id_in: string;
+ }): Promise<void>;
+};
+type GithubSetGithubBuildExpiresFn = {
+ (
+   task_group_id_in: string,
+   expires_in: Date
+ ): Promise<void>;
+ (params: {
+  task_group_id_in: string;
+  expires_in: Date;
+ }): Promise<void>;
 };
 type GithubSetGithubBuildStateFn = {
  (
@@ -6367,14 +6433,18 @@ export interface DbFunctions {
   create_github_build_pr: GithubCreateGithubBuildPrFn;
   create_github_check: GithubCreateGithubCheckFn;
   delete_github_build: GithubDeleteGithubBuildFn;
-  get_github_build_pr: GithubGetGithubBuildPrFn;
-  get_github_builds_pr: GithubGetGithubBuildsPrFn;
+  expire_github_build: GithubExpireGithubBuildFn;
+  expire_github_builds: GithubExpireGithubBuildsFn;
+  get_github_build_2: GithubGetGithubBuild2Fn;
+  get_github_builds_2: GithubGetGithubBuilds2Fn;
   get_github_check_by_run_id: GithubGetGithubCheckByRunIdFn;
   get_github_check_by_task_group_and_task_id: GithubGetGithubCheckByTaskGroupAndTaskIdFn;
   get_github_checks_by_task_group_id: GithubGetGithubChecksByTaskGroupIdFn;
   get_github_integration: GithubGetGithubIntegrationFn;
   get_github_integrations: GithubGetGithubIntegrationsFn;
   get_pending_github_builds: GithubGetPendingGithubBuildsFn;
+  refresh_github_build_expires: GithubRefreshGithubBuildExpiresFn;
+  set_github_build_expires: GithubSetGithubBuildExpiresFn;
   set_github_build_state: GithubSetGithubBuildStateFn;
   upsert_github_integration: GithubUpsertGithubIntegrationFn;
 
@@ -6595,7 +6665,9 @@ export interface DeprecatedDbFunctions {
   // Github
   create_github_build: GithubCreateGithubBuildDeprecatedFn;
   get_github_build: GithubGetGithubBuildDeprecatedFn;
+  get_github_build_pr: GithubGetGithubBuildPrDeprecatedFn;
   get_github_builds: GithubGetGithubBuildsDeprecatedFn;
+  get_github_builds_pr: GithubGetGithubBuildsPrDeprecatedFn;
   get_github_check_by_task_id: GithubGetGithubCheckByTaskIdDeprecatedFn;
   taskcluster_check_runs_entities_create: GithubTaskclusterCheckRunsEntitiesCreateDeprecatedFn;
   taskcluster_check_runs_entities_load: GithubTaskclusterCheckRunsEntitiesLoadDeprecatedFn;

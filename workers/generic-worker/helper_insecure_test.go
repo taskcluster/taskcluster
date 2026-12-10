@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/taskcluster/taskcluster/v115/workers/generic-worker/gwconfig"
-	gwruntime "github.com/taskcluster/taskcluster/v115/workers/generic-worker/runtime"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/gwconfig"
+	gwruntime "github.com/taskcluster/taskcluster/v118/workers/generic-worker/runtime"
 )
 
 func engineTestSetup(t *testing.T, testConfig *gwconfig.Config) {
@@ -32,4 +32,11 @@ func printEnvVar(varName string) [][]string {
 			fmt.Sprintf("echo %s=$%s", varName, varName),
 		},
 	}
+}
+
+// keysTestDir returns a directory for the key generator tests. The insecure
+// engine doesn't check where keys are.
+func keysTestDir(t *testing.T) string {
+	t.Helper()
+	return t.TempDir()
 }

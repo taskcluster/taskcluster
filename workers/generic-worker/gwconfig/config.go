@@ -10,7 +10,7 @@ import (
 	"reflect"
 	"sync"
 
-	tcclient "github.com/taskcluster/taskcluster/v115/clients/client-go"
+	tcclient "github.com/taskcluster/taskcluster/v118/clients/client-go"
 )
 
 type (
@@ -68,6 +68,7 @@ type (
 		SentryProject                  string         `json:"sentryProject"`
 		ShutdownMachineOnIdle          bool           `json:"shutdownMachineOnIdle"`
 		ShutdownMachineOnInternalError bool           `json:"shutdownMachineOnInternalError"`
+		SigningKeysDir                 string         `json:"signingKeysDir,omitempty"`
 		TaskclusterProxyExecutable     string         `json:"taskclusterProxyExecutable"`
 		TaskclusterProxyPort           uint16         `json:"taskclusterProxyPort"`
 		TasksDir                       string         `json:"tasksDir"`
@@ -128,7 +129,6 @@ func (c *Config) Validate() error {
 		{value: c.CachesDir, name: "cachesDir", disallowed: ""},
 		{value: c.ClientID, name: "clientId", disallowed: ""},
 		{value: c.DownloadsDir, name: "downloadsDir", disallowed: ""},
-		{value: c.Ed25519SigningKeyLocation, name: "ed25519SigningKeyLocation", disallowed: ""},
 		{value: c.LiveLogExecutable, name: "livelogExecutable", disallowed: ""},
 		{value: c.ProvisionerID, name: "provisionerId", disallowed: ""},
 		{value: c.ReservedArtifactsDir, name: "reservedArtifactsDir", disallowed: ""},
@@ -143,6 +143,12 @@ func (c *Config) Validate() error {
 		if reflect.DeepEqual(f.value, f.disallowed) {
 			return MissingConfigError{Setting: f.name}
 		}
+	}
+
+	// The ed25519 Chain of Trust signing key can be given explicitly, or
+	// found in signingKeysDir.
+	if c.Ed25519SigningKeyLocation == "" && c.SigningKeysDir == "" {
+		return fmt.Errorf("config setting \"ed25519SigningKeyLocation\" or \"signingKeysDir\" must be defined")
 	}
 
 	if c.Capacity == 0 {

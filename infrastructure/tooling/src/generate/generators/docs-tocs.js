@@ -1,13 +1,18 @@
 import { glob, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import matter from 'gray-matter';
+import * as yaml from 'js-yaml';
 import { REPO_ROOT, writeRepoJSON } from '../../utils/index.js';
+
+function parseFrontmatter(content) {
+  const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
+  return { data: (match && yaml.load(match[1])) || {} };
+}
 
 async function mdParseDir(dir, pattern) {
   const paths = await Array.fromAsync(glob(pattern, { cwd: dir }));
 
   return Object.fromEntries(
-    await Promise.all(paths.map(async path => [path, matter(await readFile(join(dir, path), 'utf8'))]))
+    await Promise.all(paths.map(async path => [path, parseFrontmatter(await readFile(join(dir, path), 'utf8'))]))
   );
 }
 
@@ -131,17 +136,10 @@ function makeToc({ files, rootPath }) {
               path: `${rootPath}${path.join('/')}`,
             };
 
-            if (rootPath !== 'reference/' && name === 'README') {
+            if (name === 'README') {
               ptr.data = child.data;
             } else {
-              if (rootPath === 'reference/' && name === 'README') {
-                ptr.data = child.data;
-                ptr.path = `${rootPath}${path.join('/')}`;
-              }
-
-              if (ptr.path !== child.path) {
-                ptr.children.push(child);
-              }
+              ptr.children.push(child);
             }
           }
 
@@ -174,7 +172,7 @@ export const tasks = [
         fileName =>
           Object.assign(files[fileName], {
             name: fileName,
-            path: fileName,
+            path: fileName === 'README' ? '' : fileName,
             children: [],
             content: undefined,
             data: Object.assign(files[fileName].data || {}, {

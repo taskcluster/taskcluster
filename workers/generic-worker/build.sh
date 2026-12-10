@@ -105,10 +105,6 @@ if ${ALL_PLATFORMS}; then
   install insecure  linux   amd64
   install insecure  linux   arm64
 
-  install multiuser freebsd amd64
-  install multiuser freebsd arm64
-  install insecure  freebsd amd64
-  install insecure  freebsd arm64
 else
   MY_GOHOSTOS="$(go env GOHOSTOS)"
   MY_GOHOSTARCH="$(go env GOHOSTARCH)"
@@ -117,9 +113,6 @@ else
              install multiuser "${MY_GOHOSTOS}" "${MY_GOHOSTARCH}"
              ;;
      darwin) install insecure  "${MY_GOHOSTOS}" "${MY_GOHOSTARCH}"
-             install multiuser "${MY_GOHOSTOS}" "${MY_GOHOSTARCH}"
-             ;;
-    freebsd) install insecure  "${MY_GOHOSTOS}" "${MY_GOHOSTARCH}"
              install multiuser "${MY_GOHOSTOS}" "${MY_GOHOSTARCH}"
              ;;
     windows) install multiuser "${MY_GOHOSTOS}" "${MY_GOHOSTARCH}"
@@ -140,7 +133,7 @@ if $TEST; then
 #   infrastructure/tooling/src/release/tasks.js
 # when a new major release is made.
 ####################################################################
-  CGO_ENABLED=1 GORACE="history_size=7" go test -tags insecure -failfast -ldflags "-X github.com/taskcluster/taskcluster/v115/workers/generic-worker.revision=${GIT_REVISION}" -race -timeout 1h ./...
+  CGO_ENABLED=1 GORACE="history_size=7" go test -tags insecure -failfast -ldflags "-X github.com/taskcluster/taskcluster/v118/workers/generic-worker.revision=${GIT_REVISION}" -race -timeout 1h ./...
   go tool goimports -w .
 
 fi

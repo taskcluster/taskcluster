@@ -1,21 +1,32 @@
 import React, { Component, Fragment } from 'react';
 import { string, object, func } from 'prop-types';
-import { withStyles } from '@material-ui/core/styles';
-import Typography from '@material-ui/core/Typography';
-import Grid from '@material-ui/core/Grid';
+import withStyles from '../../utils/withStyles';
+import Typography from '@mui/material/Typography';
+import Grid from '@mui/material/Grid';
 import CodeEditor from '../CodeEditor';
 import JsonDisplay from '../JsonDisplay';
 import ErrorPanel from '../ErrorPanel';
 import Markdown from '../Markdown';
 
 @withStyles(theme => ({
-  code: {
-    maxHeight: '70vh',
-    margin: 0,
+  panels: {
+    [theme.breakpoints.up('md')]: {
+      flex: 1,
+      minHeight: 400,
+    },
   },
-  codeEditor: {
+  panel: {
+    display: 'flex',
+    flexDirection: 'column',
+    [theme.breakpoints.up('md')]: {
+      height: '100%',
+    },
+  },
+  panelContent: {
+    flex: 1,
+    minHeight: 0,
     overflow: 'auto',
-    maxHeight: '70vh',
+    margin: 0,
   },
   description: {
     marginBottom: theme.spacing(3),
@@ -29,16 +40,25 @@ export default class TaskActionForm extends Component {
   static propTypes = {
     // TODO: Replace with taskAction
     action: object.isRequired,
-    /** Action input form. */
+    /** Initial action input form. */
     form: string.isRequired,
     onFormChange: func.isRequired,
     /** An error object to display. */
     error: object,
   };
 
+  state = {
+    form: this.props.form,
+  };
+
+  handleFormChange = value => {
+    this.setState({ form: value });
+    this.props.onFormChange(value, this.props.action.name);
+  };
+
   render() {
-    const { classes, action, form, error } = this.props;
-    const { name } = action;
+    const { classes, action, error } = this.props;
+    const { form } = this.state;
 
     return (
       <Fragment>
@@ -58,26 +78,26 @@ export default class TaskActionForm extends Component {
           )}
         </div>
         {action.schema && (
-          <Grid container spacing={2}>
-            <Grid item lg={6} md={6} sm={12}>
+          <Grid container spacing={2} className={classes.panels}>
+            <Grid size={{ sm: 12, md: 6, lg: 6 }} className={classes.panel}>
               <Typography gutterBottom variant="subtitle1">
                 Action
               </Typography>
               <CodeEditor
-                className={classes.codeEditor}
+                className={classes.panelContent}
                 mode="yaml"
                 lint
                 value={form}
-                onChange={value => this.props.onFormChange(value, name)}
+                onChange={this.handleFormChange}
               />
             </Grid>
-            <Grid item lg={6} md={6} sm={12}>
+            <Grid size={{ sm: 12, md: 6, lg: 6 }} className={classes.panel}>
               <Typography gutterBottom variant="subtitle1">
                 Schema
               </Typography>
               <JsonDisplay
                 syntax="yaml"
-                wrapperClassName={classes.code}
+                className={classes.panelContent}
                 objectContent={action.schema || {}}
               />
             </Grid>

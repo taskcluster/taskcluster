@@ -1,14 +1,14 @@
 import React, { Component } from 'react';
-import { withStyles } from '@material-ui/core/styles';
-import List from '@material-ui/core/List';
-import ListItem from '@material-ui/core/ListItem';
-import ListItemText from '@material-ui/core/ListItemText';
-import Typography from '@material-ui/core/Typography';
-import IconButton from '@material-ui/core/IconButton';
-import Drawer from '@material-ui/core/Drawer';
-import Toolbar from '@material-ui/core/Toolbar';
-import TableRow from '@material-ui/core/TableRow';
-import TableCell from '@material-ui/core/TableCell';
+import withStyles from '../../utils/withStyles';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
+import ListItemText from '@mui/material/ListItemText';
+import Typography from '@mui/material/Typography';
+import IconButton from '@mui/material/IconButton';
+import Drawer from '@mui/material/Drawer';
+import Toolbar from '@mui/material/Toolbar';
+import TableRow from '@mui/material/TableRow';
+import TableCell from '@mui/material/TableCell';
 import { parse, stringify } from 'qs';
 import PlayIcon from 'mdi-react/PlayIcon';
 import DownloadIcon from 'mdi-react/DownloadIcon';
@@ -20,14 +20,13 @@ import urls from '../../utils/urls';
 import ErrorPanel from '../../components/ErrorPanel';
 import Dashboard from '../../components/Dashboard';
 import HelpView from '../../components/HelpView';
-import Button from '../../components/Button';
+import Fab from '../../components/Fab';
 import SpeedDial from '../../components/SpeedDial';
 import SpeedDialAction from '../../components/SpeedDialAction';
 import DataTable from '../../components/DataTable';
 import PulseBindings from '../../components/PulseBindings';
 import subscribeToPulseMessages from '../../utils/pulseListener';
 import { withAuth } from '../../utils/Auth';
-import removeKeys from '../../utils/removeKeys';
 import exchangesList from '../../utils/exchangesList';
 
 const getBindingsFromProps = props => {
@@ -63,7 +62,7 @@ const getBindingsFromProps = props => {
   },
   drawerPaper: {
     width: '40vw',
-    [theme.breakpoints.down('sm')]: {
+    [theme.breakpoints.down('md')]: {
       width: '90vw',
     },
   },
@@ -77,10 +76,6 @@ const getBindingsFromProps = props => {
   },
   ccRoute: {
     whiteSpace: 'nowrap',
-  },
-  startStopIconSpan: {
-    ...theme.mixins.fab,
-    right: theme.spacing(11),
   },
 }))
 export default class PulseMessages extends Component {
@@ -202,9 +197,7 @@ export default class PulseMessages extends Component {
   };
 
   addMessage(message) {
-    const messages = removeKeys(this.state.messages.concat(message), [
-      '__typename',
-    ]);
+    const messages = this.state.messages.concat(message);
     const params = btoa(JSON.stringify(messages, null, 2));
 
     this.setState({
@@ -250,7 +243,11 @@ export default class PulseMessages extends Component {
         title="Pulse Messages"
         helpView={
           <HelpView description={description}>
-            <Typography variant="body2" paragraph>
+            <Typography
+              variant="body2"
+              sx={{
+                marginBottom: '16px',
+              }}>
               This tool lets you listen to Pulse messages from any exchange and
               routing key. When messages are received you can inspect the
               messages. This is useful for debugging and development when
@@ -292,7 +289,8 @@ export default class PulseMessages extends Component {
                 <TableCell>
                   <IconButton
                     className={classes.infoButton}
-                    onClick={() => this.handleMessageDrawerOpen(message)}>
+                    onClick={() => this.handleMessageDrawerOpen(message)}
+                    size="large">
                     <InformationVariantIcon size={iconSize} />
                   </IconButton>
                   {message.exchange}
@@ -304,24 +302,22 @@ export default class PulseMessages extends Component {
           />
         </List>
         {listening ? (
-          <Button
-            variant="circular"
-            spanProps={{ className: classes.startStopIconSpan }}
-            tooltipProps={{ title: 'Stop Listening' }}
+          <Fab
+            slot={1}
+            tooltip="Stop Listening"
             onClick={this.handleStopListening}
             className={classes.stopIcon}>
             <StopIcon />
-          </Button>
+          </Fab>
         ) : (
-          <Button
-            variant="circular"
-            spanProps={{ className: classes.startStopIconSpan }}
-            tooltipProps={{ title: 'Start Listening' }}
+          <Fab
+            slot={1}
+            tooltip="Start Listening"
             onClick={this.handleStartListening}
             className={classes.playIcon}
             disabled={!bindings.length}>
             <PlayIcon />
-          </Button>
+          </Fab>
         )}
         <SpeedDial>
           <SpeedDialAction
@@ -341,7 +337,8 @@ export default class PulseMessages extends Component {
           onClose={this.handleMessageDrawerClose}>
           <IconButton
             onClick={this.handleMessageDrawerClose}
-            className={classes.drawerCloseIcon}>
+            className={classes.drawerCloseIcon}
+            size="large">
             <CloseIcon />
           </IconButton>
           <div className={classes.drawerContainer}>
@@ -388,9 +385,6 @@ export default class PulseMessages extends Component {
               <ListItem>
                 <ListItemText
                   primary="Payload"
-                  secondaryTypographyProps={{
-                    component: 'div',
-                  }}
                   secondary={
                     drawerMessage && (
                       <JsonDisplay
@@ -399,6 +393,11 @@ export default class PulseMessages extends Component {
                       />
                     )
                   }
+                  slotProps={{
+                    secondary: {
+                      component: 'div',
+                    },
+                  }}
                 />
               </ListItem>
             </List>

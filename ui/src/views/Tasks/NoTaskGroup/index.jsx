@@ -1,10 +1,10 @@
 import React, { Component } from 'react';
 import { sum, values } from 'ramda';
-import { withStyles } from '@material-ui/core/styles';
-import Typography from '@material-ui/core/Typography';
-import TableCell from '@material-ui/core/TableCell';
-import TableRow from '@material-ui/core/TableRow';
-import ListSubheader from '@material-ui/core/ListSubheader';
+import withStyles from '../../../utils/withStyles';
+import Typography from '@mui/material/Typography';
+import TableCell from '@mui/material/TableCell';
+import TableRow from '@mui/material/TableRow';
+import ListSubheader from '@mui/material/ListSubheader';
 import LinkIcon from 'mdi-react/LinkIcon';
 import Dashboard from '../../../components/Dashboard';
 import HelpView from '../../../components/HelpView';
@@ -15,7 +15,6 @@ import DataTable from '../../../components/DataTable';
 import TableCellItem from '../../../components/TableCellItem';
 import Link from '../../../utils/Link';
 import db from '../../../utils/db';
-import sort from '../../../utils/sort';
 
 const totalTasks = statusCount => sum(values(statusCount || {}));
 
@@ -31,8 +30,6 @@ const totalTasks = statusCount => sum(values(statusCount || {}));
 export default class NoTaskGroup extends Component {
   state = {
     recentTaskGroups: [],
-    sortBy: null,
-    sortDirection: null,
   };
 
   async componentDidMount() {
@@ -48,34 +45,6 @@ export default class NoTaskGroup extends Component {
   handleTaskGroupSearchSubmit = taskGroupId => {
     this.props.history.push(`/tasks/groups/${taskGroupId}`);
   };
-
-  handleHeaderClick = ({ id: sortBy }) => {
-    const { sortBy: currentSortBy, sortDirection } = this.state;
-    const toggled = sortDirection === 'desc' ? 'asc' : 'desc';
-
-    this.setState({
-      sortBy,
-      sortDirection: currentSortBy === sortBy ? toggled : 'desc',
-    });
-  };
-
-  sortedTaskGroups() {
-    const { recentTaskGroups, sortBy, sortDirection } = this.state;
-
-    if (!sortBy) {
-      return recentTaskGroups;
-    }
-
-    // statusCount is an object; order it by total instead.
-    const sortKey = entry =>
-      sortBy === 'statusCount' ? totalTasks(entry.statusCount) : entry[sortBy];
-
-    return [...recentTaskGroups].sort((a, b) =>
-      sortDirection === 'desc'
-        ? sort(sortKey(b), sortKey(a))
-        : sort(sortKey(a), sortKey(b))
-    );
-  }
 
   renderStatusCell(statusCount) {
     const total = totalTasks(statusCount);
@@ -115,14 +84,12 @@ export default class NoTaskGroup extends Component {
     return (
       <TableRow key={taskGroupId}>
         <TableCell>
-          <Link to={`/tasks/groups/${taskGroupId}`}>
-            <TableCellItem>
-              <code>{taskGroupId}</code>
-              <span>
-                <LinkIcon size={16} />
-              </span>
-            </TableCellItem>
-          </Link>
+          <TableCellItem to={`/tasks/groups/${taskGroupId}`}>
+            <code>{taskGroupId}</code>
+            <span>
+              <LinkIcon size={16} />
+            </span>
+          </TableCellItem>
         </TableCell>
         <TableCell>
           <Link to={`/tasks/groups/${taskGroupId}`}>{name || taskGroupId}</Link>
@@ -147,8 +114,7 @@ export default class NoTaskGroup extends Component {
 
   render() {
     const { classes, description } = this.props;
-    const { sortBy, sortDirection } = this.state;
-    const items = this.sortedTaskGroups();
+    const { recentTaskGroups: items } = this.state;
 
     return (
       <Dashboard
@@ -172,16 +138,17 @@ export default class NoTaskGroup extends Component {
               headers={[
                 { id: 'taskGroupId', label: 'Task Group ID' },
                 { id: 'name', label: 'Name' },
-                { id: 'statusCount', label: 'Status' },
+                {
+                  id: 'statusCount',
+                  label: 'Status',
+                  sortValue: ({ statusCount }) => totalTasks(statusCount),
+                },
                 { id: 'taskQueueId', label: 'Queue' },
                 { id: 'created', label: 'Created' },
                 { id: 'viewedAt', label: 'Viewed' },
               ]}
               items={items}
               renderRow={this.renderTaskGroupRow}
-              onHeaderClick={this.handleHeaderClick}
-              sortByLabel={sortBy}
-              sortDirection={sortDirection}
             />
           </React.Fragment>
         )}

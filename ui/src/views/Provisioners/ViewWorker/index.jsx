@@ -1,13 +1,13 @@
 import React, { Component, Fragment } from 'react';
 import { Queue, WorkerManager } from '@taskcluster/client-web';
 import { format, parseISO, addYears, isAfter } from 'date-fns';
-import Typography from '@material-ui/core/Typography';
-import { withStyles } from '@material-ui/core/styles';
+import Typography from '@mui/material/Typography';
+import withStyles from '../../../utils/withStyles';
 import HomeLockIcon from 'mdi-react/HomeLockIcon';
 import HomeLockOpenIcon from 'mdi-react/HomeLockOpenIcon';
 import DeleteIcon from 'mdi-react/DeleteIcon';
 import Spinner from '../../../components/Spinner';
-import TextField from '../../../components/TextField';
+import TextField from '@mui/material/TextField';
 import Dashboard from '../../../components/Dashboard';
 import WorkerDetailsCard from '../../../components/WorkerDetailsCard';
 import DialogAction from '../../../components/DialogAction';
@@ -40,6 +40,7 @@ export default class ViewWorker extends Component {
       error: null,
       worker: null,
       workerManagerWorker: null,
+      recentTasks: [],
       dialogError: null,
       dialogOpen: false,
       terminateDialogError: null,
@@ -119,6 +120,7 @@ export default class ViewWorker extends Component {
         error: workerError ?? workerManagerWorkerError,
         worker: null,
         workerManagerWorker: null,
+        recentTasks: [],
       });
 
       return;
@@ -127,8 +129,9 @@ export default class ViewWorker extends Component {
     this.setState({
       loading: false,
       error: null,
-      worker: worker ? await this.enrichRecentTasks(worker) : null,
+      worker,
       workerManagerWorker,
+      recentTasks: worker ? await this.fetchRecentTasks(worker) : [],
       quarantineUntilInput: worker?.quarantineUntil
         ? parseISO(worker.quarantineUntil)
         : addYears(new Date(), 1000),
@@ -137,7 +140,7 @@ export default class ViewWorker extends Component {
 
   // `recentTasks` only carries `{ taskId, runId }`, so we
   // load the run (from the task status) and the task metadata per entry.
-  enrichRecentTasks = async worker => {
+  fetchRecentTasks = async worker => {
     const recentTasks = worker.recentTasks ?? [];
     const { queue } = this;
     const [statuses, tasks] = await Promise.all([
@@ -154,17 +157,18 @@ export default class ViewWorker extends Component {
       ),
     ]);
 
-    return {
-      ...worker,
-      recentTasks: recentTasks.map((recentTask, index) => ({
-        taskId: recentTask.taskId,
-        runId: recentTask.runId,
-        run: statuses[index]?.runs?.[recentTask.runId],
-      })),
-      latestTasks: tasks.map(task =>
-        task ? { metadata: task.metadata } : null
-      ),
-    };
+    return recentTasks.map(({ taskId, runId }, index) => {
+      const run = statuses[index]?.runs?.[runId];
+
+      return {
+        taskId,
+        runId,
+        state: run?.state,
+        started: run?.started,
+        resolved: run?.resolved,
+        name: tasks[index]?.metadata.name,
+      };
+    });
   };
 
   handleActionError = e => {
@@ -415,7 +419,7 @@ export default class ViewWorker extends Component {
   }
 
   renderQueueWorker() {
-    const { worker, workerManagerWorker } = this.state;
+    const { worker, workerManagerWorker, recentTasks } = this.state;
     // Merged view to include both queue and worker-manager data
     const mergedView = {
       ...workerManagerWorker,
@@ -428,7 +432,7 @@ export default class ViewWorker extends Component {
         <br />
         <WorkerDetailsCard worker={mergedView} />
         <br />
-        <WorkerTable worker={worker} />
+        <WorkerTable tasks={recentTasks} />
         {this.renderMenu(true)}
       </Fragment>
     );
@@ -443,7 +447,7 @@ export default class ViewWorker extends Component {
         <br />
         <WorkerDetailsCard worker={workerManagerWorker} />
         <br />
-        <WorkerTable worker={{ recentTasks: [] }} />
+        <WorkerTable tasks={[]} />
         {this.renderMenu(false)}
       </Fragment>
     );

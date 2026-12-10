@@ -2,33 +2,34 @@ import React, { Component, Fragment } from 'react';
 import classNames from 'classnames';
 import { arrayOf, bool, func, shape, object, string } from 'prop-types';
 import deepSortObject from 'deep-sort-object';
-import { withStyles } from '@material-ui/core/styles';
-import Card from '@material-ui/core/Card';
-import CardContent from '@material-ui/core/CardContent';
-import Typography from '@material-ui/core/Typography';
-import Collapse from '@material-ui/core/Collapse';
-import List from '@material-ui/core/List';
-import ListItem from '@material-ui/core/ListItem';
-import ListItemText from '@material-ui/core/ListItemText';
-import TableRow from '@material-ui/core/TableRow';
-import TableCell from '@material-ui/core/TableCell';
+import withStyles from '../../utils/withStyles';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import Typography from '@mui/material/Typography';
+import Collapse from '@mui/material/Collapse';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
+import ListItemButton from '@mui/material/ListItemButton';
+import ListItemText from '@mui/material/ListItemText';
+import TableRow from '@mui/material/TableRow';
+import TableCell from '@mui/material/TableCell';
 import ChevronUpIcon from 'mdi-react/ChevronUpIcon';
 import ChevronDownIcon from 'mdi-react/ChevronDownIcon';
 import LinkIcon from 'mdi-react/LinkIcon';
 import OpenInNewIcon from 'mdi-react/OpenInNewIcon';
-import { LinearProgress } from '@material-ui/core';
+import { LinearProgress } from '@mui/material';
 import Label from '../Label';
 import JsonDisplay from '../JsonDisplay';
 import PaginatedDataTable from '../PaginatedDataTable';
 import CopyToClipboardListItem from '../CopyToClipboardListItem';
 import DateDistance from '../DateDistance';
 import StatusLabel from '../StatusLabel';
+import WhitespaceHighlight from '../WhitespaceHighlight';
 import { DEPENDENTS_PAGE_SIZE } from '../../utils/constants';
 import { pagination, taskDefinition, taskStatus } from '../../utils/prop-types';
 import splitTaskQueueId from '../../utils/splitTaskQueueId';
 import Link from '../../utils/Link';
 import { getTaskDefinitions, getTaskStatuses } from '../../utils/queueTask';
-import sort from '../../utils/sort';
 
 @withStyles(theme => ({
   headline: {
@@ -125,18 +126,10 @@ export default class TaskDetailsCard extends Component {
     showPayload: false,
     dependentTasks: null,
     loading: false,
-    sortBy: 'Name',
-    sortDirection: 'asc',
   };
 
   handleTogglePayload = () => {
     this.setState({ showPayload: !this.state.showPayload });
-  };
-  handleHeaderClick = sortBy => {
-    const toggled = this.state.sortDirection === 'desc' ? 'asc' : 'desc';
-    const sortDirection = this.state.sortBy === sortBy ? toggled : 'desc';
-
-    this.setState({ sortBy, sortDirection });
   };
 
   componentDidMount() {
@@ -200,15 +193,8 @@ export default class TaskDetailsCard extends Component {
       user,
       onChangePriority,
     } = this.props;
-    const { sortBy, sortDirection } = this.state;
-    const sortedDependents = [...dependents].sort((a, b) => {
-      const first = a.task?.metadata?.name || '';
-      const second = b.task?.metadata?.name || '';
-
-      return sortDirection === 'desc'
-        ? sort(second, first)
-        : sort(first, second);
-    });
+    const canChangePriority = Boolean(onChangePriority && user);
+    const PriorityItem = canChangePriority ? ListItemButton : ListItem;
     const { showPayload, dependentTasks, loading } = this.state;
     const isExternal = task.metadata.source.startsWith('https://');
     const payload = deepSortObject(task.payload);
@@ -232,37 +218,33 @@ export default class TaskDetailsCard extends Component {
                 />
               </ListItem>
               <CopyToClipboardListItem
-                tooltipTitle={taskId}
                 textToCopy={taskId}
                 primary="Task ID"
                 secondary={taskId}
               />
               <CopyToClipboardListItem
-                tooltipTitle={task.created}
                 textToCopy={task.created}
                 primary="Created"
                 secondary={<DateDistance from={task.created} />}
               />
               <Link
                 to={`/provisioners/${provisionerId}/worker-types/${workerType}`}>
-                <ListItem
+                <ListItemButton
                   title="View Workers"
-                  button
                   className={classes.listItemButton}>
                   <ListItemText
                     primary="Task Queue ID"
                     secondary={task.taskQueueId}
                   />
                   <LinkIcon />
-                </ListItem>
+                </ListItemButton>
               </Link>
-              <ListItem
-                button
+              <ListItemButton
                 className={classes.listItemButton}
                 onClick={this.handleTogglePayload}>
                 <ListItemText primary="Payload" />
                 {showPayload ? <ChevronUpIcon /> : <ChevronDownIcon />}
-              </ListItem>
+              </ListItemButton>
               <Collapse in={showPayload} timeout="auto">
                 <List component="div" disablePadding>
                   <ListItem>
@@ -270,7 +252,7 @@ export default class TaskDetailsCard extends Component {
                       disableTypography
                       primary={
                         <JsonDisplay
-                          wrapperClassName={classes.payload}
+                          className={classes.payload}
                           syntax="yaml"
                           objectContent={payload}
                         />
@@ -282,13 +264,12 @@ export default class TaskDetailsCard extends Component {
               <Link
                 className={classes.listItemButton}
                 to={`/tasks/${taskId}/definition`}>
-                <ListItem button className={classes.listItemButton}>
+                <ListItemButton className={classes.listItemButton}>
                   <ListItemText primary="Full Task Definition" />
-                </ListItem>
+                </ListItemButton>
               </Link>
 
-              <ListItem
-                button
+              <ListItemButton
                 className={classes.listItemButton}
                 component="a"
                 href={task.metadata.source}
@@ -302,7 +283,7 @@ export default class TaskDetailsCard extends Component {
                   title={task.metadata.source}
                 />
                 {isExternal ? <OpenInNewIcon /> : <LinkIcon />}
-              </ListItem>
+              </ListItemButton>
               <ListItem>
                 <ListItemText
                   primary="Retries Left"
@@ -310,7 +291,6 @@ export default class TaskDetailsCard extends Component {
                 />
               </ListItem>
               <CopyToClipboardListItem
-                tooltipTitle={task.deadline}
                 textToCopy={task.deadline}
                 primary="Deadline"
                 secondary={
@@ -318,25 +298,17 @@ export default class TaskDetailsCard extends Component {
                 }
               />
               <CopyToClipboardListItem
-                tooltipTitle={task.expires}
                 textToCopy={task.expires}
                 primary="Expires"
                 secondary={<DateDistance from={task.expires} />}
               />
-              <ListItem
-                button={Boolean(onChangePriority && user)}
-                onClick={
-                  onChangePriority && user ? onChangePriority : undefined
-                }>
+              <PriorityItem
+                onClick={canChangePriority ? onChangePriority : undefined}>
                 <ListItemText
                   primary="Priority"
-                  secondary={
-                    <Label mini status="info">
-                      {task.priority}
-                    </Label>
-                  }
+                  secondary={<Label status="info">{task.priority}</Label>}
                 />
-              </ListItem>
+              </PriorityItem>
               {task.dependencies.length ? (
                 <Fragment>
                   <ListItem>
@@ -371,20 +343,21 @@ export default class TaskDetailsCard extends Component {
                         // note that the task might not exist, if it has
                         // expired
                         <Link key={dep.taskId} to={`/tasks/${dep.taskId}`}>
-                          <ListItem
-                            button
+                          <ListItemButton
                             className={classes.listItemButton}
                             title="View Task">
                             <StatusLabel
                               state={dep.status?.state || 'EXPIRED'}
                             />
                             <ListItemText
-                              primaryTypographyProps={{ variant: 'body2' }}
                               className={classes.listItemText}
                               primary={dep.metadata?.name || dep.taskId}
+                              slotProps={{
+                                primary: { variant: 'body2' },
+                              }}
                             />
                             <LinkIcon />
-                          </ListItem>
+                          </ListItemButton>
                         </Link>
                       ))}
                     </List>
@@ -408,8 +381,15 @@ export default class TaskDetailsCard extends Component {
                   </ListItem>
                   <PaginatedDataTable
                     withoutTopPagination
-                    items={sortedDependents}
-                    headers={['Name']}
+                    items={dependents}
+                    headers={[
+                      {
+                        id: 'name',
+                        label: 'Name',
+                        sortValue: ({ task }) => task?.metadata?.name,
+                      },
+                    ]}
+                    initialSort={{ id: 'name', direction: 'asc' }}
                     maxHeight={400}
                     pageSize={DEPENDENTS_PAGE_SIZE}
                     page={page}
@@ -418,11 +398,7 @@ export default class TaskDetailsCard extends Component {
                     hasPreviousPage={hasPreviousPage}
                     onNextPage={onNextPage}
                     onPreviousPage={onPreviousPage}
-                    sortByHeader={sortBy}
-                    sortDirection={sortDirection}
-                    onHeaderClick={this.handleHeaderClick}
-                    allowFilter
-                    filterFunc={({ task: dependent }, filterValue) =>
+                    filter={({ task: dependent }, filterValue) =>
                       String(dependent?.metadata?.name)
                         .toLowerCase()
                         .includes(filterValue.toLowerCase())
@@ -500,7 +476,7 @@ export default class TaskDetailsCard extends Component {
                               variant="body2"
                               component="span"
                               color="textSecondary">
-                              {scope}
+                              <WhitespaceHighlight text={scope} />
                             </Typography>
                           </li>
                         ))}

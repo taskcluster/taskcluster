@@ -3,10 +3,10 @@
 exports[`should render TaskGroupProgress 1`] = `
 <DocumentFragment>
   <div
-    class="MuiGrid-root MuiGrid-container MuiGrid-spacing-xs-2"
+    class="MuiGrid-root MuiGrid-container MuiGrid-direction-xs-row css-9ke57g-MuiGrid-root-TaskGroupProgress-container"
   >
     <button
-      class="MuiButtonBase-root TaskGroupProgress-completedButton-5 TaskGroupProgress-statusButton-1 TaskGroupProgress-noTasksButton-11"
+      class="MuiButtonBase-root css-svpsnb-MuiButtonBase-root-TaskGroupProgress-completedButton-TaskGroupProgress-statusButton-TaskGroupProgress-noTasksButton"
       name="COMPLETED"
       tabindex="0"
       type="button"
@@ -14,7 +14,7 @@ exports[`should render TaskGroupProgress 1`] = `
     >
       <div>
         <svg
-          class="mdi-icon TaskGroupProgress-statusIcon-4"
+          class="mdi-icon css-1iqc3i2-TaskGroupProgress-statusIcon"
           fill="white"
           height="32"
           viewBox="0 0 24 24"
@@ -27,22 +27,20 @@ exports[`should render TaskGroupProgress 1`] = `
       </div>
       <div>
         <h4
-          class="MuiTypography-root TaskGroupProgress-statusButtonTypography-2 MuiTypography-h4 MuiTypography-alignRight"
+          class="MuiTypography-root MuiTypography-h4 MuiTypography-alignRight css-14thnry-MuiTypography-root-TaskGroupProgress-statusButtonTypography"
+          style="--Typography-textAlign: right;"
         >
           ...
         </h4>
         <span
-          class="MuiTypography-root TaskGroupProgress-statusTitle-3 TaskGroupProgress-statusButtonTypography-2 MuiTypography-caption"
+          class="MuiTypography-root MuiTypography-caption css-16ft0tt-MuiTypography-root-TaskGroupProgress-statusTitle-TaskGroupProgress-statusButtonTypography"
         >
           COMPLETED
         </span>
       </div>
-      <span
-        class="MuiTouchRipple-root"
-      />
     </button>
     <button
-      class="MuiButtonBase-root TaskGroupProgress-runningButton-10 TaskGroupProgress-statusButton-1 TaskGroupProgress-noTasksButton-11"
+      class="MuiButtonBase-root css-bqm6da-MuiButtonBase-root-TaskGroupProgress-runningButton-TaskGroupProgress-statusButton-TaskGroupProgress-noTasksButton"
       name="RUNNING"
       tabindex="0"
       type="button"
@@ -50,7 +48,7 @@ exports[`should render TaskGroupProgress 1`] = `
     >
       <div>
         <svg
-          class="mdi-icon TaskGroupProgress-statusIcon-4"
+          class="mdi-icon css-1iqc3i2-TaskGroupProgress-statusIcon"
           fill="white"
           height="32"
           viewBox="0 0 24 24"
@@ -63,22 +61,20 @@ exports[`should render TaskGroupProgress 1`] = `
       </div>
       <div>
         <h4
-          class="MuiTypography-root TaskGroupProgress-statusButtonTypography-2 MuiTypography-h4 MuiTypography-alignRight"
+          class="MuiTypography-root MuiTypography-h4 MuiTypography-alignRight css-14thnry-MuiTypography-root-TaskGroupProgress-statusButtonTypography"
+          style="--Typography-textAlign: right;"
         >
           ...
         </h4>
         <span
-          class="MuiTypography-root TaskGroupProgress-statusTitle-3 TaskGroupProgress-statusButtonTypography-2 MuiTypography-caption"
+          class="MuiTypography-root MuiTypography-caption css-16ft0tt-MuiTypography-root-TaskGroupProgress-statusTitle-TaskGroupProgress-statusButtonTypography"
         >
           RUNNING
         </span>
       </div>
-      <span
-        class="MuiTouchRipple-root"
-      />
     </button>
     <button
-      class="MuiButtonBase-root TaskGroupProgress-failedButton-6 TaskGroupProgress-statusButton-1 TaskGroupProgress-noTasksButton-11"
+      class="MuiButtonBase-root css-inusae-MuiButtonBase-root-TaskGroupProgress-failedButton-TaskGroupProgress-statusButton-TaskGroupProgress-noTasksButton"
       name="FAILED"
       tabindex="0"
       type="button"
@@ -86,7 +82,7 @@ exports[`should render TaskGroupProgress 1`] = `
     >
       <div>
         <svg
-          class="mdi-icon TaskGroupProgress-statusIcon-4"
+          class="mdi-icon css-1iqc3i2-TaskGroupProgress-statusIcon"
           fill="white"
           height="32"
           viewBox="0 0 24 24"
@@ -99,22 +95,20 @@ exports[`should render TaskGroupProgress 1`] = `
       </div>
       <div>
         <h4
-          class="MuiTypography-root TaskGroupProgress-statusButtonTypography-2 MuiTypography-h4 MuiTypography-alignRight"
+          class="MuiTypography-root MuiTypography-h4 MuiTypography-alignRight css-14thnry-MuiTypography-root-TaskGroupProgress-statusButtonTypography"
+          style="--Typography-textAlign: right;"
         >
           ...
         </h4>
         <span
-          class="MuiTypography-root TaskGroupProgress-statusTitle-3 TaskGroupProgress-statusButtonTypography-2 MuiTypography-caption"
+          class="MuiTypography-root MuiTypography-caption css-16ft0tt-MuiTypography-root-TaskGroupProgress-statusTitle-TaskGroupProgress-statusButtonTypography"
         >
           FAILED
         </span>
       </div>
-      <span
-        class="MuiTouchRipple-root"
-      />
     </button>
     <button
-      class="MuiButtonBase-root TaskGroupProgress-pendingButton-8 TaskGroupProgress-statusButton-1 TaskGroupProgress-noTasksButton-11"
+      class="MuiButtonBase-root css-1b4jtuq-MuiButtonBase-root-TaskGroupProgress-pendingButton-TaskGroupProgress-statusButton-TaskGroupProgress-noTasksButton"
       name="PENDING"
       tabindex="0"
       type="button"
@@ -122,7 +116,7 @@ exports[`should render TaskGroupProgress 1`] = `
     >
       <div>
         <svg
-          class="mdi-icon TaskGroupProgress-statusIcon-4"
+          class="mdi-icon css-1iqc3i2-TaskGroupProgress-statusIcon"
           fill="white"
           height="32"
           viewBox="0 0 24 24"
@@ -135,22 +129,20 @@ exports[`should render TaskGroupProgress 1`] = `
       </div>
       <div>
         <h4
-          class="MuiTypography-root TaskGroupProgress-statusButtonTypography-2 MuiTypography-h4 MuiTypography-alignRight"
+          class="MuiTypography-root MuiTypography-h4 MuiTypography-alignRight css-14thnry-MuiTypography-root-TaskGroupProgress-statusButtonTypography"
+          style="--Typography-textAlign: right;"
         >
           ...
         </h4>
         <span
-          class="MuiTypography-root TaskGroupProgress-statusTitle-3 TaskGroupProgress-statusButtonTypography-2 MuiTypography-caption"
+          class="MuiTypography-root MuiTypography-caption css-16ft0tt-MuiTypography-root-TaskGroupProgress-statusTitle-TaskGroupProgress-statusButtonTypography"
         >
           PENDING
         </span>
       </div>
-      <span
-        class="MuiTouchRipple-root"
-      />
     </button>
     <button
-      class="MuiButtonBase-root TaskGroupProgress-exceptionButton-9 TaskGroupProgress-statusButton-1 TaskGroupProgress-noTasksButton-11"
+      class="MuiButtonBase-root css-1b6km1y-MuiButtonBase-root-TaskGroupProgress-exceptionButton-TaskGroupProgress-statusButton-TaskGroupProgress-noTasksButton"
       name="EXCEPTION"
       tabindex="0"
       type="button"
@@ -158,7 +150,7 @@ exports[`should render TaskGroupProgress 1`] = `
     >
       <div>
         <svg
-          class="mdi-icon TaskGroupProgress-statusIcon-4"
+          class="mdi-icon css-1iqc3i2-TaskGroupProgress-statusIcon"
           fill="white"
           height="32"
           viewBox="0 0 24 24"
@@ -171,22 +163,20 @@ exports[`should render TaskGroupProgress 1`] = `
       </div>
       <div>
         <h4
-          class="MuiTypography-root TaskGroupProgress-statusButtonTypography-2 MuiTypography-h4 MuiTypography-alignRight"
+          class="MuiTypography-root MuiTypography-h4 MuiTypography-alignRight css-14thnry-MuiTypography-root-TaskGroupProgress-statusButtonTypography"
+          style="--Typography-textAlign: right;"
         >
           ...
         </h4>
         <span
-          class="MuiTypography-root TaskGroupProgress-statusTitle-3 TaskGroupProgress-statusButtonTypography-2 MuiTypography-caption"
+          class="MuiTypography-root MuiTypography-caption css-16ft0tt-MuiTypography-root-TaskGroupProgress-statusTitle-TaskGroupProgress-statusButtonTypography"
         >
           EXCEPTION
         </span>
       </div>
-      <span
-        class="MuiTouchRipple-root"
-      />
     </button>
     <button
-      class="MuiButtonBase-root TaskGroupProgress-unscheduledButton-7 TaskGroupProgress-statusButton-1 TaskGroupProgress-noTasksButton-11"
+      class="MuiButtonBase-root css-17x8l6k-MuiButtonBase-root-TaskGroupProgress-unscheduledButton-TaskGroupProgress-statusButton-TaskGroupProgress-noTasksButton"
       name="UNSCHEDULED"
       tabindex="0"
       type="button"
@@ -194,7 +184,7 @@ exports[`should render TaskGroupProgress 1`] = `
     >
       <div>
         <svg
-          class="mdi-icon TaskGroupProgress-statusIcon-4"
+          class="mdi-icon css-1iqc3i2-TaskGroupProgress-statusIcon"
           fill="white"
           height="32"
           viewBox="0 0 24 24"
@@ -207,19 +197,17 @@ exports[`should render TaskGroupProgress 1`] = `
       </div>
       <div>
         <h4
-          class="MuiTypography-root TaskGroupProgress-statusButtonTypography-2 MuiTypography-h4 MuiTypography-alignRight"
+          class="MuiTypography-root MuiTypography-h4 MuiTypography-alignRight css-14thnry-MuiTypography-root-TaskGroupProgress-statusButtonTypography"
+          style="--Typography-textAlign: right;"
         >
           ...
         </h4>
         <span
-          class="MuiTypography-root TaskGroupProgress-statusTitle-3 TaskGroupProgress-statusButtonTypography-2 MuiTypography-caption"
+          class="MuiTypography-root MuiTypography-caption css-16ft0tt-MuiTypography-root-TaskGroupProgress-statusTitle-TaskGroupProgress-statusButtonTypography"
         >
           UNSCHEDULED
         </span>
       </div>
-      <span
-        class="MuiTouchRipple-root"
-      />
     </button>
   </div>
 </DocumentFragment>

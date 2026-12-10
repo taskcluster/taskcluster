@@ -31,15 +31,19 @@ func TestNoopVerifierAllowsAll(t *testing.T) {
 	defer server.Close()
 
 	// noopVerifier should allow the connection
-	assert.NoError(t, v.Verify(client))
-	assert.NoError(t, v.Verify(server))
+	worker, err := v.Verify(client)
+	assert.NoError(t, err)
+	assert.False(t, worker)
+	worker, err = v.Verify(server)
+	assert.NoError(t, err)
+	assert.False(t, worker)
 }
 
 // rejectVerifier is a mock that always rejects connections.
 type rejectVerifier struct{}
 
-func (r *rejectVerifier) Verify(_ net.Conn) error {
-	return &ErrUnauthorizedConnection{
+func (r *rejectVerifier) Verify(_ net.Conn) (bool, error) {
+	return false, &ErrUnauthorizedConnection{
 		ExpectedUser: "allowed-user",
 		ActualUID:    "9999",
 		RemoteAddr:   "127.0.0.1:0",
@@ -141,12 +145,15 @@ func TestNewConnectionVerifierWithAllowedNetwork(t *testing.T) {
 	assert.True(t, ok, "non-nil allowed-network should wrap with networkAdmittingVerifier")
 }
 
-// fakeUIDVerifier returns the given error from Verify, so tests can drive
-// networkAdmittingVerifier through both branches without doing real OS
+// fakeUIDVerifier returns the given result from Verify, so tests can drive
+// networkAdmittingVerifier through all branches without doing real OS
 // peer-credential lookups.
-type fakeUIDVerifier struct{ err error }
+type fakeUIDVerifier struct {
+	worker bool
+	err    error
+}
 
-func (f *fakeUIDVerifier) Verify(_ net.Conn) error { return f.err }
+func (f *fakeUIDVerifier) Verify(_ net.Conn) (bool, error) { return f.worker, f.err }
 
 func TestNetworkAdmittingVerifier_AdmitsOnPeerNotFoundInsideCIDR(t *testing.T) {
 	_, cidr, err := net.ParseCIDR("172.18.0.0/16")
@@ -156,7 +163,22 @@ func TestNetworkAdmittingVerifier_AdmitsOnPeerNotFoundInsideCIDR(t *testing.T) {
 		allowedNetwork: cidr,
 	}
 	conn := &fakeRemoteAddrConn{remote: &net.TCPAddr{IP: net.IPv4(172, 18, 0, 5), Port: 1234}}
-	require.NoError(t, v.Verify(conn))
+	worker, err := v.Verify(conn)
+	require.NoError(t, err)
+	assert.False(t, worker)
+}
+
+func TestNetworkAdmittingVerifier_PassesThroughWorker(t *testing.T) {
+	_, cidr, err := net.ParseCIDR("172.18.0.0/16")
+	require.NoError(t, err)
+	v := &networkAdmittingVerifier{
+		inner:          &fakeUIDVerifier{worker: true},
+		allowedNetwork: cidr,
+	}
+	conn := &fakeRemoteAddrConn{remote: &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 1234}}
+	worker, err := v.Verify(conn)
+	require.NoError(t, err)
+	assert.True(t, worker)
 }
 
 func TestNetworkAdmittingVerifier_RejectsOnPeerNotFoundOutsideCIDR(t *testing.T) {
@@ -167,7 +189,8 @@ func TestNetworkAdmittingVerifier_RejectsOnPeerNotFoundOutsideCIDR(t *testing.T)
 		allowedNetwork: cidr,
 	}
 	conn := &fakeRemoteAddrConn{remote: &net.TCPAddr{IP: net.IPv4(10, 0, 0, 5), Port: 1234}}
-	require.Error(t, v.Verify(conn))
+	_, err = v.Verify(conn)
+	require.Error(t, err)
 }
 
 func TestNetworkAdmittingVerifier_DoesNotMaskUIDMismatch(t *testing.T) {
@@ -186,7 +209,8 @@ func TestNetworkAdmittingVerifier_DoesNotMaskUIDMismatch(t *testing.T) {
 		allowedNetwork: cidr,
 	}
 	conn := &fakeRemoteAddrConn{remote: &net.TCPAddr{IP: net.IPv4(172, 18, 0, 5), Port: 1234}}
-	require.Error(t, v.Verify(conn))
+	_, err = v.Verify(conn)
+	require.Error(t, err)
 }
 
 // fakeRemoteAddrConn is a minimal net.Conn whose only meaningful method is

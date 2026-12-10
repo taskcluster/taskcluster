@@ -1,14 +1,13 @@
 import React, { Component, Fragment } from 'react';
 import { WorkerManager } from '@taskcluster/client-web';
-import TableRow from '@material-ui/core/TableRow';
-import TableCell from '@material-ui/core/TableCell';
-import { Typography, Box, Button, Drawer } from '@material-ui/core';
+import TableRow from '@mui/material/TableRow';
+import TableCell from '@mui/material/TableCell';
+import { Typography, Box, Button, Drawer } from '@mui/material';
 import LinkIcon from 'mdi-react/LinkIcon';
 import ArchiveIcon from 'mdi-react/ArchiveIcon';
 import CheckIcon from 'mdi-react/CheckIcon';
 import InformationIcon from 'mdi-react/InformationOutlineIcon';
-import { camelCase } from 'change-case';
-import { withStyles } from '@material-ui/core/styles';
+import withStyles from '../../../utils/withStyles';
 import { memoize } from '../../../utils/memoize';
 import Spinner from '../../../components/Spinner';
 import Dashboard from '../../../components/Dashboard';
@@ -19,11 +18,9 @@ import { splitWorkerPoolId } from '../../../utils/workerPool';
 import WorkersNavbar from '../../../components/WorkersNavbar';
 import PaginatedDataTable from '../../../components/PaginatedDataTable';
 import TableCellItem from '../../../components/TableCellItem';
-import DateDistance from '../../../components/DateDistance';
 import { VIEW_WORKER_POOL_LAUNCH_CONFIG_PAGE_SIZE } from '../../../utils/constants';
-import sort from '../../../utils/sort';
 import LaunchConfigDetails from './LaunchConfigDetails';
-import CopyToClipboardTableCell from '../../../components/CopyToClipboardTableCell';
+import DateTableCell from '../../../components/DateTableCell';
 import withPaginatedResource from '../../../hocs/withPaginatedResource';
 import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 
@@ -41,17 +38,15 @@ const getLaunchConfigIdFromQuery = query => {
 
 const WorkersCountCell = ({ workerPoolId, launchConfigId, count, type }) => (
   <TableCell>
-    <Link
+    <TableCellItem
       to={`/worker-manager/${encodeURIComponent(
         workerPoolId
       )}/workers?launchConfigId=${encodeURIComponent(
         launchConfigId
       )}&state=${type}`}>
-      <TableCellItem>
-        {count}
-        <LinkIcon size={16} style={{ marginLeft: 2 }} />
-      </TableCellItem>
-    </Link>
+      {count}
+      <LinkIcon size={16} style={{ marginLeft: 2 }} />
+    </TableCellItem>
   </TableCell>
 );
 const DualCountCell = ({ left, right, grayedOut }) => (
@@ -79,7 +74,7 @@ const styles = theme => ({
   },
   drawerPaper: {
     width: '50vw',
-    [theme.breakpoints.down('sm')]: {
+    [theme.breakpoints.down('md')]: {
       width: '90vw',
     },
   },
@@ -118,8 +113,6 @@ const styles = theme => ({
 export default class WMLaunchConfigs extends Component {
   state = {
     selectedLaunchConfig: null,
-    sortBy: 'launchConfigId',
-    sortDirection: 'asc',
     workerPool: null,
     workerPoolStats: null,
     errorsStats: null,
@@ -189,13 +182,10 @@ export default class WMLaunchConfigs extends Component {
         ? launchConfig =>
             launchConfig.launchConfigId === highlightedLaunchConfigId
         : () => true;
-      // to calculate dynamic weight we need to mimic
-      // what LaunchConfigSelector.forWorkerPool is doing
-      // it operates on total number of errors and existing capacity
+      // mimic the capacity part of LaunchConfigSelector.forWorkerPool.
+      // The service also scales weights by each config's recent failures
+      // and registrations, which are not available here.
       const wpMaxCapacity = workerPool?.config?.maxCapacity ?? 0;
-      const totalWorkerPoolErrors = Object.values(
-        errorsStats?.launchConfig ?? {}
-      ).reduce((acc, val) => acc + val, 0);
 
       return launchConfigs.filter(filterIfSelected).map(launchConfig => {
         const configId = launchConfig.launchConfigId;
@@ -217,17 +207,15 @@ export default class WMLaunchConfigs extends Component {
           stats.requestedCapacity +
           stats.runningCapacity +
           stats.stoppingCapacity;
-        const initialWeight = launchConfig.configuration?.initialWeight ?? 1.0;
+        const initialWeight =
+          launchConfig.configuration?.workerManager?.initialWeight ?? 1.0;
         const effectiveMaxCapacity =
-          launchConfig.configuration?.maxCapacity ?? wpMaxCapacity;
+          launchConfig.configuration?.workerManager?.maxCapacity ??
+          wpMaxCapacity;
         let dynamicWeight = initialWeight;
 
         if (currentNonStoppedCapacity > 0 && effectiveMaxCapacity > 0) {
           dynamicWeight -= currentNonStoppedCapacity / effectiveMaxCapacity;
-        }
-
-        if (totalErrors > 0 && totalWorkerPoolErrors > 0) {
-          dynamicWeight -= totalErrors / totalWorkerPoolErrors;
         }
 
         dynamicWeight = Math.max(0, dynamicWeight).toFixed(2);
@@ -245,7 +233,8 @@ export default class WMLaunchConfigs extends Component {
               ?.value ??
             '',
           initialWeight,
-          maxCapacity: launchConfig.configuration?.maxCapacity ?? -1,
+          maxCapacity:
+            launchConfig.configuration?.workerManager?.maxCapacity ?? -1,
           currentCapacity: stats.currentCapacity || 0,
           currentNonStoppedCapacity,
           stats,
@@ -276,51 +265,6 @@ export default class WMLaunchConfigs extends Component {
       },
     }
   );
-
-  /**
-   * Sorts the enriched launch configs based on sort criteria.
-   *
-   * Not memoized: the enriched rows change when the worker pool stats arrive
-   * after the launch configs, while their ids stay the same. A cache keyed on
-   * ids kept returning the rows sorted before the stats loaded (all counts 0)
-   * until the sort order changed.
-   */
-  sortLaunchConfigs = (launchConfigs, sortBy, sortDirection) => {
-    if (!launchConfigs || !sortBy) {
-      return launchConfigs;
-    }
-
-    return [...launchConfigs].sort((a, b) => {
-      let firstValue;
-      let secondValue;
-
-      // Handle nested properties for workerStats
-      if (sortBy.includes('.')) {
-        const [parent, child] = sortBy.split('.');
-
-        firstValue = a[parent]?.[child];
-        secondValue = b[parent]?.[child];
-      } else {
-        const sortByProperty = camelCase(sortBy);
-
-        firstValue = a[sortByProperty];
-        secondValue = b[sortByProperty];
-      }
-
-      if (sortDirection === 'desc') {
-        return sort(secondValue, firstValue);
-      }
-
-      return sort(firstValue, secondValue);
-    });
-  };
-
-  handleHeaderClick = header => {
-    const toggled = this.state.sortDirection === 'desc' ? 'asc' : 'desc';
-    const sortDirection = this.state.sortBy === header ? toggled : 'desc';
-
-    this.setState({ sortBy: header, sortDirection });
-  };
 
   handleDrawerClose = () => {
     this.setState({
@@ -394,29 +338,19 @@ export default class WMLaunchConfigs extends Component {
         />
 
         <TableCell>
-          <Link
+          <TableCellItem
             to={`/worker-manager/${encodeURIComponent(
               workerPoolId
-            )}/errors?launchConfigId=${encodeURIComponent(launchConfigId)}`}>
-            <TableCellItem
-              style={{
-                color: launchConfig.totalErrors > 0 ? '#f44336' : '#888',
-              }}>
-              {launchConfig.totalErrors}
-              <LinkIcon size={16} style={{ marginLeft: 4 }} />
-            </TableCellItem>
-          </Link>
+            )}/errors?launchConfigId=${encodeURIComponent(launchConfigId)}`}
+            style={{
+              color: launchConfig.totalErrors > 0 ? '#f44336' : '#888',
+            }}>
+            {launchConfig.totalErrors}
+            <LinkIcon size={16} style={{ marginLeft: 4 }} />
+          </TableCellItem>
         </TableCell>
-        <CopyToClipboardTableCell
-          tooltipTitle={launchConfig.created}
-          textToCopy={launchConfig.created}
-          text={<DateDistance from={launchConfig.created} />}
-        />
-        <CopyToClipboardTableCell
-          tooltipTitle={launchConfig.lastModified}
-          textToCopy={launchConfig.lastModified}
-          text={<DateDistance from={launchConfig.lastModified} />}
-        />
+        <DateTableCell date={launchConfig.created} />
+        <DateTableCell date={launchConfig.lastModified} />
         <TableCell>
           <Button
             size="small"
@@ -464,8 +398,6 @@ export default class WMLaunchConfigs extends Component {
       classes,
     } = this.props;
     const {
-      sortBy,
-      sortDirection,
       selectedLaunchConfig,
       workerPool,
       workerPoolStats,
@@ -481,17 +413,37 @@ export default class WMLaunchConfigs extends Component {
     const initialLoad = (loading || metaLoading) && !items.length;
     const headers = [
       { label: 'LaunchConfigId', id: 'launchConfigId' },
-      { label: 'Weight / Initial', id: 'dynamicWeight' },
+      {
+        label: 'Capacity Weight / Initial',
+        id: 'dynamicWeight',
+        sortValue: lc => Number(lc.dynamicWeight),
+      },
       { label: 'Capacity / Max', id: 'currentCapacity' },
       { label: 'Location', id: 'location' },
-      { label: 'Requested', id: 'workerStats.requestedCount' },
-      { label: 'Running', id: 'workerStats.runningCount' },
-      { label: 'Stopping', id: 'workerStats.stoppingCount' },
-      { label: 'Stopped', id: 'workerStats.stoppedCount' },
+      {
+        label: 'Requested',
+        id: 'requestedCount',
+        sortValue: lc => lc.workerStats?.requestedCount,
+      },
+      {
+        label: 'Running',
+        id: 'runningCount',
+        sortValue: lc => lc.workerStats?.runningCount,
+      },
+      {
+        label: 'Stopping',
+        id: 'stoppingCount',
+        sortValue: lc => lc.workerStats?.stoppingCount,
+      },
+      {
+        label: 'Stopped',
+        id: 'stoppedCount',
+        sortValue: lc => lc.workerStats?.stoppedCount,
+      },
       { label: 'Errors', id: 'totalErrors' },
       { label: 'Created', id: 'created' },
       { label: 'Modified', id: 'lastModified' },
-      { label: 'Config', id: 'config' },
+      { label: 'Config', id: 'config', sortValue: null },
     ];
 
     if (includeArchived) {
@@ -505,19 +457,14 @@ export default class WMLaunchConfigs extends Component {
       workerPool,
       highlightedLaunchConfigId
     );
-    const sortedLaunchConfigs = this.sortLaunchConfigs(
-      enrichedLaunchConfigs,
-      sortBy,
-      sortDirection
-    );
 
     return (
       <Dashboard
         disableTitleFormatting
         title={`Worker Pool "${workerPoolId}" Launch Configs`}>
         <Box
-          marginBottom={2}
           sx={{
+            marginBottom: 2,
             display: 'flex',
             width: '100%',
             flexWrap: 'wrap',
@@ -554,7 +501,7 @@ export default class WMLaunchConfigs extends Component {
                   justifyContent: 'space-between',
                 }}>
                 <Typography variant="h6" style={{ padding: 12 }}>
-                  Launch Configs ({sortedLaunchConfigs?.length ?? 0})
+                  Launch Configs ({enrichedLaunchConfigs.length})
                 </Typography>
                 {highlightedLaunchConfigId && (
                   <Button
@@ -579,21 +526,25 @@ export default class WMLaunchConfigs extends Component {
                   </Button>
                 )}
               </Box>
-              <Box mb={2} pl={1}>
+              <Box
+                sx={{
+                  mb: 2,
+                  pl: 1,
+                }}>
                 <Typography
                   variant="body2"
                   color="textSecondary"
                   style={{ display: 'flex', alignItems: 'center' }}>
                   <InformationIcon size={18} style={{ marginRight: 8 }} />
-                  Note: Dynamic Weight values are calculated in real-time based
-                  on the current state and may change rapidly. Therefore it is
-                  an approximation, not an exact value. <br /> Max capacity is
-                  taken from worker pool configuration if not defined in launch
-                  config.
+                  Note: Capacity Weight only accounts for capacity. Worker
+                  manager also lowers the weight of launch configs that recently
+                  failed to launch workers, which is not shown here. <br /> Max
+                  capacity is taken from worker pool configuration if not
+                  defined in launch config.
                 </Typography>
               </Box>
               <PaginatedDataTable
-                items={sortedLaunchConfigs}
+                items={enrichedLaunchConfigs}
                 pageSize={VIEW_WORKER_POOL_LAUNCH_CONFIG_PAGE_SIZE}
                 page={page}
                 loading={loading}
@@ -602,9 +553,7 @@ export default class WMLaunchConfigs extends Component {
                 onNextPage={nextPage}
                 onPreviousPage={previousPage}
                 headers={headers}
-                sortByHeader={sortBy}
-                sortDirection={sortDirection}
-                onHeaderClick={this.handleHeaderClick}
+                initialSort={{ id: 'launchConfigId', direction: 'asc' }}
                 renderRow={row =>
                   this.renderRow(row, workerPoolId, includeArchived, workerPool)
                 }

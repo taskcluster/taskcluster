@@ -1,15 +1,16 @@
 import React, { Component, Fragment } from 'react';
 import { Auth } from '@taskcluster/client-web';
-import Typography from '@material-ui/core/Typography';
-import List from '@material-ui/core/List';
-import ListItem from '@material-ui/core/ListItem';
-import ListItemText from '@material-ui/core/ListItemText';
-import { withStyles } from '@material-ui/core/styles';
+import Typography from '@mui/material/Typography';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
+import ListItemText from '@mui/material/ListItemText';
+import withStyles from '../../utils/withStyles';
 import Spinner from '../../components/Spinner';
 import Dashboard from '../../components/Dashboard';
 import DateDistance from '../../components/DateDistance';
 import { withAuth } from '../../utils/Auth';
 import ErrorPanel from '../../components/ErrorPanel';
+import WhitespaceHighlight from '../../components/WhitespaceHighlight';
 import { withTaskclusterClient } from '../../utils/TaskclusterClient';
 import username from '../../utils/username';
 
@@ -111,13 +112,18 @@ export default class Profile extends Component {
               <ListItem>
                 <ListItemText
                   primary="Scopes"
-                  secondaryTypographyProps={{ component: 'div' }}
                   secondary={
                     currentScopes.length ? (
                       <List>
                         {currentScopes.map(scope => (
                           <ListItem key={scope}>
-                            <ListItemText secondary={<code>{scope}</code>} />
+                            <ListItemText
+                              secondary={
+                                <code>
+                                  <WhitespaceHighlight text={scope} />
+                                </code>
+                              }
+                            />
                           </ListItem>
                         ))}
                       </List>
@@ -125,6 +131,9 @@ export default class Profile extends Component {
                       'no scopes'
                     )
                   }
+                  slotProps={{
+                    secondary: { component: 'div' },
+                  }}
                 />
               </ListItem>
             </List>

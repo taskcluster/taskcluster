@@ -1,10 +1,9 @@
 import React, { Component, Fragment } from 'react';
 import { string } from 'prop-types';
 import { withRouter } from 'react-router-dom';
-import MDX from './MDX';
-import Typography from '@material-ui/core/Typography';
+import descriptions from 'virtual:reference-descriptions';
+import Typography from '@mui/material/Typography';
 import Entry from './Entry';
-import components from '../components';
 import HeaderWithAnchor from '../components/HeaderWithAnchor';
 import Anchor from '../components/Anchor';
 import findRefDoc from '../../../utils/findRefDoc';
@@ -18,11 +17,12 @@ export default class LogsReference extends Component {
 
   render() {
     const { serviceName } = this.props;
-    const { ref, version } = findRefDoc({ type: 'logs', serviceName });
+    const { filename, ref } = findRefDoc({
+      type: 'logs',
+      serviceName,
+    });
 
-    if (version !== 0) {
-      throw new Error(`Reference document version ${version} not supported`);
-    }
+    const Description = descriptions[filename];
 
     const commonLogTypes = ref.types.filter(l => l.type.startsWith('monitor.'));
     const serviceLogTypes = ref.types.filter(
@@ -34,9 +34,7 @@ export default class LogsReference extends Component {
         {ref.title && (
           <HeaderWithAnchor>{ref.title || 'Logs'}</HeaderWithAnchor>
         )}
-        {ref.description && (
-          <MDX components={components}>{ref.description}</MDX>
-        )}
+        {Description && <Description />}
         <Typography variant="body2">
           For more information on how to interpret logs, see{' '}
           <Anchor href="/docs/manual/design/logs">

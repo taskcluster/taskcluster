@@ -9,10 +9,10 @@ import (
 	"net/http"
 	"strings"
 
-	tcclient "github.com/taskcluster/taskcluster/v115/clients/client-go"
-	"github.com/taskcluster/taskcluster/v115/internal/scopes"
-	"github.com/taskcluster/taskcluster/v115/workers/generic-worker/host"
-	"github.com/taskcluster/taskcluster/v115/workers/generic-worker/tcproxy"
+	tcclient "github.com/taskcluster/taskcluster/v118/clients/client-go"
+	"github.com/taskcluster/taskcluster/v118/internal/scopes"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/host"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/tcproxy"
 )
 
 type TaskclusterProxyFeature struct {
@@ -109,7 +109,7 @@ func (l *TaskclusterProxyTask) Start() *CommandExecutionError {
 	case "docker-bridge":
 		// Create a per-task Docker network for isolation. Each container
 		// will only be able to reach its own tc-proxy instance.
-		networkName := fmt.Sprintf("gw-task-%s-%d", l.task.TaskID[:12], l.task.RunID)
+		networkName := fmt.Sprintf("gw-task-%s-%d", l.task.TaskID, l.task.RunID)
 		createArgs := []string{"network", "create"}
 		if dockerDefaultBridgeHasIPv6() {
 			createArgs = append(createArgs, "--ipv6")
@@ -210,7 +210,11 @@ func (l *TaskclusterProxyTask) Start() *CommandExecutionError {
 	allowedUser := ""
 	allowedNetwork := ""
 	if l.task.Context.User != nil {
-		allowedUser = l.task.Context.User.Name
+		var err error
+		allowedUser, err = tcProxyAllowedUser(l.task)
+		if err != nil {
+			return executionError(internalError, errored, fmt.Errorf("could not determine taskcluster proxy allowed user: %v", err))
+		}
 		allowedNetwork = l.dockerSubnet
 	}
 

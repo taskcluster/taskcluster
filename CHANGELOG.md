@@ -3,6 +3,455 @@
 <!-- `yarn release` will insert the existing changelog snippets here: -->
 <!-- NEXT RELEASE HERE -->
 
+## v118.1.0
+
+### GENERAL
+
+▶ [patch]
+Upgrades to Node.js v26.15.0 and corepack v0.37.0.
+
+▶ [patch]
+Upgrades to go1.27.5 and golangci-lint v2.16.0.
+
+Release notes [here](https://go.dev/doc/devel/release#go1.27.5).
+
+### DEPLOYERS
+
+▶ [minor] [bug 2098673](http://bugzil.la/2098673)
+GitHub service now expires builds and check runs once their queue task group has expired. Expired builds are no longer returned by the `builds` API.
+This adds a daily `expireBuilds` cron and a new pulse queue for task-group-resolved messages. The database upgrade backfills build expiration with an online migration.
+
+### WORKER-DEPLOYERS
+
+▶ [patch] [bug 2070946](http://bugzil.la/2070946)
+When started with `--allowed-user`, taskcluster-proxy now only accepts `PUT /credentials` from root (SYSTEM on Windows), unless root is the allowed user. For tasks that use `runTaskAsCurrentUser`, generic worker now makes its own user the allowed user, so processes such a task starts as the task user can no longer reach the proxy. On workers that run such tasks, don't pair this taskcluster-proxy with an older generic worker.
+
+### USERS
+
+▶ [patch]
+Both the sync and async python clients will now report the HTTP status and the first 1024 characters of the error body in `TaskclusterRestFailure` when the response isn't a 401, a 500, or a JSON object with a message field
+
+▶ [patch] [bug 2100393](http://bugzil.la/2100393)
+Generic Worker (Windows multiuser): task directories and caches now also grant read/execute to `NT AUTHORITY\RESTRICTED`. Since v113.0.0 their protected DACL left sandboxed task processes that run with restricted tokens, such as Firefox's, unable to read the task user's own files directly, slowing every Firefox cold start by about 300 ms on Talos. Other users still get no access.
+
+## v118.0.1
+
+### GENERAL
+
+▶ [patch]
+Upgrades uv to v0.13.12 to pick up [GHSA-vjvj-3m3f-fgmm](https://github.com/astral-sh/uv/security/advisories/GHSA-vjvj-3m3f-fgmm) from v0.13.10.
+
+### DEPLOYERS
+
+▶ [patch] [#9620](https://github.com/taskcluster/taskcluster/issues/9620)
+Background (non-web) deployments no longer have a liveness probe that randomly restarted pods after ~5 days.
+
+▶ [patch] [#9626](https://github.com/taskcluster/taskcluster/issues/9626)
+Web services now shut down gracefully on `SIGTERM`: requests in progress are allowed to finish (for up to 60 seconds) instead of having their connections closed immediately. Pending queue `claimWork` long-polls return an empty `tasks` list right away, so workers poll again against another instance.
+
+▶ [patch]
+Worker-manager Azure provider upgraded to the latest `@azure/*` SDKs, which use newer ARM API versions.
+
+▶ [patch] [#9578](https://github.com/taskcluster/taskcluster/issues/9578)
+Worker-manager provisioner improvements to avoid interrupted provisioning loops:
+
+* On `SIGTERM`/`SIGINT` it finishes the worker pool in progress, skips the rest and exits (Kubernetes still kills it after `terminationGracePeriodSeconds`, 210s).
+* A loop running longer than 5 minutes is waited for instead of failing with "provision loop interference". A slow loop that keeps finishing worker pools is given up on after ~50 minutes; a stuck one (no worker pool finished in 10 minutes) after ~12 minutes.
+* The deployment uses the `Recreate` strategy, so old and new pods never provision at the same time. This leaves a short provisioning gap during rollouts.
+
+### WORKER-DEPLOYERS
+
+▶ [patch]
+The `taskcluster/generic-worker` Docker image is now based on `ubuntu:resolute` (Ubuntu 26.04 LTS) instead of `ubuntu:jammy` (22.04).
+
+▶ [patch]
+Upgrades the `github.com/andybalholm/brotli` package to v1.2.7 to fix [GO-2026-6888](https://pkg.go.dev/vuln/GO-2026-6888).
+
+### USERS
+
+▶ [patch]
+Content rendered as markdown throughout the UI (such as task descriptions) will no longer auto link bare domains such as `build.sh` or `www.example.com`.
+
+▶ [patch] [#6835](https://github.com/taskcluster/taskcluster/issues/6835)
+Creating a hook whose ID contains a `/` no longer redirects to a 404 page.
+
+▶ [patch]
+Fix several bugs in the JSON schema viewer used throughout the documentation. Nested `$ref`s are now resolved against the right document, `$ref`s pointing to other `$ref`s can be expanded, expanding a `$ref` no longer shows the property name or required marker of another place it's used, and `allOf`/`anyOf`/`oneOf`/`not` next to a `type` are no longer hidden.
+
+▶ [patch] [#5282](https://github.com/taskcluster/taskcluster/issues/5282)
+Signing in can no longer garbles non-ASCII characters in the user's display name
+
+▶ [patch] [#4596](https://github.com/taskcluster/taskcluster/issues/4596)
+The UI now shows leading and trailing whitespace in role IDs and scopes with a subtle background, so a role like `project:example ` no longer looks the same as `project:example`.
+
+▶ [patch]
+The breadcrumb in the hook view now shows IDs containing `/` decoded instead of `%2F`
+
+▶ [patch]
+The docs now render code blocks with the same theme as the rest of the UI
+
+▶ [patch]
+The provisioners table doesn't list stability or a description anymore since they were unused
+
+▶ [patch]
+Third party logins and logins from tools such as `taskcluster signin` now show a simpler consent screen
+
+### DEVELOPERS
+
+▶ [patch]
+Upgrades the docker compose RabbitMQ image to v4.4.1.
+
+### OTHER
+
+▶ Additional changes not described here: [#9626](https://github.com/taskcluster/taskcluster/issues/9626), [#9517](https://github.com/taskcluster/taskcluster/issues/9517), [#7011](https://github.com/taskcluster/taskcluster/issues/7011), [#5943](https://github.com/taskcluster/taskcluster/issues/5943).
+
+## v118.0.0
+
+### DEPLOYERS
+
+▶ [patch]
+Fix worker-manager's AWS provider backoff. Throttled requests were never retried and were marked as failures, which were then ignored
+
+▶ [patch] [#9482](https://github.com/taskcluster/taskcluster/issues/9482)
+Requests that carry a malformed `X-Forwarded-Port` header (for example a non-numeric value) or an `X-Forwarded-For` that does not hold an IP address (for example `unknown`) no longer fail with a 500 `Schema Validation Failed!` error from `authenticateHawk`. The port header is ignored when it is not a valid port, and the source IP, which is only used for audit logging, is left out when it is not an IP address.
+
+▶ [patch]
+The UI now serves the hashed files under `/assets/` with `Cache-Control: public, max-age=31536000, immutable`, instead of a one-day `must-revalidate` lifetime. Browsers and CDNs can keep these files until a new build changes their names. All other successful UI responses, including `index.html`, `docs.html`, and `/static/env.js`, now send `Cache-Control: no-cache`, so browsers revalidate them and pick up new asset names after a deploy. A missing file under `/assets/` now returns a 404 instead of the UI's `index.html`, and `/assets/` responses now include the same security headers as the rest of the UI. Responses now also send `Vary: Accept-Encoding`, so caches keep the brotli, gzip, and uncompressed versions apart.
+
+▶ [patch] [#9554](https://github.com/taskcluster/taskcluster/issues/9554)
+Worker pool errors from failed AWS `RunInstances` calls now record the launch configuration that failed, same as Google and Azure providers.
+
+▶ [patch]
+Worker-manager now reports API calls that fail without being retried (for example 404s and timeouts) as failures with their actual status code instead of successes with code 200
+
+### USERS
+
+▶ [MAJOR]
+Timestamps validated as `date-time` (or `time`) by taskcluster APIs must now include an explicit timezone (e.g. `2026-12-01T10:00:00Z` or `2026-12-01T10:00:00+01:00`). Values without a timezone, such as `2026-12-01T10:00:00`, were previously interpreted in whatever timezone the service happened to run in, making them ambiguous; they are now rejected with a 400 error.
+
+This affects, amongst others, `created`, `deadline` and `expires` in `queue.createTask`, `expires` in `queue.createArtifact`, `auth.createClient`/`auth.updateClient`, `index.insertTask`, `secrets.set`, as well as hook trigger payloads validated against a `triggerSchema` that uses these formats
+
+▶ [MAJOR] [#9564](https://github.com/taskcluster/taskcluster/issues/9564)
+`taskcluster signin` now rejects `--scope` values containing invalid characters such as newlines. If you were relying on newlines in scopes, pass `--scope` multiple times instead.
+
+▶ [minor]
+The `github.builds` endpoint now accepts a `taskGroupId` query parameter to fetch the build associated with a specific task group.
+
+▶ [patch]
+Documentation search results are now grouped per page and labelled with their section (e.g. `Auth / Metrics`)
+
+▶ [patch] [#9326](https://github.com/taskcluster/taskcluster/issues/9326)
+Every table in the UI that is showing arrows is now actually sortable
+
+▶ [patch]
+Fix documentation links that were pointing to an anchor within the same page. They used to point one path segment up instead of the right page
+
+▶ [patch]
+In the sidebar, groups will now stay open when you select a child
+
+▶ [patch]
+Interactive shells can no longer write to the clipboard or show desktop notifications, and tab titles they set are now prefixed with `Shell:`
+
+▶ [patch]
+Interactive shells now handle non-ASCII text correctly instead of double encoding inputs/double decoding outputs
+
+▶ [patch]
+JSON schema descriptions now render links instead of raw markdown for them. It also renders lists, paragraphs and code blocks instead of flattening them as text.
+
+▶ [patch]
+Links printed by an interactive shell can now only open `http`, `https` and `mailto` URLs
+
+▶ [patch]
+Markdown code blocks in the UI now have a proper background color. They'll also
+pick the highlighted language from a short list of common languages instead of
+picking obscure ones when the content is too short to not be ambiguous.
+
+▶ [patch] [#9565](https://github.com/taskcluster/taskcluster/issues/9565)
+The client creation page now accepts more than 20 `scope=` query parameters
+
+▶ [patch]
+The documentation changelog page no longer crashes with search terms that are invalid regexes or partial versions.
+Filter changes no longer add browser history entries for every keystroke, it's also case insensitive and much faster.
+Bold text doesn't appear as if it was a search highlight anymore.
+
+### OTHER
+
+▶ Additional changes not described here: [#9575](https://github.com/taskcluster/taskcluster/issues/9575), [#4297](https://github.com/taskcluster/taskcluster/issues/4297).
+
+### Automated Package Updates
+
+<details>
+<summary>17 Dependabot updates</summary>
+
+* Bump ws from 7.5.11 to 7.5.14 (4523a3dce1)
+* Bump @biomejs/biome (085d909b71)
+* Bump the ui-node-deps group in /ui with 3 updates (c11ffaaca1)
+* Bump jsdom from 30.1.3 to 31.0.1 in /ui (f1e6b4d761)
+* Bump p-queue from 9.3.3 to 10.0.0 (19a7e04f27)
+* Bump the node-deps group with 18 updates (195da3af98)
+* Bump the client-python-deps group in /clients/client-py with 3 updates (22181d73bf)
+* Bump the ui-vitest group in /ui with 2 updates (f0cce19633)
+* Bump the go-deps group with 2 updates (17baf2eb28)
+* Bump the client-web-vitest group in /clients/client-web with 3 updates (53d1e054c4)
+* Bump anyhow in /clients/client-rust in the client-rust-deps group (445919146a)
+* Bump @taskcluster/client-web in /ui in the ui-taskcluster group (3f7f8e3c81)
+* Bump c2corg/browserslist-update-action from 2.5.0 to 3.0.0 (1a17801153)
+* Bump the gh-actions-deps group with 4 updates (1d3e9d5064)
+* Bump cross-spawn from 7.0.6 to 7.1.2 (c79d46c7e2)
+* Bump cross-spawn from 7.0.3 to 7.1.2 in /ui (f6c1febb98)
+* Bump glob from 14.0.4 to 14.0.6 (3b2baa2b99)
+
+</details>
+
+## v117.2.0
+
+### DEPLOYERS
+
+▶ [minor] [#9527](https://github.com/taskcluster/taskcluster/issues/9527)
+Azure providers can now weight Spot launch configurations by their [Azure Spot Placement Score](https://learn.microsoft.com/en-us/rest/api/recommenderrp/spot-placement-scores/post?view=rest-recommenderrp-2025-06-05). Set `spotPlacementScore: true` in the provider configuration and grant `Microsoft.Compute/locations/placementScores/generate/action` to the worker-manager service principal. Launch configurations in regions and VM sizes with less Spot capacity are selected less often, and restricted ones are skipped. This is off by default.
+
+### WORKER-DEPLOYERS
+
+▶ [minor] [#9339](https://github.com/taskcluster/taskcluster/issues/9339)
+For Google and Azure worker pools, worker-manager now weights each launch configuration by its own recent failure rate (errors versus workers that registered and are still running, over the last 15 minutes) instead of its share of the pool's errors. The window can be changed with the new `worker_manager.launch_config_health_window_minutes` setting.
+
+▶ [patch] [#9552](https://github.com/taskcluster/taskcluster/issues/9552)
+Generic Worker logs a warning at startup if `idleTimeoutSecs` is set on a worker managed by Worker Manager (worker-runner on aws, azure, or google), since the setting has no effect.
+
+### USERS
+
+▶ [patch]
+Both dialogs for hook triggering context and action tasks now use all their available vertical space instead of being arbitrarily cutoff
+
+▶ [patch]
+Fix mimetype icons in task artifacts listing. It'll now detect code and archives better.
+
+▶ [patch] [#5792](https://github.com/taskcluster/taskcluster/issues/5792)
+Rewrite the task log viewer with codemirror. This improves searching through very large logs, ANSI support and selection/following
+
+▶ [patch]
+Typing in the hook trigger and task action dialogs is no longer sluggish
+
+▶ [patch] [#9339](https://github.com/taskcluster/taskcluster/issues/9339)
+UI: the worker pool Launch Configs page now labels its weight column "Capacity Weight" and computes it from capacity alone. For Google and Azure worker pools, worker-manager also lowers the weight of launch configurations that recently failed to launch workers, which the page cannot show.
+
+## v117.1.0
+
+### DEPLOYERS
+
+▶ [patch] [#9526](https://github.com/taskcluster/taskcluster/issues/9526)
+The Azure provider now removes a requested worker when its `registrationTimeout` passes while its ARM deployment is still in progress. Previously such workers stayed requested until Azure ended the deployment, which could take 40 minutes or more, and they blocked replacement workers. The provider also cancels the in-progress ARM deployment of any stopping worker, so its cleanup does not wait for Azure. This cancellation is not reported as a worker pool error.
+
+### USERS
+
+▶ [minor]
+Update the UI to MUI 6
+
+▶ [minor]
+Update the UI to MUI 7
+
+▶ [minor]
+Update the UI to MUI 9
+
+▶ [patch] [bug 2069337](http://bugzil.la/2069337)
+D2G: a task loading a docker image artifact can no longer resolve the image ID of another image that a concurrent task loads or pulls with the same tag.
+
+▶ [patch] [bug 2069337](http://bugzil.la/2069337)
+D2G: named docker images are now re-pulled for every task, unless pinned by digest, and run by the image ID of the pulled digest. As with image artifacts, payloads converted by `taskcluster d2g` now show the `__D2G_IMAGE_ID__` placeholder in the `docker run` command, which generic-worker replaces with the image ID at runtime.
+
+▶ [patch]
+Fix some text fields throughout the UI not having the right border color when selected
+
+▶ [patch] [#9542](https://github.com/taskcluster/taskcluster/issues/9542)
+Hooks can no longer skip a scheduled fire if they're updated within the short window between the time they should've fired and the time the scheduler looked if they should be
+
+### DEVELOPERS
+
+▶ [patch]
+Upgrades yarn to v4.19.0
+
+## v117.0.0
+
+### DEPLOYERS
+
+▶ [patch] [#8113](https://github.com/taskcluster/taskcluster/issues/8113)
+The worker-manager `check-dangling-resources` job no longer reports ghost Azure resources.
+Azure's subscription-wide list can keep returning such resources long after they were deleted, even though fetching them directly returns 404. The job now fetches each unattached resource before reporting it.
+
+### USERS
+
+▶ [MAJOR]
+Dropped support for python 3.9 in the python client
+
+▶ [patch]
+Labels are now `<span>`s instead of disabled buttons
+
+▶ [patch] [#7525](https://github.com/taskcluster/taskcluster/issues/7525)
+The task view now marks artifacts as unavailable when they are, and no longer offers a "View Live Log" link when the live log is an error artifact.
+
+## v116.1.0
+
+### GENERAL
+
+▶ [patch]
+Upgrades to Node.js v26.13.1.
+
+### USERS
+
+▶ [minor] [bug 2072185](http://bugzil.la/2072185)
+The object service's `cdn` middleware now escapes special characters like `?` and `#` in object names when redirecting downloads to the CDN. Objects whose names contain `.` or `..` path segments are no longer redirected to the CDN and are served by the backend instead.
+
+▶ [minor]
+Update React to v18
+
+▶ [minor]
+Update the UI to material UI 5
+
+▶ [patch] [#8681](https://github.com/taskcluster/taskcluster/issues/8681)
+Task group profiles now color each task marker by its result: green for completed, orange for failed, red for exceptions, grey for canceled or superseded runs, and blue for runs that are still running. The "Start time" field on task and task group markers now shows the actual start time of the run, as an ISO timestamp. Previously it showed an incorrect time.
+
+▶ [patch] [#8681](https://github.com/taskcluster/taskcluster/issues/8681)
+Task group profiles now have a "Summary" row with high-level markers: the decision task, the initial tasks (created before the decision task finished), and one marker for each later burst of task creation, such as an action and the tasks it created. Individual task markers are no longer drawn in the timeline overview track.
+
+▶ [patch] [#8681](https://github.com/taskcluster/taskcluster/issues/8681)
+Task group profiles now include a "Concurrency" track that graphs how many tasks were running and pending over time.
+
+▶ [patch]
+The UI will not show a copy button on list items that don't have a copyable text. (e.g the resolved time for a task that hasn't been resolved yet)
+
+▶ [patch]
+The UI will not show a copy button on table cells that don't have a copyable text. (e.g the last fired time for a hook that has never fired)
+
+▶ [patch]
+The hook trigger context form doesn't consider YAML as invalid anymore. It always accepted both JSON and YAML but was throwing linting errors on YAML inputs
+
+▶ [patch] [#9475](https://github.com/taskcluster/taskcluster/issues/9475)
+Truncate oversized worker pool error descriptions so `listWorkerPoolErrors` no longer fails output validation.
+
+▶ [patch]
+Update the UI's code editor to codemirror 6, bringing in code folding, current line highlighting and bracket matching.
+
+▶ [patch]
+Work around `react-lazylog` not supporting react 18 properly
+
+▶ [patch] [#9465](https://github.com/taskcluster/taskcluster/issues/9465)
+Worker Manager now returns a worker pool's `config.launchConfigs` sorted by `launchConfigId`. Previously the order was arbitrary and could change when launch configs were updated, which made worker pool configs appear changed when they were not.
+
+### DEVELOPERS
+
+▶ [patch]
+Warnings in UI tests are now considered fatal
+
+### OTHER
+
+▶ Additional change not described here: [#9167](https://github.com/taskcluster/taskcluster/issues/9167).
+
+### Automated Package Updates
+
+<details>
+<summary>14 Dependabot updates</summary>
+
+* build(deps-dev): bump the client-web-vitest group (ae2e21957a)
+* build(deps): bump @taskcluster/client-web (c0cc76a9cb)
+* build(deps): bump flate2 (39cfb48f6b)
+* build(deps): bump the go-deps group across 1 directory with 4 updates (dcda7c2b1e)
+* build(deps-dev): bump builtin-modules from 3.3.0 to 5.5.0 (cf52d7b683)
+* build(deps): bump the node-deps group with 21 updates (6d7d79431b)
+* build(deps): bump the ui-node-deps group in /ui with 2 updates (b4a72ea6c7)
+* build(deps-dev): bump ruff (7472062134)
+* build(deps-dev): bump @biomejs/biome (b3bf23cb8b)
+* build(deps-dev): bump the ui-vitest group in /ui with 3 updates (eb0f314655)
+* build(deps): bump the client-node-deps group (44f28e38ce)
+* build(deps): bump the gh-actions-deps group with 3 updates (946245f301)
+* build(deps): bump go.opentelemetry.io/otel/sdk from 1.46.0 to 1.47.0 (667e085e27)
+* build(deps): bump node-forge from 1.4.2 to 1.4.3 (1992663b95)
+
+</details>
+
+## v116.0.0
+
+### GENERAL
+
+▶ [patch]
+Upgrades to go1.27.4 [SECURITY].
+
+Release notes [here](https://go.dev/doc/devel/release#go1.27.4).
+
+### DEPLOYERS
+
+▶ [patch] [#9436](https://github.com/taskcluster/taskcluster/issues/9436)
+The enforces the `taskMaxDependencies` limit in `createTask` again
+
+▶ [patch]
+The worker-manager deployment docs now list the cloud permissions needed by the `check-dangling-resources` cron job (added in v115.0.0): `ec2:DescribeVolumes` in the AWS IAM policy example, and `Microsoft.Resources/subscriptions/resources/read` in the Azure custom role example. The Azure role must be assigned at subscription scope, as the docs already describe. GCP needs no change, since `roles/compute.admin` already covers it. Deployments whose credentials only have the previously documented permissions report `listErrors: 1` for that provider in the job's summary.
+
+### WORKER-DEPLOYERS
+
+▶ [MAJOR] [bug 2072178](http://bugzil.la/2072178)
+**Breaking change:** livelog now refuses to start, exiting with code 68, if the `ACCESS_TOKEN` environment variable is unset or empty. Previously it started anyway and served logs to any client that requested `/log/`. If you run the standalone livelog binary or the `taskcluster/livelog` Docker image, set `ACCESS_TOKEN` to a non-empty url-safe string before upgrading. Generic Worker always sets a per-task token, so it is not affected.
+
+Livelog and Generic Worker no longer write the livelog URL, which contains the access token, to their logs. Livelog's startup exit codes are documented in its README.
+
+▶ [patch] [bug 2084232](http://bugzil.la/2084232)
+Generic Worker (multiuser, posix) no longer runs `chmod -R u+w` on leftover task directories before deleting them with `rm -rf`. The worker runs as root, so the `chmod` was never needed.
+
+▶ [patch] [bug 2084230](http://bugzil.la/2084230)
+Generic Worker now looks up an `IndexedContent` mount's index namespace once, and uses that task ID for both the download cache entry and the artifact download.
+
+▶ [patch]
+Generic Worker with `capacity` > 1 no longer deletes a running task's directory and task user when a new run of the same task is claimed before the previous run finishes.
+
+▶ [patch] [#9424](https://github.com/taskcluster/taskcluster/issues/9424)
+Worker-manager's Azure provider no longer leaks network interfaces and public IPs for resource-based (non-ARM) launch configs. The provisioner used to create a worker's first resource itself, racing the worker scanner. Slow create could land after the scanner had already torn the worker down. Already-leaked resources need manual cleanup.
+
+For ARM template launch configs, the scanner now waits up to 10 minutes for a new worker's deployment to appear instead of removing the worker right away.
+
+### USERS
+
+▶ [MAJOR]
+The index rank returned by `index.findTask`, `index.insertTask`, `index.findTasksAtIndex`, `index.listTasks` and `index.listTasksPost` is now an integer. The generated Go client now returns it as an `int64` instead of a `float64`.
+
+▶ [MAJOR]
+`index.insertTask` now ensures that the rank is an integer that fits a postgres `Int4` (-2147483648 / 2147483647) instead of returning a 500 when the passed rank did not fit.
+
+The generated clients now expect the rank passed to `index.insertTask` to be an integer instead of a float.
+
+▶ [MAJOR]
+`queue.createTask` now rejects tasks with an `index.*` route whose `extra.index` contains values the index service would reject, silently skip indexing. `rank` must be an integer fitting in a postgres `int4`, `expires` must be a date in the future, `data` must be an object.
+
+▶ [patch]
+Disable the save button when creating a client if the current expiration date in the form is invalid
+
+▶ [patch] [#9435](https://github.com/taskcluster/taskcluster/issues/9435)
+Fix an environment variable leak in generic-worker POSIX tasks where environment variables declared on earlier commands accumulated into subsequent commands.
+
+▶ [patch]
+Generic Worker now resolves each index namespace once per task, so all `IndexedContent` mounts of the same namespace in a task use artifacts from the same task.
+
+▶ [patch]
+Native browser widgets (scrollbars, `<select>` and other native inputs) will now
+follow the taskcluster theme instead of always being light themed
+
+▶ [patch]
+Switch the date pickers to browser native ones in the UI
+
+▶ [patch]
+The github service now verifies webhook signatures against the raw received
+body instead of a reserialization of the parsed JSON. This fixes events not
+being processed when certain characters that needed escaping were present in
+events
+
+▶ [patch]
+The index service no longer fails to process a task completion message when `task.extra.index.data` is `null`
+
+▶ [patch]
+The oauth2 consent decision endpoint now defaults to the registered client's
+`maxExpires` when passed in an invalid `expires`
+
+▶ [patch] [#5278](https://github.com/taskcluster/taskcluster/issues/5278)
+The third-party login consent page no longer shows "Invalid request" for valid
+OAuth2 requests
+
 ## v115.0.1
 
 ### DEPLOYERS

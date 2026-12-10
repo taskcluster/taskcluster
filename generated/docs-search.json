@@ -792,13 +792,6 @@
   },
   {
     "element": "h1",
-    "id": "worker-manager-configuration",
-    "path": "/manual/deploying/workers",
-    "subtitle": null,
-    "title": "Worker Manager Configuration"
-  },
-  {
-    "element": "h1",
     "id": "api-errors",
     "path": "/manual/design/apis/errors",
     "subtitle": null,
@@ -2345,6 +2338,13 @@
     "title": "Azure Provider Type"
   },
   {
+    "element": "h2",
+    "id": "spot-placement-score",
+    "path": "/reference/core/worker-manager/azure",
+    "subtitle": "Spot Placement Score",
+    "title": "Azure Provider Type"
+  },
+  {
     "element": "h3",
     "id": "tags",
     "path": "/reference/core/worker-manager/azure",
@@ -2573,6 +2573,13 @@
     "id": "worker-startup",
     "path": "/reference/core/worker-manager/worker-interaction",
     "subtitle": "Worker Startup",
+    "title": "Worker-Manager - Worker Interaction"
+  },
+  {
+    "element": "h2",
+    "id": "worker-termination",
+    "path": "/reference/core/worker-manager/worker-interaction",
+    "subtitle": "Worker Termination",
     "title": "Worker-Manager - Worker Interaction"
   },
   {

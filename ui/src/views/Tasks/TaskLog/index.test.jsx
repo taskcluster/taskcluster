@@ -1,14 +1,13 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { BrowserRouter, MemoryRouter, Route } from 'react-router-dom';
 import { vi } from 'vitest';
 import { buildLogViewerUrl } from '../../../utils/artifactNames';
 import TaskLog from './index';
 
 vi.mock('../../../utils/Auth', () => ({ withAuth: Component => Component }));
-vi.mock('@material-ui/core/styles', async importOriginal => ({
-  ...(await importOriginal()),
-  withStyles: () => Component => Component,
+vi.mock('../../../utils/withStyles', () => ({
+  default: () => Component => Component,
 }));
 vi.mock('../../../utils/TaskclusterClient', () => ({
   withTaskclusterClient: Component => Component,
@@ -116,6 +115,7 @@ describe('task details', () => {
       <MemoryRouter>
         <TaskLog
           classes={{}}
+          location={{ hash: '' }}
           anonymousScopesLoaded
           match={{
             params: { taskId, runId: '1', name: 'public/logs/live.log' },
@@ -154,7 +154,7 @@ describe('task details', () => {
 
     renderPage(queue);
 
-    await vi.waitFor(() => {
+    await waitFor(() => {
       expect(queue.status).toHaveBeenCalled();
     });
     expect(screen.getByRole('heading', { name: 'Log' })).toBeTruthy();
@@ -165,4 +165,39 @@ describe('task details', () => {
       )
     );
   });
+});
+
+it('keeps the signed log URL across re-renders', () => {
+  const now = Date.now();
+  const props = {
+    classes: {},
+    anonymousScopesLoaded: true,
+    anonymousScopes: null,
+    user: { credentials: { clientId: 'me', accessToken: 'secret' } },
+    match: { params: { taskId, runId: '0', name: 'private/logs/live.log' } },
+    createTaskclusterClient: () => ({
+      task: () => new Promise(() => {}),
+      status: () => new Promise(() => {}),
+    }),
+  };
+
+  try {
+    const { rerender } = render(
+      <MemoryRouter>
+        <TaskLog {...props} location={{ hash: '' }} />
+      </MemoryRouter>
+    );
+    const url = screen.getByTestId('log').textContent;
+
+    expect(url).toContain('bewit=');
+    vi.setSystemTime(now + 5000);
+    rerender(
+      <MemoryRouter>
+        <TaskLog {...props} location={{ hash: '#L3' }} />
+      </MemoryRouter>
+    );
+    expect(screen.getByTestId('log').textContent).toBe(url);
+  } finally {
+    vi.setSystemTime(now);
+  }
 });

@@ -3,7 +3,7 @@ package kc_test
 import (
 	"fmt"
 
-	"github.com/taskcluster/taskcluster/v115/workers/generic-worker/kc"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/kc"
 )
 
 func ExampleEncode() {

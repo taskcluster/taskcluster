@@ -19,6 +19,7 @@ import { WorkerPool, WorkerPoolError, Worker, WorkerPoolLaunchConfig } from './d
 import { LaunchConfigSelector } from './launch-config-selector.js';
 import './monitor.js';
 import { fileURLToPath } from 'node:url';
+import { exitOnShutdownSignal } from './util.js';
 
 const load = loader(
   {
@@ -300,6 +301,7 @@ const load = loader(
           notify,
           db,
           iterateConf: cfg.app.provisionerIterateConfig || {},
+          healthWindowMinutes: cfg.app.launchConfigHealthWindowMinutes || 15,
         });
         childMonitor.exposeMetrics('provision');
         return provisioner;
@@ -308,7 +310,10 @@ const load = loader(
 
     runProvisioner: {
       requires: ['provisioner'],
-      setup: async ({ provisioner }) => await provisioner.initiate(),
+      setup: async ({ provisioner }) => {
+        exitOnShutdownSignal(() => provisioner.terminate(), provisioner.monitor);
+        await provisioner.initiate();
+      },
     },
   },
   {

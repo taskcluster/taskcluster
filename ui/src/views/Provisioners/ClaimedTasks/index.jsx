@@ -1,6 +1,6 @@
 import React, { Component } from 'react';
 import { Queue, WorkerManager } from '@taskcluster/client-web';
-import { TableRow, TableCell, Box, Typography } from '@material-ui/core';
+import { TableRow, TableCell, Box, Typography } from '@mui/material';
 import LinkIcon from 'mdi-react/LinkIcon';
 import Spinner from '../../../components/Spinner';
 import Dashboard from '../../../components/Dashboard';
@@ -8,12 +8,11 @@ import { VIEW_WORKER_POOL_PENDING_TASKS_PAGE_SIZE } from '../../../utils/constan
 import PaginatedDataTable from '../../../components/PaginatedDataTable';
 import Link from '../../../utils/Link';
 import TableCellItem from '../../../components/TableCellItem';
-import DateDistance from '../../../components/DateDistance';
 import Breadcrumbs from '../../../components/Breadcrumbs';
 import ErrorPanel from '../../../components/ErrorPanel';
 import { joinWorkerPoolId } from '../../../utils/workerPool';
 import WorkersNavbar from '../../../components/WorkersNavbar';
-import CopyToClipboardTableCell from '../../../components/CopyToClipboardTableCell';
+import DateTableCell from '../../../components/DateTableCell';
 import withPaginatedResource from '../../../hocs/withPaginatedResource';
 import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 
@@ -81,36 +80,25 @@ export default class WMViewClaimedTasks extends Component {
     }
   };
 
-  renderRow = (
-    { taskId, runId, claimed, task, workerGroup, workerId },
-    style,
-    key
-  ) => {
+  renderRow = ({ taskId, runId, claimed, task, workerGroup, workerId }) => {
     return (
-      <TableRow key={key ?? taskId} style={style}>
+      <TableRow key={taskId}>
         <TableCell>
-          <Link to={`/tasks/${taskId}`}>
-            <TableCellItem button>
-              {taskId}
-              <LinkIcon size={16} />
-            </TableCellItem>
-          </Link>
+          <TableCellItem to={`/tasks/${taskId}`}>
+            {taskId}
+            <LinkIcon size={16} />
+          </TableCellItem>
         </TableCell>
         <TableCell>{runId}</TableCell>
         <TableCell>{workerGroup}</TableCell>
         <TableCell>
-          <Link to={`${this.workersLink}/workers/${workerGroup}/${workerId}`}>
-            <TableCellItem button>
-              {workerId}
-              <LinkIcon size={16} />
-            </TableCellItem>
-          </Link>
+          <TableCellItem
+            to={`${this.workersLink}/workers/${workerGroup}/${workerId}`}>
+            {workerId}
+            <LinkIcon size={16} />
+          </TableCellItem>
         </TableCell>
-        <CopyToClipboardTableCell
-          tooltipTitle={claimed}
-          textToCopy={claimed}
-          text={<DateDistance from={claimed} />}
-        />
+        <DateTableCell date={claimed} />
         <TableCell>{task.metadata?.name}</TableCell>
       </TableRow>
     );
@@ -182,12 +170,16 @@ export default class WMViewClaimedTasks extends Component {
             onPreviousPage={previousPage}
             renderRow={this.renderRow}
             headers={[
-              'Task ID',
-              'Run ID',
-              'Worker Group',
-              'Worker Id',
-              'Claimed',
-              'Title',
+              { id: 'taskId', label: 'Task ID' },
+              { id: 'runId', label: 'Run ID' },
+              { id: 'workerGroup', label: 'Worker Group' },
+              { id: 'workerId', label: 'Worker Id' },
+              { id: 'claimed', label: 'Claimed' },
+              {
+                id: 'title',
+                label: 'Title',
+                sortValue: ({ task }) => task.metadata?.name,
+              },
             ]}
           />
         )}

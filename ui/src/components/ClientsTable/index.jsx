@@ -1,8 +1,7 @@
 import React, { Component } from 'react';
 import { arrayOf, bool, func, shape, string } from 'prop-types';
-import { camelCase } from 'change-case';
-import TableRow from '@material-ui/core/TableRow';
-import TableCell from '@material-ui/core/TableCell';
+import TableRow from '@mui/material/TableRow';
+import TableCell from '@mui/material/TableCell';
 import DeleteIcon from 'mdi-react/DeleteIcon';
 import LinkIcon from 'mdi-react/LinkIcon';
 import TableCellItem from '../TableCellItem';
@@ -11,10 +10,12 @@ import PaginatedDataTable from '../PaginatedDataTable';
 import DateDistance from '../DateDistance';
 import { VIEW_CLIENTS_PAGE_SIZE } from '../../utils/constants';
 import { pagination } from '../../utils/prop-types';
-import sort from '../../utils/sort';
-import Link from '../../utils/Link';
 
-const tableHeaders = ['Client ID', 'Last Date Used', ''];
+const tableHeaders = [
+  { id: 'clientId', label: 'Client ID' },
+  { id: 'lastDateUsed', label: 'Last Date Used' },
+  { id: 'actions', label: '', sortValue: null },
+];
 
 export default class ClientsTable extends Component {
   static propTypes = {
@@ -37,18 +38,6 @@ export default class ClientsTable extends Component {
     hasPreviousPage: false,
   };
 
-  state = {
-    sortBy: tableHeaders[0],
-    sortDirection: 'asc',
-  };
-
-  handleHeaderClick = sortBy => {
-    const toggled = this.state.sortDirection === 'desc' ? 'asc' : 'desc';
-    const sortDirection = this.state.sortBy === sortBy ? toggled : 'desc';
-
-    this.setState({ sortBy, sortDirection });
-  };
-
   render() {
     const {
       clients,
@@ -61,22 +50,16 @@ export default class ClientsTable extends Component {
       onPreviousPage,
       onDialogActionOpen,
     } = this.props;
-    const { sortBy, sortDirection } = this.state;
     const iconSize = 16;
-    const sortedClients = sortBy
-      ? [...clients].sort((a, b) => {
-          const prop = camelCase(sortBy);
-
-          return sortDirection === 'desc'
-            ? sort(b[prop], a[prop])
-            : sort(a[prop], b[prop]);
-        })
-      : clients;
 
     return (
       <PaginatedDataTable
-        searchTerm={searchTerm}
-        items={sortedClients}
+        noItemsMessage={
+          searchTerm
+            ? `No items for this page with search term ${searchTerm}.`
+            : undefined
+        }
+        items={clients}
         pageSize={VIEW_CLIENTS_PAGE_SIZE}
         page={page}
         loading={loading}
@@ -85,22 +68,18 @@ export default class ClientsTable extends Component {
         onNextPage={onNextPage}
         onPreviousPage={onPreviousPage}
         headers={tableHeaders}
-        sortByHeader={sortBy}
-        sortDirection={sortDirection}
-        onHeaderClick={this.handleHeaderClick}
-        allowFilter
-        filterFunc={(client, filterValue) =>
+        initialSort={{ id: 'clientId', direction: 'asc' }}
+        filter={(client, filterValue) =>
           String(client.clientId).includes(filterValue)
         }
         renderRow={client => (
           <TableRow key={client.clientId}>
             <TableCell width="100%">
-              <Link to={`/auth/clients/${encodeURIComponent(client.clientId)}`}>
-                <TableCellItem button>
-                  {client.clientId}
-                  <LinkIcon size={iconSize} />
-                </TableCellItem>
-              </Link>
+              <TableCellItem
+                to={`/auth/clients/${encodeURIComponent(client.clientId)}`}>
+                {client.clientId}
+                <LinkIcon size={iconSize} />
+              </TableCellItem>
             </TableCell>
             <TableCell>
               <DateDistance from={client.lastDateUsed} />
@@ -108,7 +87,7 @@ export default class ClientsTable extends Component {
             <TableCell>
               <Button
                 requiresAuth
-                tooltipProps={{ title: 'Delete Client' }}
+                tooltip="Delete Client"
                 size="small"
                 onClick={() => onDialogActionOpen(client.clientId)}>
                 <DeleteIcon size={iconSize} />

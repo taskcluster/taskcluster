@@ -13,12 +13,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/taskcluster/taskcluster/v115/internal/slugid"
-	"github.com/taskcluster/taskcluster/v115/workers/generic-worker/fileutil"
-	"github.com/taskcluster/taskcluster/v115/workers/generic-worker/gwconfig"
-	"github.com/taskcluster/taskcluster/v115/workers/generic-worker/process"
-	gwruntime "github.com/taskcluster/taskcluster/v115/workers/generic-worker/runtime"
-	"github.com/taskcluster/taskcluster/v115/workers/generic-worker/safefs"
+	"github.com/taskcluster/taskcluster/v118/internal/slugid"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/fileutil"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/gwconfig"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/process"
+	gwruntime "github.com/taskcluster/taskcluster/v118/workers/generic-worker/runtime"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/safefs"
 )
 
 const (
@@ -390,6 +390,10 @@ func featureInitFailure(err error) (exitCode ExitCode) {
 	switch err.(type) {
 	case *MissingED25519PrivateKey:
 		exitCode = MISSING_ED25519_PRIVATE_KEY
+	case *InvalidMLDSA65PrivateKey:
+		exitCode = INVALID_MLDSA65_PRIVATE_KEY
+	case *InsecurePrivateKey:
+		exitCode = INSECURE_PRIVATE_KEY
 	default:
 		panic(err)
 	}

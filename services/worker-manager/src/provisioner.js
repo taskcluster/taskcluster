@@ -2,7 +2,6 @@ import process from 'node:process';
 import Iterate from '@taskcluster/lib-iterate';
 import { paginatedIterator } from '@taskcluster/lib-postgres';
 import { WorkerPool, Worker, WorkerPoolStats } from './data.js';
-import { ApiError } from './providers/provider.js';
 import { measureTime } from './util.js';
 import { fromNow } from '@taskcluster/client';
 
@@ -20,34 +19,47 @@ export class Provisioner {
    * @param {object} options.notify
    * @param {import('@taskcluster/lib-postgres').Database} options.db
    * @param {string} options.ownName
+   * @param {number} [options.healthWindowMinutes] - window for recent launch errors and successes
    */
-  constructor({ providers, iterateConf, Worker, WorkerPool, monitor, notify, db, ownName }) {
+  constructor({ providers, iterateConf, Worker, WorkerPool, monitor, notify, db, ownName, healthWindowMinutes = 15 }) {
     this.providers = providers;
     this.WorkerPool = WorkerPool;
     this.Worker = Worker;
     this.monitor = monitor;
     this.notify = notify;
     this.db = db;
+    this.healthWindowMinutes = healthWindowMinutes;
 
-    // lib-iterate will have loops stand on top of each other
-    // so we will explicitly grab a mutex in each loop to ensure
-    // we're the only one going at any given time
-    this.provisioningLoopAlive = false;
+    // set by terminate() to let the loop finish the pool in progress
+    this.stopping = false;
+    // how long to wait for the pool in progress before exiting after repeated failures
+    this.exitTimeout = 60_000;
 
     this.iterate = new Iterate({
       maxFailures: 10,
-      watchdogTime: 0,
+      // avoid new handler start if the old one is still active
+      allowOverlap: false,
+      // the loop touches the watchdog after each pool, so this means "no pool finished in 10 minutes"
+      watchdogTime: 600_000,
       waitTime: 10000,
       maxIterationTime: 300000, // We really should be making it through the list at least once every 5 minutes
       ...iterateConf,
       name: ownName,
-      handler: async () => {
-        await this.provision();
-      },
+      handler: watchdog => this.provision(watchdog),
       monitor,
     });
-    this.iterate.on('error', () => {
-      this.monitor.alert('iteration failed repeatedly; terminating process');
+    this.iterate.on('error', async () => {
+      if (this.stopping) {
+        return;
+      }
+      this.monitor.alert('iteration failed repeatedly, terminating process');
+      // give the pool in progress a chance to finish, but don't wait forever if it is hung
+      let timer;
+      await Promise.race([
+        this.terminate().catch(err => this.monitor.reportError(err)),
+        new Promise(resolve => (timer = setTimeout(resolve, this.exitTimeout))),
+      ]);
+      clearTimeout(timer);
       process.exit(1);
     });
   }
@@ -61,35 +73,30 @@ export class Provisioner {
   }
 
   /**
-   * Terminate the Provisioner
+   * Terminate the Provisioner.  Any pool being provisioned is finished (so a
+   * cloud create call is never left without its DB write), but no further
+   * pools are started.
    */
   async terminate() {
+    this.stopping = true;
+    // with allowOverlap: false this also waits for a loop that outlived its iteration
     await this.iterate.stop();
     await this.providers.forAll(p => p.terminate());
   }
 
   /**
    * Run a single provisioning iteration
+   *
+   * @param {{ touch: () => void }} [watchdog] - lib-iterate watchdog, touched after each pool
    */
-  async provision() {
-    if (this.provisioningLoopAlive) {
-      this.monitor.alert('loop-interference', {});
-      // should be treated as terminal error
-      // to let the pod to restart and avoid getting stuck in a loop
-      throw new ApiError('provision loop interference');
-    }
-    try {
-      this.provisioningLoopAlive = true;
-      // Any once-per-loop work a provider may want to do
-      await this.providers.forAll(p => p.prepare());
+  async provision(watchdog) {
+    // Any once-per-loop work a provider may want to do
+    await this.providers.forAll(p => p.prepare());
 
-      await this.#provisionLoop();
+    await this.#provisionLoop(watchdog);
 
-      // Now allow providers to do whatever per-loop cleanup they may need
-      await this.providers.forAll(p => p.cleanup());
-    } finally {
-      this.provisioningLoopAlive = false; // Allow lib-iterate to start a loop again
-    }
+    // Now allow providers to do whatever per-loop cleanup they may need
+    await this.providers.forAll(p => p.cleanup());
   }
 
   /**
@@ -107,7 +114,9 @@ export class Provisioner {
         ...after,
       });
 
-    const stats = new WorkerPoolStats(workerPoolId);
+    // errors and launch successes are both counted over the health window
+    const recentSince = fromNow(`-${this.healthWindowMinutes} minutes`);
+    const stats = new WorkerPoolStats(workerPoolId, {}, { recentSince });
     for await (const row of paginatedIterator({
       fetch,
       indexColumns: ['worker_pool_id', 'worker_group', 'worker_id'],
@@ -119,24 +128,27 @@ export class Provisioner {
       stats.updateFromWorker(worker);
     }
 
-    // add information about errors in the past 60 minutes
-    const lastHour = fromNow('-1 hour');
-    const errorsByLc = await this.db.fns.get_worker_pool_error_launch_configs(workerPoolId, lastHour);
+    // add information about errors in the health window
+    const errorsByLc = await this.db.fns.get_worker_pool_error_launch_configs(workerPoolId, recentSince);
     for (const row of errorsByLc) {
-      stats.totalErrors += row.count;
       stats.errorsByLaunchConfig.set(row.launch_config_id, row.count);
     }
 
     return stats;
   }
 
-  async #provisionLoop() {
+  /** @param {{ touch: () => void }} [watchdog] */
+  async #provisionLoop(watchdog) {
     // For each worker pool we ask the providers to do stuff
     const workerPools = (await this.db.fns.get_worker_pools_with_launch_configs(null, null)).map(row =>
       WorkerPool.fromDb(row)
     );
 
     for (const workerPool of workerPools) {
+      if (this.stopping) {
+        this.monitor.notice('provisioner stopping, skipping remaining worker pools');
+        break;
+      }
       const elapsedTime = measureTime(1e9);
       const { providerId, previousProviderIds, workerPoolId } = workerPool;
 
@@ -198,6 +210,7 @@ export class Provisioner {
         workerPoolId: workerPool.workerPoolId,
         providerId: workerPool.providerId,
       });
+      watchdog?.touch();
     }
   }
 }

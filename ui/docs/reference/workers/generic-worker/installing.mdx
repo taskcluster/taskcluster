@@ -84,7 +84,7 @@ documentation for full details.
 All platform installations follow the same general pattern:
 
 1. Install the four binaries
-2. Generate an ed25519 signing key
+2. Generate Chain of Trust signing keys
 3. Create a worker-runner configuration file
 4. Configure the system to run worker-runner on boot
 
@@ -95,7 +95,7 @@ task user, not only root. If it is not, the worker will exit with exit code 69
 ### Windows - multiuser build
 
 On Windows, generic-worker is managed by worker-runner (`start-worker.exe`),
-with both installed as NSSM services. Worker-runner is set to auto-start and
+with both installed as NSSM services. Worker-runner starts at boot and
 launches generic-worker (set to demand-start) when work is available.
 
  1. Install the four binaries (see above):
@@ -107,14 +107,14 @@ launches generic-worker (set to demand-start) when work is available.
     | `taskcluster-proxy.exe` | `C:\generic-worker\` |
     | `start-worker.exe` | `C:\worker-runner\` |
 
- 2. Generate an ed25519 private key for signing artifacts:
+ 2. Generate private keys for signing Chain of Trust artifacts:
 
     ```
-    C:\generic-worker\generic-worker.exe new-ed25519-keypair --file C:\generic-worker\ed25519_key
+    C:\generic-worker\generic-worker.exe new-keypairs --dir C:\generic-worker\signing-keys
     ```
 
-    The public key will be written to standard out. Keep a copy if you wish to
-    validate artifact signatures.
+    The public keys are written to `*.pub` files in the same directory. Keep a
+    copy if you wish to validate artifact signatures.
 
  3. Install [NSSM](https://nssm.cc) (the Non-Sucking Service Manager). The
     easiest way is via [Chocolatey](https://chocolatey.org/):
@@ -136,13 +136,36 @@ launches generic-worker (set to demand-start) when work is available.
     nssm set "Generic Worker" Type SERVICE_WIN32_OWN_PROCESS
     ```
 
- 5. Install worker-runner as an NSSM service with auto start:
+ 5. Install worker-runner as an NSSM service:
 
     ```
     nssm install "worker-runner" C:\worker-runner\start-worker.exe
     nssm set "worker-runner" AppParameters C:\worker-runner\runner.yml
-    nssm set "worker-runner" Start SERVICE_AUTO_START
+    nssm set "worker-runner" Start SERVICE_DEMAND_START
     nssm set "worker-runner" Type SERVICE_WIN32_OWN_PROCESS
+    ```
+
+    For a __cloud worker image__ (or any image that will be sysprepped),
+    leave worker-runner as demand-start and start it only once Windows Setup
+    has completed. Otherwise it can claim a task while Setup is still running
+    on first boot, and Setup may reboot the machine or lock the user profile
+    in the middle of that task. Add these lines to the script that Windows runs
+    after Setup completes, `%WINDIR%\Setup\Scripts\SetupComplete.cmd` (on
+    Azure, which manages that file, use `%WINDIR%\OEM\SetupComplete2.cmd`
+    instead):
+
+    ```
+    sc.exe config worker-runner start= auto
+    sc.exe start worker-runner
+    ```
+
+    Save the script as plain ASCII, without a UTF-8 byte order mark.
+
+    For a __static worker__ (not sysprepped), set worker-runner to auto-start
+    instead:
+
+    ```
+    nssm set "worker-runner" Start SERVICE_AUTO_START
     ```
 
  6. Create the worker-runner configuration file `C:\worker-runner\runner.yml`.
@@ -181,8 +204,8 @@ launches generic-worker (set to demand-start) when work is available.
         protocolPipe: \\.\pipe\generic-worker
     cacheOverRestarts: C:\generic-worker\start-worker-cache.json
     workerConfig:
-        ed25519SigningKeyLocation: "C:\\generic-worker\\ed25519_key"
         livelogExecutable: "C:\\generic-worker\\livelog.exe"
+        signingKeysDir: "C:\\generic-worker\\signing-keys"
         taskclusterProxyExecutable: "C:\\generic-worker\\taskcluster-proxy.exe"
         taskclusterProxyPort: 8080
     ```
@@ -215,8 +238,10 @@ launches generic-worker (set to demand-start) when work is available.
     127.0.0.1 taskcluster
     ```
 
- 8. Reboot the machine. The worker-runner service will start automatically
-    and launch generic-worker when work is available.
+ 8. Reboot the machine (for a cloud worker image, sysprep and capture it
+    instead). Worker-runner will start at boot (or, on a sysprepped image,
+    once Windows Setup completes) and launch generic-worker when work is
+    available.
 
 
 ### macOS - multiuser/insecure build
@@ -246,7 +271,7 @@ starting worker-runner.
     chmod a+x /usr/local/bin/{generic-worker,taskcluster-proxy,livelog,start-worker}
     ```
 
- 4. Generate an ed25519 private key for signing artifacts:
+ 4. Generate private keys for signing Chain of Trust artifacts:
 
     ```
     sudo mkdir -p /etc/generic-worker
@@ -255,11 +280,11 @@ starting worker-runner.
     __Insecure build only__: `sudo chown genericworker:staff /etc/generic-worker`
 
     ```
-    /usr/local/bin/generic-worker new-ed25519-keypair --file /etc/generic-worker/ed25519_key
+    /usr/local/bin/generic-worker new-keypairs --dir /etc/generic-worker/signing-keys
     ```
 
-    The public key will be written to standard out. Keep a copy if you wish to
-    validate artifact signatures.
+    The public keys are written to `*.pub` files in the same directory. Keep a
+    copy if you wish to validate artifact signatures.
 
  5. Create the file `/usr/local/bin/run-generic-worker.sh` with the following
     content. The `find` command cleans up temporary directories left behind by
@@ -329,9 +354,9 @@ starting worker-runner.
         cachesDir: "/Library/Caches/generic-worker/caches"
         cleanUpTaskDirs: true
         downloadsDir: "/Library/Caches/generic-worker/downloads"
-        ed25519SigningKeyLocation: "/etc/generic-worker/ed25519_key"
         livelogExecutable: "/usr/local/bin/livelog"
         reservedArtifactsDir: "/Library/Caches/generic-worker/reservedArtifacts"
+        signingKeysDir: "/etc/generic-worker/signing-keys"
         taskclusterProxyExecutable: "/usr/local/bin/taskcluster-proxy"
         taskclusterProxyPort: 8080
         tasksDir: "/Users"
@@ -448,10 +473,10 @@ manages the generic-worker process.
 
     ```
     cd /usr/local/bin
-    curl -L "https://github.com/taskcluster/taskcluster/releases/download/v115.0.1/generic-worker-multiuser-linux-amd64" > generic-worker
-    curl -L "https://github.com/taskcluster/taskcluster/releases/download/v115.0.1/livelog-linux-amd64" > livelog
-    curl -L "https://github.com/taskcluster/taskcluster/releases/download/v115.0.1/taskcluster-proxy-linux-amd64" > taskcluster-proxy
-    curl -L "https://github.com/taskcluster/taskcluster/releases/download/v115.0.1/start-worker-linux-amd64" > start-worker
+    curl -L "https://github.com/taskcluster/taskcluster/releases/download/v118.1.0/generic-worker-multiuser-linux-amd64" > generic-worker
+    curl -L "https://github.com/taskcluster/taskcluster/releases/download/v118.1.0/livelog-linux-amd64" > livelog
+    curl -L "https://github.com/taskcluster/taskcluster/releases/download/v118.1.0/taskcluster-proxy-linux-amd64" > taskcluster-proxy
+    curl -L "https://github.com/taskcluster/taskcluster/releases/download/v118.1.0/start-worker-linux-amd64" > start-worker
     ```
 
  6. Make binaries executable:
@@ -472,14 +497,14 @@ manages the generic-worker process.
     /usr/local/bin/generic-worker --version
     ```
 
- 9. Generate an ed25519 private key for signing artifacts:
+ 9. Generate private keys for signing Chain of Trust artifacts:
 
     ```
-    /usr/local/bin/generic-worker new-ed25519-keypair --file /etc/generic-worker/ed25519_key
+    /usr/local/bin/generic-worker new-keypairs --dir /etc/generic-worker/signing-keys
     ```
 
-    The public key will be written to standard out. Keep a copy if you wish to
-    validate artifact signatures.
+    The public keys are written to `*.pub` files in the same directory. Keep a
+    copy if you wish to validate artifact signatures.
 
 10. Ensure host 'taskcluster' resolves to localhost:
 
@@ -521,8 +546,8 @@ manages the generic-worker process.
         configPath: /etc/generic-worker/config
     cacheOverRestarts: /etc/start-worker-cache.json
     workerConfig:
-        ed25519SigningKeyLocation: "/etc/generic-worker/ed25519_key"
         livelogExecutable: "/usr/local/bin/livelog"
+        signingKeysDir: "/etc/generic-worker/signing-keys"
         taskclusterProxyExecutable: "/usr/local/bin/taskcluster-proxy"
         taskclusterProxyPort: 8080
         tasksDir: "/home"

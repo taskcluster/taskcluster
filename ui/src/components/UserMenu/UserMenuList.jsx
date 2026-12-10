@@ -1,10 +1,10 @@
 import React, { Component, Fragment } from 'react';
-import Avatar from '@material-ui/core/Avatar';
-import List from '@material-ui/core/List';
-import { withStyles } from '@material-ui/core/styles';
-import ListItemIcon from '@material-ui/core/ListItemIcon';
-import ListItem from '@material-ui/core/ListItem';
-import ListItemText from '@material-ui/core/ListItemText';
+import Avatar from '@mui/material/Avatar';
+import List from '@mui/material/List';
+import withStyles from '../../utils/withStyles';
+import ListItemIcon from '@mui/material/ListItemIcon';
+import ListItemButton from '@mui/material/ListItemButton';
+import ListItemText from '@mui/material/ListItemText';
 import AccountCircleIcon from 'mdi-react/AccountCircleIcon';
 import SignInDialog from '../SignInDialog';
 import { withAuth } from '../../utils/Auth';
@@ -18,7 +18,7 @@ import username from '../../utils/username';
   },
   userMenu: {
     [theme.breakpoints.up('sm')]: {
-      padding: `${theme.spacing(0.5)}px ${theme.spacing(2)}px`,
+      padding: `${theme.spacing(0.5)} ${theme.spacing(2)}`,
     },
   },
   text: {
@@ -52,8 +52,7 @@ export default class UserMenuList extends Component {
       return (
         <Fragment>
           <List component="nav">
-            <ListItem
-              button
+            <ListItemButton
               aria-haspopup="true"
               aria-controls="user-menu"
               aria-label="user menu"
@@ -62,13 +61,15 @@ export default class UserMenuList extends Component {
                 <AccountCircleIcon />
               </ListItemIcon>
               <ListItemText
-                primaryTypographyProps={{
-                  variant: 'body1',
-                  className: classes.text,
-                }}
                 primary="Sign In"
+                slotProps={{
+                  primary: {
+                    variant: 'body1',
+                    className: classes.text,
+                  },
+                }}
               />
-            </ListItem>
+            </ListItemButton>
           </List>
           <SignInDialog open={signInDialogOpen} onClose={onSignInDialogClose} />
         </Fragment>
@@ -79,9 +80,8 @@ export default class UserMenuList extends Component {
 
     return (
       <List component="nav">
-        <ListItem
+        <ListItemButton
           className={classes.userMenu}
-          button
           aria-haspopup="true"
           aria-controls="user-menu"
           aria-label="user menu"
@@ -93,10 +93,12 @@ export default class UserMenuList extends Component {
           )}
           <ListItemText
             primary={profileName}
-            primaryTypographyProps={{ className: classes.username }}
             title={profileName}
+            slotProps={{
+              primary: { className: classes.username },
+            }}
           />
-        </ListItem>
+        </ListItemButton>
       </List>
     );
   }

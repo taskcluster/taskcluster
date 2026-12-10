@@ -4,7 +4,6 @@ import { oneOfType, object, string, func, bool } from 'prop-types';
 import {
   ButtonBase,
   Switch,
-  withStyles,
   Paper,
   FormGroup,
   FormControlLabel,
@@ -14,24 +13,22 @@ import {
   ListItem,
   ListSubheader,
   List,
-} from '@material-ui/core';
+} from '@mui/material';
+import withStyles from '../../utils/withStyles';
 import ClockOutlineIcon from 'mdi-react/ClockOutlineIcon';
 import RunIcon from 'mdi-react/RunIcon';
 import TimerSandIcon from 'mdi-react/TimerSandIcon';
 import CloseIcon from 'mdi-react/CloseIcon';
-import green from '@material-ui/core/colors/green';
-import purple from '@material-ui/core/colors/purple';
-import red from '@material-ui/core/colors/red';
 import { titleCase } from 'title-case';
 import classNames from 'classnames';
 import MessageAlertIcon from 'mdi-react/MessageAlertIcon';
 import ContentSaveIcon from 'mdi-react/ContentSaveIcon';
 import DeleteIcon from 'mdi-react/DeleteIcon';
 import CodeEditor from '../CodeEditor';
-import TextField from '../TextField';
+import TextField from '@mui/material/TextField';
 import MarkdownTextArea from '../MarkdownTextArea';
 import DialogAction from '../DialogAction';
-import Button from '../Button';
+import Fab from '../Fab';
 import isWorkerTypeNameValid from '../../utils/isWorkerTypeNameValid';
 import {
   WorkerManagerWorkerPoolSummary,
@@ -53,26 +50,12 @@ import {
 import SpeedDialAction from '../SpeedDialAction';
 import SpeedDial from '../SpeedDial';
 
+import { green, purple, red } from '@mui/material/colors';
+
 @withRouter
 @withStyles(theme => ({
   saveIcon: {
     ...theme.mixins.successIcon,
-  },
-  deleteIcon: {
-    ...theme.mixins.errorIcon,
-  },
-  deleteTooltipLabel: {
-    backgroundColor: theme.mixins.errorIcon.backgroundColor,
-  },
-  createIconSpan: {
-    ...theme.mixins.fab,
-    ...theme.mixins.actionButton,
-  },
-  saveIconSpan: {
-    ...theme.mixins.fab,
-    bottom: theme.spacing(2),
-    right: theme.spacing(11),
-    ...theme.mixins.actionButton,
   },
   dropdown: {
     minWidth: 200,
@@ -92,7 +75,7 @@ import SpeedDial from '../SpeedDial';
     alignItems: 'center',
     padding: theme.spacing(2),
     paddingBottom: theme.spacing(1),
-    margin: `0 0 ${theme.spacing(1)}px 0`,
+    margin: `0 0 ${theme.spacing(1)} 0`,
     display: 'flex',
     flexWrap: 'wrap',
     listStyle: 'none',
@@ -616,6 +599,7 @@ export default class WMWorkerPoolEditor extends Component {
               }
               secondary={
                 <CodeEditor
+                  mode="json"
                   value={workerPool.config}
                   onChange={this.handleEditorChange}
                   lint
@@ -625,20 +609,16 @@ export default class WMWorkerPoolEditor extends Component {
           </ListItem>
         </List>
 
-        <Button
-          spanProps={{
-            className: isNewWorkerPool
-              ? classes.createIconSpan
-              : classes.saveIconSpan,
-          }}
+        <Fab
+          slot={isNewWorkerPool ? 0 : 1}
           name="saveRequest"
           disabled={!this.isValid() || !isWorkerPoolDirty}
-          tooltipProps={{ title: 'Save Worker Pool' }}
+          tooltip="Save Worker Pool"
+          requiresAuth
           onClick={this.handleOnClick}
-          classes={{ root: classes.saveIcon }}
-          variant="circular">
+          classes={{ root: classes.saveIcon }}>
           <ContentSaveIcon />
-        </Button>
+        </Fab>
 
         {!isNewWorkerPool && (
           <SpeedDial>
@@ -648,10 +628,7 @@ export default class WMWorkerPoolEditor extends Component {
               icon={<DeleteIcon />}
               onClick={onDialogActionOpen}
               tooltipTitle="Delete"
-              classes={{
-                icon: classes.deleteIcon,
-                staticTooltipLabel: classes.deleteTooltipLabel,
-              }}
+              color="error"
               FabProps={{ disabled: actionLoading }}
             />
           </SpeedDial>

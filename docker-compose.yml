@@ -6,7 +6,7 @@ networks:
     driver: bridge
 services:
   rabbitmq:
-    image: rabbitmq:4.2.2-management
+    image: rabbitmq:4.4.1-management
     networks:
       - local
     healthcheck:
@@ -327,6 +327,22 @@ services:
     env_file: ./docker/env/.github
     command:
       - github/sync
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    profiles:
+      - cron
+      - github
+      - github-cron
+  github-cron-expireBuilds:
+    image: ${IMAGE}
+    networks:
+      - local
+    env_file: ./docker/env/.github
+    command:
+      - github/expireBuilds
     depends_on:
       rabbitmq:
         condition: service_healthy

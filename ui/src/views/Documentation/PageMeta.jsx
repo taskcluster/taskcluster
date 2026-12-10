@@ -2,15 +2,14 @@ import React, { Component, Fragment } from 'react';
 import { join } from 'path';
 import { func } from 'prop-types';
 import classNames from 'classnames';
-import { withStyles } from '@material-ui/core/styles';
+import withStyles from '../../utils/withStyles';
 import PageNavigation from '../../components/PageNavigation';
 import { docsPageInfo } from '../../utils/prop-types';
-import removeReadmeFromPath from '../../utils/removeReadmeFromPath';
 import { DOCS_PATH_PREFIX } from '../../utils/constants';
 
 @withStyles(theme => ({
   divider: {
-    margin: `${theme.spacing(3)}px 0`,
+    margin: `${theme.spacing(3)} 0`,
   },
   pageNavigation: {
     display: 'flex',
@@ -19,8 +18,8 @@ import { DOCS_PATH_PREFIX } from '../../utils/constants';
     left: 0,
     right: 0,
     position: 'absolute',
-    [theme.breakpoints.down('sm')]: {
-      width: `calc(100% - ${theme.spacing(6)}px)`,
+    [theme.breakpoints.down('md')]: {
+      width: `calc(100% - ${theme.spacing(6)})`,
       left: theme.spacing(3),
     },
   },
@@ -54,9 +53,7 @@ export default class PageMeta extends Component {
             })}>
             {hasPreviousPage && (
               <PageNavigation
-                to={removeReadmeFromPath(
-                  join(DOCS_PATH_PREFIX, pageInfo.prev.path)
-                )}
+                to={join(DOCS_PATH_PREFIX, pageInfo.prev.path)}
                 variant="prev"
                 aria-label="Previous Page">
                 {pageInfo.prev.title}
@@ -64,9 +61,7 @@ export default class PageMeta extends Component {
             )}
             {hasNextPage && (
               <PageNavigation
-                to={removeReadmeFromPath(
-                  join(DOCS_PATH_PREFIX, pageInfo.next.path)
-                )}
+                to={join(DOCS_PATH_PREFIX, pageInfo.next.path)}
                 variant="next"
                 aria-label="Next Page">
                 {pageInfo.next.title}

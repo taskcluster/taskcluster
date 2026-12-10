@@ -17,35 +17,28 @@ native executable.
 See [releases page](https://github.com/taskcluster/taskcluster/releases)
 and choose a download that matches your platform.
 
-> **Note:** FreeBSD builds are **experimental**. The `--allowed-user`
-> and `--allowed-network` connection-verification options are not
-> implemented on FreeBSD; the proxy will refuse to start if either is
-> set on that platform.
-
 ## Download source and install via `go get`
 
 Alternatively you can build and install from source. For this it is recommended
 you install the latest version of go (golang) first.
 
 ```sh
-go get github.com/taskcluster/taskcluster/v115/tools/taskcluster-proxy
+go get github.com/taskcluster/taskcluster/v118/tools/taskcluster-proxy
 ```
 
 ## Building
 
 If you make source changes, you can rebuild the taskcluster-proxy executable.
-This will build and install it under `${GOPATH}/bin`.
-
-To build for just your own platform:
+To build and install it under `${GOPATH}/bin` for just your own platform:
 
 ```
-$ ./build.sh
+$ go install .
 ```
 
-To build for all supported platforms, add `-a`:
+To build for all supported platforms into a directory (defaults to the current directory):
 
 ```
-$ ./build.sh -a
+$ ./build.sh <output-dir>
 ```
 
 ## Testing
@@ -53,11 +46,9 @@ $ ./build.sh -a
 To run the full test suites you will need to set the `TASKCLUSTER_ROOT_URL` environment variable to point to a running Taskcluster deployment.
 It doesn't matter which one!
 
-Running tests is a feature of the build.sh script, and requires the `-t` flag:
-
 ```
 $ export TASKCLUSTER_ROOT_URL='......'
-$ ./build.sh -t
+$ go test -race ./...
 ```
 
 ## Passing credentials via command line options
@@ -157,8 +148,10 @@ Note that the `X-Taskcluster-` headers return some useful debugging information.
 The proxy runs fine natively, but if you wish, you can also create a docker image to run it in.
 
 ```sh
-./dockerbuild.sh 'taskcluster/taskcluster-proxy:latest'
+yarn build --target taskcluster-proxy
 ```
+
+Run this from the repository root. It builds the binaries and the `taskcluster/taskcluster-proxy` image from `infrastructure/docker/taskcluster-proxy/Dockerfile`.
 
 This will create a container with the proxy configured to run on port __80__
 (not the native default, which is 8080).

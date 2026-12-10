@@ -1,5 +1,5 @@
 import React from 'react';
-import { withStyles } from '@material-ui/core/styles';
+import withStyles from '../../../../utils/withStyles';
 import { THEME } from '../../../../utils/constants';
 
 const styles = theme => ({
@@ -15,7 +15,7 @@ const styles = theme => ({
     borderCollapse: 'collapse',
     borderSpacing: 0,
     overflowX: 'auto',
-    overflow: 'hidden',
+    overflowY: 'hidden',
     '& thead': {
       display: 'table-header-group',
       color: theme.palette.text.secondary,
@@ -35,7 +35,7 @@ const styles = theme => ({
       fontSize: theme.typography.pxToRem(13),
       fontWeight: theme.typography.fontWeightRegular,
       borderBottom: `1px solid ${
-        theme.palette.type === 'dark'
+        theme.palette.mode === 'dark'
           ? THEME.TEN_PERCENT_WHITE
           : THEME.TEN_PERCENT_BLACK
       }`,

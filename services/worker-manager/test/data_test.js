@@ -3,7 +3,7 @@ import sinon from 'sinon';
 import helper from './helper.js';
 import testing from '@taskcluster/lib-testing';
 import taskcluster from '@taskcluster/client';
-import { Worker, WorkerPool, WorkerPoolError, WorkerPoolStats } from '../src/data.js';
+import { Worker, WorkerPool, WorkerPoolError, WorkerPoolStats, truncateText } from '../src/data.js';
 
 helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
   helper.withDb(mock, skipping);
@@ -252,6 +252,44 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
     });
   });
 
+  test('WorkerPoolStats counts recent launch successes by launch config', async () => {
+    const recentSince = new Date(Date.now() - 15 * 60 * 1000);
+    const wps = new WorkerPoolStats('wp/id', {}, { recentSince });
+    const recent = new Date(Date.now() - 5 * 60 * 1000);
+    const old = new Date(Date.now() - 30 * 60 * 1000);
+    const running = (launchConfigId, created, lastModified, capacity = 1) =>
+      new Worker({ capacity, state: Worker.states.RUNNING, launchConfigId, created, lastModified });
+
+    // counted: running, registered recently, has a launch config
+    wps.updateFromWorker(running('lc-1', recent, recent, 4));
+    // counted: slow to boot, created before the window but registered inside it
+    wps.updateFromWorker(running('lc-1', old, recent));
+    // not counted: registered before the window
+    wps.updateFromWorker(running('lc-1', old, old));
+    // not counted: not registered yet
+    wps.updateFromWorker(
+      new Worker({ capacity: 1, state: Worker.states.REQUESTED, launchConfigId: 'lc-2', lastModified: recent })
+    );
+    // not counted: stopping
+    wps.updateFromWorker(
+      new Worker({ capacity: 1, state: Worker.states.STOPPING, launchConfigId: 'lc-2', lastModified: recent })
+    );
+
+    // counts workers, not capacity
+    assert.equal(wps.successesByLaunchConfig.get('lc-1'), 2);
+    assert.equal(wps.successesByLaunchConfig.has('lc-2'), false);
+    assert.equal(wps.successesByLaunchConfig.size, 1);
+  });
+
+  test('WorkerPoolStats without recentSince does not count successes', async () => {
+    const wps = new WorkerPoolStats('wp/id', {});
+    wps.updateFromWorker(
+      new Worker({ capacity: 1, state: Worker.states.RUNNING, launchConfigId: 'lc-1', lastModified: new Date() })
+    );
+    assert.equal(wps.recentSince, null);
+    assert.equal(wps.successesByLaunchConfig.size, 0);
+  });
+
   suite('Worker.updateInstanceFields', () => {
     test('preserves queue fields when undefined', () => {
       const worker = Worker.fromApi({
@@ -351,6 +389,32 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
     test('returns undefined for a missing pool', async () => {
       assert.equal(await WorkerPool.get(helper.db, 'no/such'), undefined);
       assert.equal(await WorkerPool.get(helper.db, 'no/such', { includeStats: true }), undefined);
+    });
+  });
+
+  suite('truncateText', () => {
+    test('truncateText boundaries', () => {
+      assert.equal(truncateText('a'.repeat(100), 100), 'a'.repeat(100));
+      for (const len of [101, 150, 30000]) {
+        const out = truncateText('a'.repeat(len), 100);
+        assert(out.length <= 100, `len ${len} -> ${out.length}`);
+        assert.match(out, /…\[truncated \d+ chars\]$/);
+      }
+    });
+
+    test('truncateText does not split surrogate pairs', () => {
+      for (let len = 90; len < 110; len++) {
+        const out = truncateText('😀'.repeat(200), len);
+        assert(out.length <= len);
+        assert.doesNotMatch(out, /[\ud800-\udbff](?![\udc00-\udfff])/);
+        assert.doesNotMatch(out, /(?<![\ud800-\udbff])[\udc00-\udfff]/);
+      }
+    });
+
+    test('truncateText does not fail on non-strings', () => {
+      for (const smth of ['', null, undefined, false]) {
+        assert.equal(smth, truncateText(smth, 1));
+      }
     });
   });
 });

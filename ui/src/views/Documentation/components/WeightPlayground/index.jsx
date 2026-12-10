@@ -1,15 +1,15 @@
 import React, { useState } from 'react';
-import { withStyles } from '@material-ui/core/styles';
-import Table from '@material-ui/core/Table';
-import TableHead from '@material-ui/core/TableHead';
-import TableRow from '@material-ui/core/TableRow';
-import TableCell from '@material-ui/core/TableCell';
-import TableBody from '@material-ui/core/TableBody';
-import TextField from '@material-ui/core/TextField';
-import LinearProgress from '@material-ui/core/LinearProgress';
-import IconButton from '@material-ui/core/IconButton';
-import Button from '@material-ui/core/Button';
-import Typography from '@material-ui/core/Typography';
+import withStyles from '../../../../utils/withStyles';
+import Table from '@mui/material/Table';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
+import TableCell from '@mui/material/TableCell';
+import TableBody from '@mui/material/TableBody';
+import TextField from '@mui/material/TextField';
+import LinearProgress from '@mui/material/LinearProgress';
+import IconButton from '@mui/material/IconButton';
+import Button from '@mui/material/Button';
+import Typography from '@mui/material/Typography';
 import DeleteIcon from 'mdi-react/DeleteIcon';
 import PlusIcon from 'mdi-react/PlusIcon';
 import computeWeightDistribution from './utils';
@@ -27,9 +27,9 @@ const styles = theme => ({
     height: 10,
     borderRadius: 5,
     minWidth: 80,
-    '& .MuiLinearProgress-barColorPrimary': {
+    '&.MuiLinearProgress-colorPrimary > .MuiLinearProgress-bar': {
       backgroundColor:
-        theme.palette.type === 'dark'
+        theme.palette.mode === 'dark'
           ? theme.palette.primary.light
           : theme.palette.primary.dark,
     },
@@ -96,9 +96,11 @@ function WeightPlayground({ classes }) {
                     onChange={e =>
                       handleWeightChange(config.id, e.target.value)
                     }
-                    inputProps={{ min: 0, max: 1, step: 0.1 }}
                     size="small"
                     variant="outlined"
+                    slotProps={{
+                      htmlInput: { min: 0, max: 1, step: 0.1 },
+                    }}
                   />
                 </TableCell>
                 <TableCell>

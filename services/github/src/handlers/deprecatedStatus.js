@@ -12,7 +12,7 @@ export async function deprecatedStatusHandler(message) {
   let debug = makeDebug(this.monitor, { taskGroupId });
   debug(`Statuses API. Handling state change for task-group ${taskGroupId}`);
 
-  const [build] = await this.context.db.fns.get_github_build_pr(taskGroupId);
+  const [build] = await this.context.db.fns.get_github_build_2(taskGroupId);
   if (!build) {
     debug('no status to update..');
     return;

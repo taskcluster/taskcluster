@@ -7,30 +7,24 @@ let capturedItemKey = null;
 let capturedItemData = null;
 
 vi.mock('react-window', () => ({
-  FixedSizeList: vi.fn(
-    ({ children: Children, itemData, itemKey, itemCount }) => {
-      capturedItemKey = itemKey;
-      capturedItemData = itemData;
+  List: ({ rowComponent: Row, rowProps, rowKey, rowCount }) => {
+    capturedItemKey = rowKey;
+    capturedItemData = rowProps;
 
-      const items = [];
+    const items = [];
 
-      for (let i = 0; i < Math.min(3, itemCount); i += 1) {
-        const key = itemKey ? itemKey(i, itemData) : i;
+    for (let i = 0; i < Math.min(3, rowCount); i += 1) {
+      const key = rowKey ? rowKey(i, rowProps) : i;
 
-        items.push(
-          <div key={key} data-testid={`item-${i}`} data-item-key={key}>
-            <Children data={itemData} index={i} style={{}} />
-          </div>
-        );
-      }
-
-      return <div data-testid="virtual-list">{items}</div>;
+      items.push(
+        <div key={key} data-testid={`item-${i}`} data-item-key={key}>
+          <Row {...rowProps} index={i} style={{}} />
+        </div>
+      );
     }
-  ),
-}));
 
-vi.mock('react-virtualized', () => ({
-  WindowScroller: ({ children }) => children({}),
+    return <div data-testid="virtual-list">{items}</div>;
+  },
 }));
 
 const createMockTask = (taskId, name, state, started, resolved = null) => ({
@@ -51,15 +45,15 @@ describe('TaskGroupTable', () => {
   });
 
   const mockTasks = [
-    createMockTask('task-1', 'A-Task', 'running', '2025-01-01T00:00:00Z', null),
+    createMockTask('task-1', 'A-Task', 'RUNNING', '2025-01-01T00:00:00Z', null),
     createMockTask(
       'task-2',
       'B-Task',
-      'completed',
+      'COMPLETED',
       '2025-01-01T00:00:00Z',
       '2025-01-01T00:05:00Z'
     ),
-    createMockTask('task-3', 'C-Task', 'running', '2025-01-01T00:00:00Z', null),
+    createMockTask('task-3', 'C-Task', 'RUNNING', '2025-01-01T00:00:00Z', null),
   ];
 
   it('should use taskId as itemKey for proper component lifecycle on filter change', () => {
@@ -67,7 +61,6 @@ describe('TaskGroupTable', () => {
       <MemoryRouter>
         <TaskGroupTable
           taskGroupConnection={{ edges: mockTasks, pageInfo: {} }}
-          filter=""
           searchTerm=""
         />
       </MemoryRouter>
@@ -86,7 +79,6 @@ describe('TaskGroupTable', () => {
       <MemoryRouter>
         <TaskGroupTable
           taskGroupConnection={{ edges: mockTasks, pageInfo: {} }}
-          filter=""
           searchTerm=""
         />
       </MemoryRouter>
@@ -99,7 +91,7 @@ describe('TaskGroupTable', () => {
       <MemoryRouter>
         <TaskGroupTable
           taskGroupConnection={{ edges: mockTasks, pageInfo: {} }}
-          filter="running"
+          filter="RUNNING"
           searchTerm=""
         />
       </MemoryRouter>

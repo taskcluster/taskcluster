@@ -3,6 +3,7 @@ const debug = debugFactory('test:claim-work');
 import assert from 'node:assert';
 import slugid from 'slugid';
 import taskcluster from '@taskcluster/client';
+import { makeRequest } from '@taskcluster/client/src/client.js';
 import assume from 'assume';
 import helper from './helper.js';
 import testing from '@taskcluster/lib-testing';
@@ -54,6 +55,37 @@ helper.secrets.mockSuite(testing.suiteName(), ['aws'], (mock, skipping) => {
     });
     assert(result.tasks.length === 0, 'Did not expect any claims');
     assert(Date.now() - started >= 20 * 1000, 'Expected 20s sleep');
+  });
+
+  test('claimWork from empty queue returns early on server shutdown', async () => {
+    helper.scopes(
+      `queue:claim-work:${taskQueueId}`,
+      'queue:worker-id:my-worker-group-extended-extended/my-worker-extended-extended'
+    );
+
+    // swap in a controller we can abort without stopping the server
+    const { locals } = (await helper.load('server')).app;
+    const original = locals.shutdownController;
+    locals.shutdownController = new AbortController();
+    try {
+      const started = Date.now();
+      const url = helper.queue.buildUrl(helper.queue.claimWork, taskQueueId);
+      const claim = makeRequest(helper.queue, 'post', url, {
+        workerGroup: 'my-worker-group-extended-extended',
+        workerId: 'my-worker-extended-extended',
+        tasks: 2,
+      });
+      await testing.sleep(1000);
+      locals.shutdownController.abort();
+
+      const response = await claim;
+      assert.equal(response.request.options.agent.http.keepAlive, true);
+      assert.equal(response.headers.connection, 'close');
+      assert.deepEqual(response.body.tasks, []);
+      assert(Date.now() - started < 10 * 1000, 'Expected reply well before the 20s timeout');
+    } finally {
+      locals.shutdownController = original;
+    }
   });
 
   test('claimWork requires scopes', async () => {

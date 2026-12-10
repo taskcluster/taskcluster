@@ -3,8 +3,8 @@ import { arrayOf } from 'prop-types';
 import { ErrorBoundary } from 'react-error-boundary';
 import { HelmetProvider } from 'react-helmet-async';
 import { init as initSentry } from '@sentry/browser';
-import { MuiThemeProvider } from '@material-ui/core/styles';
-import CssBaseline from '@material-ui/core/CssBaseline';
+import { ThemeProvider } from '@mui/material/styles';
+import CssBaseline from '@mui/material/CssBaseline';
 import Main from './Main';
 import { ToggleThemeContext } from '../utils/ToggleTheme';
 import { AuthContext } from '../utils/Auth';
@@ -18,11 +18,11 @@ import { route } from '../utils/prop-types';
 import AuthController from '../auth/AuthController';
 import './index.css';
 
-function OuterErrorPanel(props) {
+function OuterErrorPanel({ error }) {
   return (
-    <MuiThemeProvider theme={theme.darkTheme}>
-      <ErrorPanel {...props} />
-    </MuiThemeProvider>
+    <ThemeProvider theme={theme.darkTheme}>
+      <ErrorPanel error={error} dismissible={false} />
+    </ThemeProvider>
   );
 }
 
@@ -114,16 +114,16 @@ export default class App extends Component {
   toggleTheme = () => {
     this.setState({
       theme:
-        this.state.theme.palette.type === 'dark'
+        this.state.theme.palette.mode === 'dark'
           ? theme.lightTheme
           : theme.darkTheme,
     });
     const newTheme =
-      this.state.theme && this.state.theme.palette.type === 'dark'
+      this.state.theme && this.state.theme.palette.mode === 'dark'
         ? theme.lightTheme
         : theme.darkTheme;
 
-    db.userPreferences.put(newTheme.palette.type, 'theme');
+    db.userPreferences.put(newTheme.palette.mode, 'theme');
     this.setState({ theme: newTheme });
   };
 
@@ -145,7 +145,7 @@ export default class App extends Component {
             <TaskclusterClientContext.Provider
               value={this.createTaskclusterClient}>
               <ToggleThemeContext.Provider value={this.toggleTheme}>
-                <MuiThemeProvider theme={theme}>
+                <ThemeProvider theme={theme}>
                   <CssBaseline />
                   <ErrorBoundary
                     FallbackComponent={ErrorPanel}
@@ -160,7 +160,7 @@ export default class App extends Component {
                       routes={routes}
                     />
                   </ErrorBoundary>
-                </MuiThemeProvider>
+                </ThemeProvider>
               </ToggleThemeContext.Provider>
             </TaskclusterClientContext.Provider>
           </AuthContext.Provider>
