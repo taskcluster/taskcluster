@@ -25,8 +25,8 @@ tasks:
           mount-point: /builds/worker/checkouts
     run:
       command: >-
-        corepack pnpm install &&
-        corepack pnpm lint
+        corepack pnpm install --frozen-lockfile --ignore-scripts --filter ".>@biomejs/biome" &&
+        PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false corepack pnpm lint
   golang:
     description: go lint
     priority: very-high
@@ -36,9 +36,7 @@ tasks:
         - name: taskcluster
           mount-point: /builds/worker/checkouts
     run:
-      command: >-
-        corepack pnpm install &&
-        corepack pnpm lint:go
+      command: PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false corepack pnpm lint:go
   python:
     description: python flake8
     worker:
@@ -47,6 +45,4 @@ tasks:
         - name: taskcluster
           mount-point: /builds/worker/checkouts
     run:
-      command: >-
-        corepack pnpm install &&
-        corepack pnpm lint:py
+      command: PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false corepack pnpm lint:py
