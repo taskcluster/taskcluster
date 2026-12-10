@@ -22,3 +22,11 @@ func makeReadableByOthers(t *testing.T, path string) {
 		t.Fatalf("Failed to chmod %s: %v", path, err)
 	}
 }
+
+// makeWritableByOthers lets every user change path.
+func makeWritableByOthers(t *testing.T, path string) {
+	t.Helper()
+	if err := os.Chmod(path, 0777); err != nil {
+		t.Fatalf("Failed to chmod %s: %v", path, err)
+	}
+}
