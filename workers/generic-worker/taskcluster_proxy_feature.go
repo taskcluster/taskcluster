@@ -109,7 +109,7 @@ func (l *TaskclusterProxyTask) Start() *CommandExecutionError {
 	case "docker-bridge":
 		// Create a per-task Docker network for isolation. Each container
 		// will only be able to reach its own tc-proxy instance.
-		networkName := fmt.Sprintf("gw-task-%s-%d", l.task.TaskID[:12], l.task.RunID)
+		networkName := fmt.Sprintf("gw-task-%s-%d", l.task.TaskID, l.task.RunID)
 		createArgs := []string{"network", "create"}
 		if dockerDefaultBridgeHasIPv6() {
 			createArgs = append(createArgs, "--ipv6")
