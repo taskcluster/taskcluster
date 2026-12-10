@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -17,6 +18,10 @@ var writers = map[string]func(string, []byte) error{
 // A reader that opened the file before it was rewritten must not see the new
 // content through its existing handle.
 func TestWriteDoesNotReachExistingReaders(t *testing.T) {
+	// on Windows, the open handle may stop the file being replaced at all
+	defer func(delays []time.Duration) { renameRetryDelays = delays }(renameRetryDelays)
+	renameRetryDelays = []time.Duration{10 * time.Millisecond}
+
 	for name, write := range writers {
 		t.Run(name, func(t *testing.T) {
 			filename := filepath.Join(t.TempDir(), "file")
