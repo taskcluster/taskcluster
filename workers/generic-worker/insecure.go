@@ -77,8 +77,11 @@ func (task *TaskRun) newCommandForInteractive(cmd []string, env []string, ctx co
 	} else {
 		processCmd, err = process.NewCommandContext(ctx, cmd, task.TaskDir(), env)
 	}
-
-	return processCmd.Cmd, err
+	if err != nil {
+		return nil, err
+	}
+	resolveProgramAsTaskUser(processCmd.Cmd, task.pd)
+	return processCmd.Cmd, nil
 }
 
 func (task *TaskRun) formatCommand(index int) string {
@@ -140,6 +143,7 @@ func (task *TaskRun) generateCommand(index int) error {
 }
 
 func (task *TaskRun) prepareCommand(index int) *CommandExecutionError {
+	resolveProgramAsTaskUser(task.Commands[index].Cmd, task.pd)
 	return nil
 }
 
