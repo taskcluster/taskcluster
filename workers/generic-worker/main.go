@@ -97,7 +97,17 @@ func initialiseFeatures() (err error) {
 		&TaskTimerFeature{},
 		&CommandExecutorFeature{},
 	)
+	return initialiseEnabledFeatures(features)
+}
+
+// initialiseEnabledFeatures calls Initialise on each enabled feature. Disabled
+// features are never used, so they are not initialised.
+func initialiseEnabledFeatures(features []Feature) error {
 	for _, feature := range features {
+		if !feature.IsEnabled() {
+			log.Printf("Skipping initialisation of disabled feature %v", feature.Name())
+			continue
+		}
 		log.Printf("Initialising feature %v...", feature.Name())
 		err := feature.Initialise()
 		if err != nil {
@@ -105,7 +115,7 @@ func initialiseFeatures() (err error) {
 			return err
 		}
 	}
-	log.Print("All features initialised.")
+	log.Print("All enabled features initialised.")
 	return nil
 }
 

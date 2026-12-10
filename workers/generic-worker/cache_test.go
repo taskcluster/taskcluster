@@ -752,7 +752,7 @@ func TestGarbageCollectionSweepsCachesDir(t *testing.T) {
 	}
 	fileCaches = FileCacheMap{}
 
-	if err := garbageCollection(false); err != nil {
+	if err := (&MountsFeature{}).ReclaimDiskSpace(false); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(known); err != nil {

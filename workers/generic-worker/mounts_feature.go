@@ -35,11 +35,11 @@ var (
 	// downloaded from. The map values are the paths of the downloaded files
 	// relative to the downloads directory specified in the global config file
 	// on the worker.
-	fileCaches FileCacheMap
+	fileCaches = FileCacheMap{}
 	// writable directory caches that may be preloaded or initially empty. Note
 	// a preloaded cache will have an associated file cache for the archive it
 	// was created from. The key is the cache name.
-	directoryCaches CacheMap
+	directoryCaches = CacheMap{}
 	// we track this in order to reduce number of results we get back from
 	// purge cache service
 	lastQueriedPurgeCacheService time.Time
@@ -692,55 +692,39 @@ func (taskMount *TaskMount) initIndexClient() {
 	)
 }
 
-// Here the order is important. We want to delete file caches before we delete
-// writable directory caches, since writable directory caches are typically the
-// result of a compilation, which is slow, whereas downloading files is
-// relatively quick in comparison.
-func garbageCollection(tasksRunning bool) error {
-	// Collect eviction candidates under the lock, then release it before
-	// running potentially slow docker commands (#7).
-	// SortedResources only returns available (not in-use) entries
-	cacheMutex.Lock()
-	sweepUnknownContent(config.CachesDir, directoryCaches)
-	fileResources := fileCaches.SortedResources()
-	cacheMutex.Unlock()
-
-	err := runGarbageCollection(fileResources, tasksRunning)
-	if err != nil {
-		return err
-	}
-
+// ReclaimDiskSpace deletes unknown content in config.CachesDir, then evicts
+// available caches until there is enough free disk space, and finally evicts
+// available directory caches beyond config.Capacity per cache name.
+//
+// File caches are evicted before writable directory caches, since writable
+// directory caches are typically the result of a compilation, which is slow,
+// whereas downloading files is relatively quick in comparison.
+func (feature *MountsFeature) ReclaimDiskSpace(_ bool) error {
 	cacheMutex.Lock()
 	defer cacheMutex.Unlock()
+	sweepUnknownContent(config.CachesDir, directoryCaches)
+	defer trimPoolExcess()
 
-	currentFreeSpace, err := freeDiskSpaceBytes(config.TasksDir)
-	if err != nil {
-		return fmt.Errorf("could not calculate free disk space in dir %v due to error %#v", config.TasksDir, err)
+	enough, err := enoughFreeDiskSpace()
+	if err != nil || enough {
+		return err
 	}
-	if currentFreeSpace >= requiredSpaceBytes() {
-		trimPoolExcess()
-		return nil
-	}
+	log.Printf("Not enough free disk space in %v, evicting caches", config.TasksDir)
 
 	// SortedResources only returns available (not in-use) entries
-	dirResources := directoryCaches.SortedResources()
-	for _, res := range dirResources {
-		cache := res.(*Cache)
-		if evictErr := cache.Evict(nil); evictErr != nil {
-			log.Printf("WARNING: could not evict cache %v: %v", cache.Key, evictErr)
-		}
-
-		currentFreeSpace, err = freeDiskSpaceBytes(config.TasksDir)
-		if err != nil {
-			return fmt.Errorf("could not calculate free disk space in dir %v due to error %#v", config.TasksDir, err)
-		}
-		if currentFreeSpace >= requiredSpaceBytes() {
-			trimPoolExcess()
-			return nil
+	for _, resources := range []Resources{fileCaches.SortedResources(), directoryCaches.SortedResources()} {
+		for _, res := range resources {
+			cache := res.(*Cache)
+			if evictErr := cache.Evict(nil); evictErr != nil {
+				log.Printf("WARNING: could not evict cache %v: %v", cache.Key, evictErr)
+			}
+			enough, err = enoughFreeDiskSpace()
+			if err != nil || enough {
+				return err
+			}
 		}
 	}
-
-	return fmt.Errorf("not able to free up enough disk space - require %v bytes, but only have %v bytes - and nothing left to delete", requiredSpaceBytes(), currentFreeSpace)
+	return nil
 }
 
 // called when a task starts

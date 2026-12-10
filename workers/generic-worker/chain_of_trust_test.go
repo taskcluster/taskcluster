@@ -153,6 +153,16 @@ func TestNewKeypairsRefusesWritableDir(t *testing.T) {
 	}
 }
 
+// A worker with Chain of Trust disabled must not need a signing key.
+func TestChainOfTrustDisabledNeedsNoKey(t *testing.T) {
+	setup(t)
+	config.EnableChainOfTrust = false
+	config.Ed25519SigningKeyLocation = filepath.Join(t.TempDir(), "missing")
+	if err := initialiseEnabledFeatures([]Feature{&ChainOfTrustFeature{}}); err != nil {
+		t.Fatalf("Expected no error with Chain of Trust disabled, got: %v", err)
+	}
+}
+
 // TestChainOfTrustUpload tests Chain of Trust artifacts signed with both
 // ed25519 and ML-DSA-65.
 func TestChainOfTrustUpload(t *testing.T) {

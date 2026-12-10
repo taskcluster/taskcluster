@@ -19,6 +19,16 @@ type (
 		DisabledReason() string
 	}
 
+	// DiskSpaceReclaimer is an optional interface for Features that hold
+	// resources on the worker, outlasting tasks, that can be deleted to free
+	// disk space. Before claiming tasks, the worker calls ReclaimDiskSpace on
+	// each enabled Feature that implements it, in the order task features are
+	// stopped (the reverse of the features list), until there is enough free
+	// space. tasksRunning reports whether any tasks are running.
+	DiskSpaceReclaimer interface {
+		ReclaimDiskSpace(tasksRunning bool) error
+	}
+
 	TaskFeature interface {
 		RequiredScopes() scopes.Required
 		ReservedArtifacts() []string
