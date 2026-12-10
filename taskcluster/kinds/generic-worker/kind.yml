@@ -58,6 +58,44 @@ tasks:
         - git clean -fd
         - cd tools/worker-runner
         - go test -v ./...
+  macos-taskcluster-proxy:
+    description: 'test taskcluster-proxy under macOS as well'
+    worker-type: gw-ci-macos
+    worker:
+      mounts:
+        - content:
+            url: 'https://go.dev/dl/{go_version}.darwin-arm64.tar.gz'
+          directory: '{go_version}'
+          format: tar.gz
+        - content:
+            url: 'https://github.com/golangci/golangci-lint/releases/download/v{golangci_lint_version}/golangci-lint-{golangci_lint_version}-darwin-arm64.tar.gz'
+          directory: golangci-lint
+          format: tar.gz
+    run:
+      command:
+        - |
+          set -vx
+          export CGO_ENABLED=0
+          export GOROOT="$(pwd)/$GO_VERSION/go"
+          export GOPATH="$(pwd)/gopath$GO_RELEASE"
+          export PATH="${{GOPATH}}/bin:${{GOROOT}}/bin:${{PATH}}"
+          git --version
+          go version
+          go env
+          git config --global --add safe.directory "$(pwd)/taskcluster"
+          if [ ! -d taskcluster/.git ]; then
+            git clone {head_repository} taskcluster
+          fi
+          cd taskcluster
+          git config advice.detachedHead false
+          git fetch {head_repository} "${{GITHUB_SHA}}"
+          git checkout -f "${{GITHUB_SHA}}"
+          git reset --hard "${{GITHUB_SHA}}"
+          git clean -fd
+          cd tools/taskcluster-proxy
+          go vet ./...
+          go test -v ./...
+          ../../../golangci-lint/golangci-lint-$GOLANGCI_LINT_VERSION-*/golangci-lint run --timeout=5m
   format-source:
     description: |
       This task performs three formatting steps against the codebase, and
