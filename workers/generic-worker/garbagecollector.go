@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 )
 
 // A resource is something that can be deleted. Rating provides an indication
@@ -36,8 +37,7 @@ func (r Resources) Swap(i, j int) {
 // Mounts evicts caches. It returns an error if there is still not enough free
 // disk space afterwards.
 func garbageCollection(tasksRunning bool) error {
-	for i := len(features) - 1; i >= 0; i-- {
-		feature := features[i]
+	for _, feature := range slices.Backward(features) {
 		reclaimer, ok := feature.(DiskSpaceReclaimer)
 		if !ok || !feature.IsEnabled() {
 			continue
