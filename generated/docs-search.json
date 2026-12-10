@@ -2626,13 +2626,6 @@
   },
   {
     "element": "h3",
-    "id": "team-operations",
-    "path": "/reference/guide",
-    "subtitle": "Team Operations",
-    "title": "Guide to The Microservices"
-  },
-  {
-    "element": "h3",
     "id": "utility-services",
     "path": "/reference/guide",
     "subtitle": "Utility Services",

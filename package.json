@@ -71,7 +71,6 @@
     "hawk": "9.0.2",
     "hsts": "^2.1.0",
     "immutable": "^4.3.9",
-    "iterall": "^1.2.2",
     "js-yaml": "^5.5.0",
     "json-e": "^4.8.4",
     "json-parameterization": "^2.0.1",
@@ -84,7 +83,6 @@
     "matrix-js-sdk": "^41.8.0",
     "memorystore": "^1.6.8",
     "netmask": "^2.1.2",
-    "node-fetch": "^3.3.2",
     "node-forge": "^1.4.4",
     "nodemailer": "^10.6.1",
     "oauth2orize": "^1.11.0",
@@ -194,6 +192,5 @@
       "typescript",
       "@types/pg"
     ]
-  },
-  "heroku-run-build-script": true
+  }
 }

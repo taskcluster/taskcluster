@@ -1,5 +1,3 @@
-import { $$asyncIterator } from 'iterall';
-
 export default class EventIterator {
   /**
    * Wrapper around a PulseIterator that yields pulse messages, transforming
@@ -26,7 +24,7 @@ export default class EventIterator {
     return this.messageIterator.throw(error);
   }
 
-  [$$asyncIterator]() {
+  [Symbol.asyncIterator]() {
     return this;
   }
 }
