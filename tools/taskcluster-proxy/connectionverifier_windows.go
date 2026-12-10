@@ -159,7 +159,7 @@ func getProcessUserSID(pid uint32) (*windows.SID, error) {
 	if err != nil {
 		return nil, fmt.Errorf("OpenProcess: %w", err)
 	}
-	defer windows.CloseHandle(handle)
+	defer func() { _ = windows.CloseHandle(handle) }()
 
 	var token syscall.Token
 	err = syscall.OpenProcessToken(syscall.Handle(handle), syscall.TOKEN_QUERY, &token)
