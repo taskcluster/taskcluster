@@ -23,7 +23,7 @@ docker build -t generic-worker:latest .
 docker run --rm -it -v /path/to/config.json:/etc/generic-worker/config.json generic-worker:latest
 ```
 
-This builds generic-worker for a given architecture, installs needed binaries, generates ed25519 key.
+This builds generic-worker for a given architecture, installs needed binaries, generates Chain of Trust signing keys.
 On start shows sample config, if it wasn't mounted.
 
 Minimal `config.json` looks like this:
@@ -32,7 +32,7 @@ Minimal `config.json` looks like this:
 {
   "accessToken": "--access-token--",
   "clientId": "--client-id--",
-  "ed25519SigningKeyLocation": "/etc/generic-worker/ed25519_key",
+  "signingKeysDir": "/etc/generic-worker/signing-keys",
   "rootURL": "https://tc-root.url/",
   "workerId": "worker-id",
   "workerType": "worker-type",

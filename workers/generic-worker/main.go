@@ -234,6 +234,9 @@ func main() {
 	case arguments["new-ed25519-keypair"]:
 		err := generateEd25519Keypair(arguments["--file"].(string))
 		exitOnError(CANT_CREATE_ED25519_KEYPAIR, err, "Error generating ed25519 keypair %v for worker", arguments["--file"].(string))
+	case arguments["new-keypairs"]:
+		err := generateKeypairs(arguments["--dir"].(string), os.Stdout)
+		exitOnError(CANT_CREATE_KEYPAIRS, err, "Error generating keypairs in %v for worker", arguments["--dir"].(string))
 	case arguments["cat-file"]:
 		err := fileutil.CatFile(arguments["--cat-file"].(string), os.Stdout)
 		exitOnError(CANT_CAT_FILE, err, "Error writing file %v to stdout", arguments["--cat-file"].(string))

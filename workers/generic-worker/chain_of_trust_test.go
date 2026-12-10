@@ -3,35 +3,186 @@
 package main
 
 import (
+	"bytes"
 	"crypto/ed25519"
+	"crypto/mldsa"
 	"encoding/base64"
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/mcuadros/go-defaults"
 	tcclient "github.com/taskcluster/taskcluster/v118/clients/client-go"
 	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/fileutil"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/safefs"
 )
 
 func TestExitCodeMissingChainOfTrustKey(t *testing.T) {
 	setup(t)
-	config.Ed25519SigningKeyLocation = "some bad path"
+	config.Ed25519SigningKeyLocation = filepath.Join(trustedKeysDir(t), "missing")
 	exitCode := RunWorker()
 	if exitCode != MISSING_ED25519_PRIVATE_KEY {
 		t.Fatalf("Was expecting exit code %v but got exit code %v", MISSING_ED25519_PRIVATE_KEY, exitCode)
 	}
 }
 
+func TestExitCodeMissingChainOfTrustKeyInSigningKeysDir(t *testing.T) {
+	setup(t)
+	config.Ed25519SigningKeyLocation = ""
+	config.SigningKeysDir = trustedKeysDir(t)
+	exitCode := RunWorker()
+	if exitCode != MISSING_ED25519_PRIVATE_KEY {
+		t.Fatalf("Was expecting exit code %v but got exit code %v", MISSING_ED25519_PRIVATE_KEY, exitCode)
+	}
+}
+
+func TestExitCodeInvalidMLDSA65Key(t *testing.T) {
+	setup(t)
+	config.SigningKeysDir = trustedKeysDir(t)
+	if err := writePrivateFile(filepath.Join(config.SigningKeysDir, "mldsa65.key"), []byte("not a valid key"), false); err != nil {
+		t.Fatal(err)
+	}
+	exitCode := RunWorker()
+	if exitCode != INVALID_MLDSA65_PRIVATE_KEY {
+		t.Fatalf("Was expecting exit code %v but got exit code %v", INVALID_MLDSA65_PRIVATE_KEY, exitCode)
+	}
+}
+
+// TestExitCodeReadableChainOfTrustKey tests that the worker refuses to start,
+// rather than fixing the permissions, if others can read the key.
+func TestExitCodeReadableChainOfTrustKey(t *testing.T) {
+	setup(t)
+	makeReadableByOthers(t, config.Ed25519SigningKeyLocation)
+	if exitCode := RunWorker(); exitCode != INSECURE_PRIVATE_KEY {
+		t.Fatalf("Was expecting exit code %v but got exit code %v", INSECURE_PRIVATE_KEY, exitCode)
+	}
+}
+
+// TestExitCodeChainOfTrustKeyInWritableDir tests that the worker refuses to
+// use a key that others could have replaced.
+func TestExitCodeChainOfTrustKeyInWritableDir(t *testing.T) {
+	setup(t)
+	config.Ed25519SigningKeyLocation = copyTestKey(t, config.Ed25519SigningKeyLocation, worldWritableTempDir(t, "cot-key"))
+	if exitCode := RunWorker(); exitCode != INSECURE_PRIVATE_KEY {
+		t.Fatalf("Was expecting exit code %v but got exit code %v", INSECURE_PRIVATE_KEY, exitCode)
+	}
+}
+
+// TestExitCodePlantableMLDSA65Key tests that a missing ML-DSA-65 key is only
+// accepted if nobody else could create it.
+func TestExitCodePlantableMLDSA65Key(t *testing.T) {
+	setup(t)
+	config.SigningKeysDir = worldWritableTempDir(t, "cot-keys")
+	if exitCode := RunWorker(); exitCode != INSECURE_PRIVATE_KEY {
+		t.Fatalf("Was expecting exit code %v but got exit code %v", INSECURE_PRIVATE_KEY, exitCode)
+	}
+}
+
+// TestExitCodeSigningKeysDirNotADirectory tests that a misconfigured
+// signingKeysDir is reported as invalid, not as insecure.
+func TestExitCodeSigningKeysDirNotADirectory(t *testing.T) {
+	setup(t)
+	notADir := filepath.Join(trustedKeysDir(t), "file")
+	if err := writePrivateFile(notADir, []byte("x"), false); err != nil {
+		t.Fatal(err)
+	}
+	config.SigningKeysDir = notADir
+	if exitCode := RunWorker(); exitCode != INVALID_MLDSA65_PRIVATE_KEY {
+		t.Fatalf("Was expecting exit code %v but got exit code %v", INVALID_MLDSA65_PRIVATE_KEY, exitCode)
+	}
+}
+
+// TestNewKeypairsRefusesInsecureExistingKey tests that new-keypairs checks
+// existing keys before adding any, so it doesn't leave a half populated
+// directory next to a key the worker would refuse.
+func TestNewKeypairsRefusesInsecureExistingKey(t *testing.T) {
+	dir := trustedKeysDir(t)
+	existing := filepath.Join(dir, mldsa65PrivateKeyFileName)
+	if err := os.WriteFile(existing, []byte(base64.StdEncoding.EncodeToString(make([]byte, 32))), 0644); err != nil {
+		t.Fatal(err)
+	}
+	makeReadableByOthers(t, existing)
+	if err := generateKeypairs(dir, &bytes.Buffer{}); err == nil {
+		t.Fatal("new-keypairs accepted an existing key that others can read")
+	}
+	if _, err := os.Stat(filepath.Join(dir, ed25519PrivateKeyFileName)); err == nil {
+		t.Fatal("new-keypairs created an ed25519 key next to an insecure ML-DSA-65 key")
+	}
+}
+
+// TestNewEd25519KeypairReplacesKeyPrivately tests that new-ed25519-keypair
+// replaces an existing key with a new file that only privileged users can
+// read, rather than keeping the old file's permissions.
+func TestNewEd25519KeypairReplacesKeyPrivately(t *testing.T) {
+	key := filepath.Join(trustedKeysDir(t), "ed25519_private_key")
+	if err := os.WriteFile(key, []byte("old"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	makeReadableByOthers(t, key)
+	if err := generateEd25519Keypair(key); err != nil {
+		t.Fatalf("Could not generate key: %v", err)
+	}
+	if err := safefs.CheckPrivateFile(key); err != nil {
+		t.Fatalf("Generated key isn't private: %v", err)
+	}
+	if _, err := readEd25519PrivateKeyFromFile(key); err != nil {
+		t.Fatalf("Generated key is invalid: %v", err)
+	}
+}
+
+// TestNewKeypairsRefusesWritableDir tests that the key generators don't write
+// keys where others could replace them.
+func TestNewKeypairsRefusesWritableDir(t *testing.T) {
+	dir := worldWritableTempDir(t, "cot-keys")
+	if err := generateKeypairs(dir, &bytes.Buffer{}); err == nil {
+		t.Fatal("new-keypairs wrote keys to a world writable directory")
+	}
+	if err := generateEd25519Keypair(filepath.Join(dir, "ed25519_private_key")); err == nil {
+		t.Fatal("new-ed25519-keypair wrote a key to a world writable directory")
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 0 {
+		t.Fatalf("Expected no files in %v, but found %v", dir, entries)
+	}
+}
+
+// TestChainOfTrustUpload tests Chain of Trust artifacts signed with both
+// ed25519 and ML-DSA-65.
 func TestChainOfTrustUpload(t *testing.T) {
+	testChainOfTrustUpload(t, filepath.Join(testdataDir, "signing-keys"))
+}
+
+// TestChainOfTrustUploadEd25519Only tests Chain of Trust artifacts signed
+// only with ed25519, when no ML-DSA-65 key is configured.
+func TestChainOfTrustUploadEd25519Only(t *testing.T) {
+	testChainOfTrustUpload(t, "")
+}
+
+func testChainOfTrustUpload(t *testing.T, signingKeysDir string) {
+	t.Helper()
 	if os.Getenv("GW_IN_DOCKER") == "1" {
 		t.Skip("Skipping in Docker: CoT key permission isolation requires a non-root environment")
 	}
 
 	setup(t)
+	config.SigningKeysDir = ""
+	if signingKeysDir != "" {
+		config.SigningKeysDir = trustedKeysDir(t)
+		entries, err := os.ReadDir(signingKeysDir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, e := range entries {
+			copyTestKey(t, filepath.Join(signingKeysDir, e.Name()), config.SigningKeysDir)
+		}
+	}
 
 	expires := tcclient.Time(time.Now().Add(time.Minute * 30))
 
@@ -129,6 +280,14 @@ func TestChainOfTrustUpload(t *testing.T) {
 		},
 	}
 
+	if signingKeysDir != "" {
+		expectedArtifacts["public/chain-of-trust.json.mldsa65.sig"] = ArtifactTraits{
+			ContentType:     "application/octet-stream",
+			ContentEncoding: "gzip",
+			Expires:         td.Expires,
+		}
+	}
+
 	expectedArtifacts.Validate(t, taskID, 0)
 
 	cotUnsignedBytes := getArtifactContent(t, taskID, "public/chain-of-trust.json")
@@ -150,6 +309,26 @@ func TestChainOfTrustUpload(t *testing.T) {
 	ed25519Verified := ed25519.Verify(ed25519Pubkey, cotUnsignedBytes, cotSignature)
 	if ed25519Verified != true {
 		t.Fatalf("Could not verify public/chain-of-trust.json.sig signature against public/chain-of-trust.json")
+	}
+
+	if signingKeysDir != "" {
+		mldsa65Signature := getArtifactContent(t, taskID, "public/chain-of-trust.json.mldsa65.sig")
+		base64MLDSA65Pubkey, err := os.ReadFile(filepath.Join(signingKeysDir, "mldsa65.pub"))
+		if err != nil {
+			t.Fatalf("Error opening ML-DSA-65 public key file: %v", err)
+		}
+		mldsa65PubkeyBytes, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(base64MLDSA65Pubkey)))
+		if err != nil {
+			t.Fatalf("Error base64-decoding ML-DSA-65 public key: %v", err)
+		}
+		mldsa65Pubkey, err := mldsa.NewPublicKey(mldsa.MLDSA65(), mldsa65PubkeyBytes)
+		if err != nil {
+			t.Fatalf("Error converting ML-DSA-65 public key to a valid pubkey: %v", err)
+		}
+		err = mldsa.Verify(mldsa65Pubkey, cotUnsignedBytes, mldsa65Signature, &mldsa.Options{Context: "taskcluster-chain-of-trust-v1"})
+		if err != nil {
+			t.Fatalf("Could not verify public/chain-of-trust.json.mldsa65.sig signature against public/chain-of-trust.json: %v", err)
+		}
 	}
 
 	// Read the task back from the queue for validation
@@ -208,10 +387,11 @@ func TestChainOfTrustUpload(t *testing.T) {
 	// blacklist is for artifacts that by design should not be included in
 	// chain of trust artifact list
 	blacklist := map[string]bool{
-		"public/logs/live.log":           true,
-		"public/logs/live_backing.log":   true,
-		"public/chain-of-trust.json":     true,
-		"public/chain-of-trust.json.sig": true,
+		"public/logs/live.log":                   true,
+		"public/logs/live_backing.log":           true,
+		"public/chain-of-trust.json":             true,
+		"public/chain-of-trust.json.sig":         true,
+		"public/chain-of-trust.json.mldsa65.sig": true,
 	}
 	for artifactName := range expectedArtifacts {
 		if _, inBlacklist := blacklist[artifactName]; !inBlacklist {
@@ -563,7 +743,7 @@ func TestChainOfTrustKeyCheckFailsIfHelperCannotStart(t *testing.T) {
 		Context: taskContext,
 		pd:      pd,
 	}
-	cot := &ChainOfTrustTaskFeature{task: task}
+	cot := &ChainOfTrustTaskFeature{task: task, privateKeyFiles: []string{config.Ed25519SigningKeyLocation}}
 
 	err := cot.Start()
 	if err == nil {
@@ -588,7 +768,6 @@ func TestChainOfTrustKeyCheckPassesIfTaskUserCantReadKey(t *testing.T) {
 	if err := os.WriteFile(key, []byte("not a real key"), 0644); err != nil {
 		t.Fatalf("Could not write %v: %v", key, err)
 	}
-	config.Ed25519SigningKeyLocation = key
 	pd, err := platformDataForTaskContext(taskContext)
 	if err != nil {
 		t.Fatalf("Could not get platform data for task user: %v", err)
@@ -599,7 +778,7 @@ func TestChainOfTrustKeyCheckPassesIfTaskUserCantReadKey(t *testing.T) {
 			Context: taskContext,
 			pd:      pd,
 		}
-		cot := &ChainOfTrustTaskFeature{task: task}
+		cot := &ChainOfTrustTaskFeature{task: task, privateKeyFiles: []string{key}}
 		return cot.Start()
 	}
 
@@ -613,5 +792,40 @@ func TestChainOfTrustKeyCheckPassesIfTaskUserCantReadKey(t *testing.T) {
 	}
 	if err := startCot(); err != nil {
 		t.Fatalf("Expected chain of trust feature to start, but got %v: %v", err.Reason, err.Cause)
+	}
+}
+
+// TestChainOfTrustKeyCheckCoversEveryKey tests that the chain of trust feature
+// refuses to run a task if the task user can read any of the private keys,
+// not just the first one.
+func TestChainOfTrustKeyCheckCoversEveryKey(t *testing.T) {
+	if os.Getenv("GW_IN_DOCKER") == "1" {
+		t.Skip("Skipping in Docker: CoT key permission isolation requires a non-root environment")
+	}
+
+	setup(t)
+	dir := worldWritableTempDir(t, "cot-keys")
+	securedKey := filepath.Join(dir, "ed25519.key")
+	readableKey := filepath.Join(dir, "mldsa65.key")
+	for _, key := range []string{securedKey, readableKey} {
+		if err := os.WriteFile(key, []byte("not a real key"), 0644); err != nil {
+			t.Fatalf("Could not write %v: %v", key, err)
+		}
+	}
+	if err := fileutil.SecureFiles(securedKey); err != nil {
+		t.Fatalf("Could not secure %v: %v", securedKey, err)
+	}
+	pd, err := platformDataForTaskContext(taskContext)
+	if err != nil {
+		t.Fatalf("Could not get platform data for task user: %v", err)
+	}
+	task := &TaskRun{
+		TaskID:  "KTBKfEgxR5GdfIIREQIvFQ",
+		Context: taskContext,
+		pd:      pd,
+	}
+	cot := &ChainOfTrustTaskFeature{task: task, privateKeyFiles: []string{securedKey, readableKey}}
+	if cotErr := cot.Start(); cotErr == nil || cotErr.Reason != malformedPayload {
+		t.Fatalf("Expected malformed-payload since task user can read %v, but got %v", readableKey, cotErr)
 	}
 }
