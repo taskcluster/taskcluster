@@ -418,7 +418,7 @@ type (
 		//
 		// This feature is only available on Linux. If a task
 		// is submitted with this feature enabled on a non-Linux,
-		// posix platform (FreeBSD, macOS), the task will resolve as
+		// posix platform (macOS), the task will resolve as
 		// `exception/malformed-payload`.
 		//
 		// Since: generic-worker 54.5.0
@@ -437,7 +437,7 @@ type (
 		//
 		// This feature is only available on Linux. If a task
 		// is submitted with this feature enabled on a non-Linux,
-		// posix platform (FreeBSD, macOS), the task will resolve as
+		// posix platform (macOS), the task will resolve as
 		// `exception/malformed-payload`.
 		//
 		// Since: generic-worker 53.1.0
@@ -615,7 +615,7 @@ type (
 		// A list of OS Groups that the task user should be a member of.
 		//
 		// Since: generic-worker 6.0.0 (Windows)
-		// Since: generic-worker 54.4.0 (FreeBSD, Linux, macOS)
+		// Since: generic-worker 54.4.0 (Linux, macOS)
 		//
 		// Array items:
 		OSGroups []string `json:"osGroups,omitempty"`
@@ -1259,12 +1259,12 @@ func JSONSchema() string {
               "type": "boolean"
             },
             "loopbackAudio": {
-              "description": "Audio loopback device created using snd-aloop.\nAn audio device will be available for the task. Its\nlocation will be ` + "`" + `/dev/snd` + "`" + `. Devices inside that directory\nwill take the form ` + "`" + `/dev/snd/controlC\u003cN\u003e` + "`" + `,\n` + "`" + `/dev/snd/pcmC\u003cN\u003eD0c` + "`" + `, ` + "`" + `/dev/snd/pcmC\u003cN\u003eD0p` + "`" + `,\n` + "`" + `/dev/snd/pcmC\u003cN\u003eD1c` + "`" + `, and ` + "`" + `/dev/snd/pcmC\u003cN\u003eD1p` + "`" + `,\nwhere \u003cN\u003e is an integer between 0 and 31, inclusive.\nThe Generic Worker config setting ` + "`" + `loopbackAudioDeviceNumber` + "`" + `\nmay be used to change the device number in case the\ndefault value (` + "`" + `16` + "`" + `) conflicts with another\naudio device on the worker.\n\nThis feature is only available on Linux. If a task\nis submitted with this feature enabled on a non-Linux,\nposix platform (FreeBSD, macOS), the task will resolve as\n` + "`" + `exception/malformed-payload` + "`" + `.\n\nSince: generic-worker 54.5.0",
+              "description": "Audio loopback device created using snd-aloop.\nAn audio device will be available for the task. Its\nlocation will be ` + "`" + `/dev/snd` + "`" + `. Devices inside that directory\nwill take the form ` + "`" + `/dev/snd/controlC\u003cN\u003e` + "`" + `,\n` + "`" + `/dev/snd/pcmC\u003cN\u003eD0c` + "`" + `, ` + "`" + `/dev/snd/pcmC\u003cN\u003eD0p` + "`" + `,\n` + "`" + `/dev/snd/pcmC\u003cN\u003eD1c` + "`" + `, and ` + "`" + `/dev/snd/pcmC\u003cN\u003eD1p` + "`" + `,\nwhere \u003cN\u003e is an integer between 0 and 31, inclusive.\nThe Generic Worker config setting ` + "`" + `loopbackAudioDeviceNumber` + "`" + `\nmay be used to change the device number in case the\ndefault value (` + "`" + `16` + "`" + `) conflicts with another\naudio device on the worker.\n\nThis feature is only available on Linux. If a task\nis submitted with this feature enabled on a non-Linux,\nposix platform (macOS), the task will resolve as\n` + "`" + `exception/malformed-payload` + "`" + `.\n\nSince: generic-worker 54.5.0",
               "title": "Loopback Audio device",
               "type": "boolean"
             },
             "loopbackVideo": {
-              "description": "Video loopback device created using v4l2loopback.\nA video device will be available for the task. Its\nlocation will be passed to the task via environment\nvariable ` + "`" + `TASKCLUSTER_VIDEO_DEVICE` + "`" + `. The\nlocation will be ` + "`" + `/dev/video\u003cN\u003e` + "`" + ` where ` + "`" + `\u003cN\u003e` + "`" + ` is\nan integer between 0 and 255. The value of ` + "`" + `\u003cN\u003e` + "`" + `\nis not static, and therefore either the environment\nvariable should be used, or ` + "`" + `/dev` + "`" + ` should be\nscanned in order to determine the correct location.\nTasks should not assume a constant value.\n\nThis feature is only available on Linux. If a task\nis submitted with this feature enabled on a non-Linux,\nposix platform (FreeBSD, macOS), the task will resolve as\n` + "`" + `exception/malformed-payload` + "`" + `.\n\nSince: generic-worker 53.1.0",
+              "description": "Video loopback device created using v4l2loopback.\nA video device will be available for the task. Its\nlocation will be passed to the task via environment\nvariable ` + "`" + `TASKCLUSTER_VIDEO_DEVICE` + "`" + `. The\nlocation will be ` + "`" + `/dev/video\u003cN\u003e` + "`" + ` where ` + "`" + `\u003cN\u003e` + "`" + ` is\nan integer between 0 and 255. The value of ` + "`" + `\u003cN\u003e` + "`" + `\nis not static, and therefore either the environment\nvariable should be used, or ` + "`" + `/dev` + "`" + ` should be\nscanned in order to determine the correct location.\nTasks should not assume a constant value.\n\nThis feature is only available on Linux. If a task\nis submitted with this feature enabled on a non-Linux,\nposix platform (macOS), the task will resolve as\n` + "`" + `exception/malformed-payload` + "`" + `.\n\nSince: generic-worker 53.1.0",
               "title": "Loopback Video device",
               "type": "boolean"
             },
@@ -1360,7 +1360,7 @@ func JSONSchema() string {
           "type": "object"
         },
         "osGroups": {
-          "description": "A list of OS Groups that the task user should be a member of.\n\nSince: generic-worker 6.0.0 (Windows)\nSince: generic-worker 54.4.0 (FreeBSD, Linux, macOS)",
+          "description": "A list of OS Groups that the task user should be a member of.\n\nSince: generic-worker 6.0.0 (Windows)\nSince: generic-worker 54.4.0 (Linux, macOS)",
           "items": {
             "type": "string"
           },

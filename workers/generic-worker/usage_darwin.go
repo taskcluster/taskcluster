@@ -1,5 +1,3 @@
-//go:build darwin || freebsd
-
 package main
 
 func disableNativePayloads() string {

@@ -9,7 +9,7 @@ Generic worker uses Go build tags for two engine modes:
 - **`insecure`** - runs tasks as the current user (no user separation)
 - **`multiuser`** - creates separate OS users per task (production mode)
 
-Platform-specific files use combined tags like `multiuser && (darwin || linux || freebsd)`.
+Platform-specific files use combined tags like `multiuser && (darwin || linux)`.
 
 **Important**: When making changes, verify compilation across **all** variants:
 ```bash
@@ -19,8 +19,6 @@ GOOS=linux   go build -tags multiuser .
 GOOS=darwin  go build -tags insecure .
 GOOS=darwin  go build -tags multiuser .
 GOOS=windows go build -tags multiuser .
-GOOS=freebsd go build -tags insecure .
-GOOS=freebsd go build -tags multiuser .
 ```
 
 ## Testing
@@ -80,12 +78,12 @@ See the root [CLAUDE.md](/CLAUDE.md) for Postgres setup and `yarn generate` inst
 
 Engine-specific behavior is split across files with build tags:
 - `insecure.go` / `multiuser.go` - core engine logic (all platforms)
-- `multiuser_posix.go` - multiuser on darwin/linux/freebsd
+- `multiuser_posix.go` - multiuser on darwin/linux
 - `multiuser_windows.go` - multiuser on windows
-- `insecure_posix.go` - insecure on darwin/linux/freebsd
+- `insecure_posix.go` - insecure on darwin/linux
 - `mounts_insecure.go` / `mounts_multiuser.go` - mount operations per engine
 - `artifacts_insecure.go` / `artifacts_multiuser.go` - artifact operations per engine
-- `os_groups_multiuser_{linux,darwin,freebsd,windows}.go` - OS group management per platform
+- `os_groups_multiuser_{linux,darwin,windows}.go` - OS group management per platform
 
 Functions that exist in both engine variants must have matching signatures.
 
@@ -170,7 +168,7 @@ Generic worker has several subcommands used internally by the multiuser engine:
 
 In addition to the root [CLAUDE.md PR checklist](/CLAUDE.md#making-a-pull-request):
 
-1. Cross-compile all 7 OS/tag variants (see Build Tags section)
+1. Cross-compile all 5 OS/tag variants (see Build Tags section)
 2. Run tests: `go test -tags insecure -count 1 ./...`
 3. Lint both engines: `golangci-lint run --build-tags insecure --timeout=5m workers/generic-worker/...` and `golangci-lint run --build-tags multiuser --timeout=5m workers/generic-worker/...`
 4. Run `bash build.sh -s` for full build verification

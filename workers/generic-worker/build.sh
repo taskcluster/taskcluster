@@ -105,10 +105,6 @@ if ${ALL_PLATFORMS}; then
   install insecure  linux   amd64
   install insecure  linux   arm64
 
-  install multiuser freebsd amd64
-  install multiuser freebsd arm64
-  install insecure  freebsd amd64
-  install insecure  freebsd arm64
 else
   MY_GOHOSTOS="$(go env GOHOSTOS)"
   MY_GOHOSTARCH="$(go env GOHOSTARCH)"
@@ -117,9 +113,6 @@ else
              install multiuser "${MY_GOHOSTOS}" "${MY_GOHOSTARCH}"
              ;;
      darwin) install insecure  "${MY_GOHOSTOS}" "${MY_GOHOSTARCH}"
-             install multiuser "${MY_GOHOSTOS}" "${MY_GOHOSTARCH}"
-             ;;
-    freebsd) install insecure  "${MY_GOHOSTOS}" "${MY_GOHOSTARCH}"
              install multiuser "${MY_GOHOSTOS}" "${MY_GOHOSTARCH}"
              ;;
     windows) install multiuser "${MY_GOHOSTOS}" "${MY_GOHOSTARCH}"

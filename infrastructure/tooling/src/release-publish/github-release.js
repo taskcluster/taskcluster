@@ -9,8 +9,6 @@ const CLIENT_SHELL_PLATFORMS = [
   'darwin-arm64',
   'linux-amd64',
   'linux-arm64',
-  'freebsd-amd64',
-  'freebsd-arm64',
   'windows-amd64',
   'windows-arm64',
 ];
