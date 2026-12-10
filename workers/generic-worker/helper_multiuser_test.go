@@ -5,6 +5,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"testing"
@@ -47,6 +48,9 @@ func engineTestSetup(t *testing.T, testConfig *gwconfig.Config) {
 	testConfig.EnableRunTaskAsCurrentUser = true
 	testConfig.EnableD2G(t)
 	testConfig.Ed25519SigningKeyLocation = copyTestKey(t, filepath.Join(testdataDir, "ed25519_private_key"), trustedKeysDir(t))
+	// The multiuser engine runs these by absolute path only.
+	testConfig.LiveLogExecutable = absExecutable(t, "livelog")
+	testConfig.TaskclusterProxyExecutable = absExecutable(t, "taskcluster-proxy")
 
 	// Set runningTests for both paths so the worker updates global taskContext
 	runningTests = true
@@ -87,6 +91,21 @@ func engineTestSetup(t *testing.T, testConfig *gwconfig.Config) {
 		TaskDir:              testdataDir,
 		ReservedArtifactsDir: testdataDir,
 	}
+}
+
+// absExecutable returns the absolute path of the named program, found in PATH,
+// or else where go install puts it.
+func absExecutable(t *testing.T, name string) string {
+	t.Helper()
+	if path, err := exec.LookPath(name); err == nil {
+		if abs, err := filepath.Abs(path); err == nil {
+			return abs
+		}
+	}
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
+	return filepath.Join(os.Getenv("GOPATH"), "bin", name)
 }
 
 // trustedKeysDir returns a new directory for Chain of Trust keys that passes

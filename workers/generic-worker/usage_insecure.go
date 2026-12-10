@@ -6,10 +6,6 @@ func headlessTasksUsage() string {
 	return ``
 }
 
-func exitCode77() string {
-	return ""
-}
-
 func exitCode82() string {
 	return ""
 }
@@ -31,5 +27,18 @@ func customTargets() string {
 }
 
 func exitCode87() string {
+	return ""
+}
+
+func exitCode88() string {
+	return ""
+}
+
+func executableDefault(defaultValue, _ string) string {
+	return `
+                                            [default: "` + defaultValue + `"]`
+}
+
+func runAfterUserCreationPath() string {
 	return ""
 }

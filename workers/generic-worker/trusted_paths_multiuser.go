@@ -1,0 +1,121 @@
+//go:build multiuser
+
+package main
+
+import (
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/gwconfig"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/safefs"
+)
+
+// checkTrustedPaths exits the worker unless task users are unable to change
+// any of the files and directories the worker trusts. It runs once the config
+// is loaded, before anything else uses them.
+func checkTrustedPaths(configFile string) {
+	exitOnError(INVALID_CONFIG, config.Validate(), "Invalid config")
+	exitOnError(INVALID_CONFIG, validateEngineConfig(), "Invalid engine config")
+	executable, err := os.Executable()
+	if err == nil {
+		err = checkTrustedPathsIn(config, configFile, cwd, executable)
+	}
+	exitOnError(UNTRUSTED_PATH, err, "Refusing to start, since a file or directory the worker relies on isn't protected from task users")
+}
+
+// checkTrustedPathsIn checks that only privileged accounts can change the
+// worker's config file, executables, working directory and tasks directory, or
+// any directory above them. The config file must also be unreadable by others.
+//
+// A missing tasks directory is created once its parent has passed the check.
+// Nothing is repaired.
+func checkTrustedPathsIn(c *gwconfig.Config, configFile, workingDir, executable string) error {
+	if err := safefs.CheckPrivateFile(configFile); err != nil {
+		return fmt.Errorf("config file: %w", err)
+	}
+	executables := []struct {
+		name    string
+		path    string
+		enabled bool
+	}{
+		{"generic-worker executable", executable, true},
+		{"livelogExecutable", c.LiveLogExecutable, c.EnableLiveLog},
+		{"taskclusterProxyExecutable", c.TaskclusterProxyExecutable, c.EnableTaskclusterProxy},
+		{"runAfterUserCreation", c.RunAfterUserCreation, c.RunAfterUserCreation != ""},
+	}
+	for _, e := range executables {
+		if !e.enabled {
+			continue
+		}
+		if err := checkExecutable(e.path); err != nil {
+			return fmt.Errorf("%v: %w", e.name, err)
+		}
+	}
+	if err := safefs.CheckDir(workingDir); err != nil {
+		return fmt.Errorf("working directory: %w", err)
+	}
+	abs := func(dir string) string {
+		if filepath.IsAbs(dir) {
+			return dir
+		}
+		return filepath.Join(workingDir, dir)
+	}
+	dirs := []struct {
+		name   string
+		path   string
+		create func(string) error
+	}{
+		// Task users need to reach their task directories.
+		{"tasksDir", c.TasksDir, func(dir string) error { return os.Mkdir(dir, 0755) }},
+	}
+	for _, d := range dirs {
+		if err := ensureTrustedDir(abs(d.path), d.create); err != nil {
+			return fmt.Errorf("%v: %w", d.name, err)
+		}
+	}
+	return nil
+}
+
+// checkExecutable checks a program the worker runs. If path is a symlink,
+// the directory holding it is checked, and then its target.
+func checkExecutable(path string) error {
+	for range 40 {
+		fi, err := os.Lstat(path)
+		if err != nil {
+			return err
+		}
+		if fi.Mode()&fs.ModeSymlink == 0 {
+			return safefs.CheckFile(path)
+		}
+		dir := filepath.Dir(path)
+		if err := safefs.CheckDir(dir); err != nil {
+			return err
+		}
+		target, err := os.Readlink(path)
+		if err != nil {
+			return err
+		}
+		if !filepath.IsAbs(target) {
+			target = filepath.Join(dir, target)
+		}
+		path = target
+	}
+	return fmt.Errorf("%v: too many levels of symbolic links", path)
+}
+
+// ensureTrustedDir checks dir, first creating it with create if it is
+// missing and its parent passes the check.
+func ensureTrustedDir(dir string, create func(string) error) error {
+	if _, err := os.Lstat(dir); errors.Is(err, fs.ErrNotExist) {
+		if err := safefs.CheckDir(filepath.Dir(dir)); err != nil {
+			return err
+		}
+		if err := create(dir); err != nil {
+			return err
+		}
+	}
+	return safefs.CheckDir(dir)
+}

@@ -1,0 +1,219 @@
+//go:build multiuser
+
+package main
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/gwconfig"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/safefs"
+)
+
+// workerTree is a worker installation, laid out in a trusted directory, that
+// passes checkTrustedPathsIn.
+type workerTree struct {
+	root       string
+	workingDir string
+	configFile string
+	executable string
+	config     *gwconfig.Config
+}
+
+func newWorkerTree(t *testing.T) *workerTree {
+	t.Helper()
+	root := trustedKeysDir(t)
+	wt := &workerTree{
+		root:       root,
+		workingDir: filepath.Join(root, "worker"),
+		executable: filepath.Join(root, "bin", "generic-worker"),
+	}
+	wt.configFile = filepath.Join(wt.workingDir, "generic-worker.config")
+	for _, dir := range []string{wt.workingDir, filepath.Join(root, "bin")} {
+		if err := mkdirPrivate(dir); err != nil {
+			t.Fatal(err)
+		}
+	}
+	livelog := filepath.Join(root, "bin", "livelog")
+	proxy := filepath.Join(root, "bin", "taskcluster-proxy")
+	initScript := filepath.Join(root, "bin", "task-user-init")
+	for _, f := range []string{wt.configFile, wt.executable, livelog, proxy, initScript} {
+		if err := writePrivateFile(f, []byte("x"), false); err != nil {
+			t.Fatal(err)
+		}
+	}
+	wt.config = &gwconfig.Config{}
+	c := wt.config
+	// Relative directories are relative to the working directory.
+	c.CachesDir = "caches"
+	c.DownloadsDir = "downloads"
+	c.ReservedArtifactsDir = filepath.Join(wt.workingDir, "reservedArtifacts")
+	c.TasksDir = filepath.Join(root, "tasks")
+	c.EnableLiveLog = true
+	c.LiveLogExecutable = livelog
+	c.EnableTaskclusterProxy = true
+	c.TaskclusterProxyExecutable = proxy
+	c.RunAfterUserCreation = initScript
+	return wt
+}
+
+func (wt *workerTree) check() error {
+	return checkTrustedPathsIn(wt.config, wt.configFile, wt.workingDir, wt.executable)
+}
+
+// wantUntrusted fails unless err reports path as untrusted.
+func wantUntrusted(t *testing.T, err error, path string) {
+	t.Helper()
+	var ue *safefs.UntrustedError
+	if !errors.As(err, &ue) {
+		t.Fatalf("Expected %v to be reported as untrusted, but got: %v", path, err)
+	}
+	if !strings.EqualFold(filepath.Clean(ue.Path), filepath.Clean(path)) {
+		t.Fatalf("Expected %v to be reported as untrusted, but got: %v", path, err)
+	}
+}
+
+func TestTrustedPathsAccepted(t *testing.T) {
+	wt := newWorkerTree(t)
+	if err := wt.check(); err != nil {
+		t.Fatalf("Expected a protected installation to pass, but got: %v", err)
+	}
+	// A missing tasks directory is created, protected.
+	if err := safefs.CheckDir(wt.config.TasksDir); err != nil {
+		t.Errorf("Expected %v to be created protected, but: %v", wt.config.TasksDir, err)
+	}
+	// ... and accepted once they exist.
+	if err := wt.check(); err != nil {
+		t.Fatalf("Expected a protected installation to pass a second time, but got: %v", err)
+	}
+}
+
+func TestTrustedPathsRejected(t *testing.T) {
+	type tc struct {
+		name string
+		// path returns the path to make writable by others; it is also the
+		// path the error must name.
+		path func(wt *workerTree) string
+	}
+	existingDir := func(dir func(wt *workerTree) string) func(wt *workerTree) string {
+		return func(wt *workerTree) string {
+			d := dir(wt)
+			if err := mkdirPrivate(d); err != nil {
+				t.Fatal(err)
+			}
+			return d
+		}
+	}
+	cases := []tc{
+		{"config file", func(wt *workerTree) string { return wt.configFile }},
+		{"worker executable", func(wt *workerTree) string { return wt.executable }},
+		{"directory above the worker executable", func(wt *workerTree) string { return filepath.Dir(wt.executable) }},
+		{"livelog executable", func(wt *workerTree) string { return wt.config.LiveLogExecutable }},
+		{"taskcluster-proxy executable", func(wt *workerTree) string { return wt.config.TaskclusterProxyExecutable }},
+		{"runAfterUserCreation", func(wt *workerTree) string { return wt.config.RunAfterUserCreation }},
+		{"working directory", func(wt *workerTree) string { return wt.workingDir }},
+		{"tasks directory", existingDir(func(wt *workerTree) string { return wt.config.TasksDir })},
+		{"parent of a missing directory", func(wt *workerTree) string {
+			parent := filepath.Join(wt.root, "open")
+			if err := mkdirPrivate(parent); err != nil {
+				t.Fatal(err)
+			}
+			wt.config.TasksDir = filepath.Join(parent, "tasks")
+			return parent
+		}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			wt := newWorkerTree(t)
+			path := c.path(wt)
+			makeWritableByOthers(t, path)
+			wantUntrusted(t, wt.check(), path)
+		})
+	}
+}
+
+func TestTrustedPathsConfigReadableByOthers(t *testing.T) {
+	wt := newWorkerTree(t)
+	makeReadableByOthers(t, wt.configFile)
+	wantUntrusted(t, wt.check(), wt.configFile)
+}
+
+func TestTrustedPathsDisabledFeatureExecutablesNotChecked(t *testing.T) {
+	wt := newWorkerTree(t)
+	makeWritableByOthers(t, wt.config.LiveLogExecutable)
+	makeWritableByOthers(t, wt.config.TaskclusterProxyExecutable)
+	wt.config.EnableLiveLog = false
+	wt.config.EnableTaskclusterProxy = false
+	if err := wt.check(); err != nil {
+		t.Fatalf("Expected executables of disabled features to be ignored, but got: %v", err)
+	}
+}
+
+func TestTrustedPathsSymlinkedExecutable(t *testing.T) {
+	wt := newWorkerTree(t)
+	// A link in a trusted directory to a trusted file is fine.
+	link := filepath.Join(wt.root, "bin", "livelog-link")
+	if err := os.Symlink(wt.config.LiveLogExecutable, link); err != nil {
+		t.Skipf("Can't create symlinks here: %v", err)
+	}
+	wt.config.LiveLogExecutable = link
+	if err := wt.check(); err != nil {
+		t.Fatalf("Expected a symlink in a protected directory to pass, but got: %v", err)
+	}
+	// A link in a directory others can change is not, even if its target is.
+	open := filepath.Join(wt.root, "open")
+	if err := mkdirPrivate(open); err != nil {
+		t.Fatal(err)
+	}
+	openLink := filepath.Join(open, "livelog")
+	if err := os.Symlink(link, openLink); err != nil {
+		t.Fatal(err)
+	}
+	makeWritableByOthers(t, open)
+	wt.config.LiveLogExecutable = openLink
+	wantUntrusted(t, wt.check(), open)
+}
+
+func TestValidateEngineConfigExecutables(t *testing.T) {
+	saved := config
+	t.Cleanup(func() { config = saved })
+	abs := filepath.Join(cwd, "livelog")
+	cases := []struct {
+		name  string
+		setup func(c *gwconfig.Config)
+		ok    bool
+	}{
+		{"absolute paths", func(c *gwconfig.Config) {}, true},
+		{"livelog missing", func(c *gwconfig.Config) { c.LiveLogExecutable = "" }, false},
+		{"livelog bare name", func(c *gwconfig.Config) { c.LiveLogExecutable = "livelog" }, false},
+		{"livelog relative", func(c *gwconfig.Config) { c.LiveLogExecutable = filepath.Join("bin", "livelog") }, false},
+		{"livelog missing but disabled", func(c *gwconfig.Config) { c.LiveLogExecutable = ""; c.EnableLiveLog = false }, true},
+		{"proxy missing", func(c *gwconfig.Config) { c.TaskclusterProxyExecutable = "" }, false},
+		{"proxy bare name", func(c *gwconfig.Config) { c.TaskclusterProxyExecutable = "taskcluster-proxy" }, false},
+		{"proxy missing but disabled", func(c *gwconfig.Config) { c.TaskclusterProxyExecutable = ""; c.EnableTaskclusterProxy = false }, true},
+		{"runAfterUserCreation unset", func(c *gwconfig.Config) { c.RunAfterUserCreation = "" }, true},
+		{"runAfterUserCreation bare name", func(c *gwconfig.Config) { c.RunAfterUserCreation = "init.cmd" }, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			config = &gwconfig.Config{}
+			config.Capacity = 1
+			config.EnableLiveLog = true
+			config.LiveLogExecutable = abs
+			config.EnableTaskclusterProxy = true
+			config.TaskclusterProxyExecutable = abs
+			config.RunAfterUserCreation = abs
+			tc.setup(config)
+			err := validateEngineConfig()
+			if tc.ok && err != nil {
+				t.Fatalf("Expected config to be valid, but got: %v", err)
+			}
+			if !tc.ok && err == nil {
+				t.Fatal("Expected config to be invalid")
+			}
+		})
+	}
+}

@@ -37,7 +37,14 @@ func validateEngineConfig() error {
 	return nil
 }
 
-func secure(configFile string) {
+const (
+	defaultLiveLogExecutable          = "livelog"
+	defaultTaskclusterProxyExecutable = "taskcluster-proxy"
+)
+
+// checkTrustedPaths can't protect anything from tasks, since they run as the
+// same user as the worker.
+func checkTrustedPaths(configFile string) {
 	log.Printf("WARNING: can't secure generic-worker config file %q", configFile)
 }
 
