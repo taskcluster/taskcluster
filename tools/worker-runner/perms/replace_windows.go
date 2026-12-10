@@ -3,6 +3,7 @@
 package perms
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"unsafe"
@@ -115,4 +116,13 @@ func createPrivate(filename string, forService bool) (*os.File, error) {
 		return nil, fmt.Errorf("could not set the security information of %s: %w", filename, err)
 	}
 	return os.NewFile(uintptr(handle), filename), nil
+}
+
+// isTransientRenameError reports whether a rename failed in a way that may
+// clear up by itself: Windows refuses to replace a file while anything has it
+// open without FILE_SHARE_DELETE (e.g. antivirus or indexing services).
+func isTransientRenameError(err error) bool {
+	return errors.Is(err, windows.ERROR_SHARING_VIOLATION) ||
+		errors.Is(err, windows.ERROR_ACCESS_DENIED) ||
+		errors.Is(err, windows.ERROR_LOCK_VIOLATION)
 }

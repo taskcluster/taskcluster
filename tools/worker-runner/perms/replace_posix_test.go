@@ -5,6 +5,7 @@ package perms
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"testing"
 
@@ -54,5 +55,19 @@ func TestCreatePrivateIsPrivateFromCreation(t *testing.T) {
 		stat, err := os.Lstat(filename)
 		require.NoError(t, err)
 		require.Equal(t, os.FileMode(0600), stat.Mode().Perm())
+	}
+}
+
+// The temporary file's name must not depend on the length of filename, so any
+// name the filesystem accepts can be written.
+func TestWriteLongFilename(t *testing.T) {
+	for name, write := range writers {
+		t.Run(name, func(t *testing.T) {
+			filename := filepath.Join(t.TempDir(), strings.Repeat("a", 250))
+			require.NoError(t, write(filename, []byte("new")))
+			content, err := os.ReadFile(filename)
+			require.NoError(t, err)
+			require.Equal(t, "new", string(content))
+		})
 	}
 }

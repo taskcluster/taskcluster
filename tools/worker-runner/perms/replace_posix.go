@@ -18,3 +18,9 @@ func WritePrivateFileForService(filename string, content []byte) error {
 func createPrivate(filename string, _ bool) (*os.File, error) {
 	return os.OpenFile(filename, os.O_WRONLY|os.O_CREATE|os.O_EXCL|syscall.O_NOFOLLOW, 0600)
 }
+
+// isTransientRenameError is always false on posix, where a file can be
+// replaced whatever else has it open.
+func isTransientRenameError(error) bool {
+	return false
+}
