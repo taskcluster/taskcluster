@@ -43,7 +43,7 @@ $ go install .
 To build for all supported platforms into a directory (defaults to the current directory):
 
 ```
-$ ./dockerbuild.sh <output-dir>
+$ ./build.sh <output-dir>
 ```
 
 ## Testing

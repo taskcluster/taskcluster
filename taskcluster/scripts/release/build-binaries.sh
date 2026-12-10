@@ -18,7 +18,7 @@ case "$target" in
     (cd tools/livelog && ./build.sh "$out")
     ;;
   taskcluster-proxy)
-    (cd tools/taskcluster-proxy && ./dockerbuild.sh "$out")
+    (cd tools/taskcluster-proxy && ./build.sh "$out")
     ;;
   client-shell)
     # Staging checkouts carry a local (never pushed) release tag, so goreleaser
