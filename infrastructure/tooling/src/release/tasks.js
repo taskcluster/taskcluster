@@ -233,7 +233,6 @@ export default ({ tasks, cmdOptions }) => {
         'workers/generic-worker/**.md',
         'workers/generic-worker/**.yml',
         'workers/generic-worker/**.sh',
-        'workers/generic-worker/**.cmd',
       ];
       for (const file of await gitLsFiles({ patterns: goFiles })) {
         await modifyRepoFile(file, contents =>
