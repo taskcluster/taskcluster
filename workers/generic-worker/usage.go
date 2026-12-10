@@ -23,6 +23,7 @@ const (
 	CANT_CREATE_DIRECTORY       ExitCode = 80
 	CANT_UNARCHIVE              ExitCode = 81
 	CANT_GET_WORKER_STATUS      ExitCode = 84
+	CANT_LOOK_UP_PROGRAM        ExitCode = 85
 )
 
 func usage(versionName string) string {
@@ -40,6 +41,7 @@ and reports back results to the queue.
     generic-worker show-payload-schema
     generic-worker new-ed25519-keypair      --file ED25519-PRIVATE-KEY-FILE` + customTargetsSummary() + `
     generic-worker cat-file                 --cat-file CAT-FILE
+    generic-worker lookpath
     generic-worker create-file              --root ROOT --create-file CREATE-FILE
     generic-worker create-dir               --root ROOT --create-dir CREATE-DIR
     generic-worker unarchive                --root ROOT --archive-src ARCHIVE-SRC --archive-dst ARCHIVE-DST --archive-fmt ARCHIVE-FMT
@@ -64,6 +66,9 @@ and reports back results to the queue.
                                             key will be written to the specified file.` + customTargets() + `
     cat-file                                This will write the contents of the specified
                                             file to stdout. Intended for internal use.
+    lookpath                                This will look up the program named on stdin in
+                                            the PATH, and write the result to stdout as JSON.
+                                            Intended for internal use.
     create-file                             This will create a file at the specified path.
                                             Intended for internal use.
     create-dir                              This will create a directory (including missing
@@ -380,5 +385,6 @@ and reports back results to the queue.
     79     Not able to create file at --create-file path.
     80     Not able to create directory at --create-dir path.
     81     Not able to unarchive --archive-src to --archive-dst.` + exitCode82() + exitCode83() + `
+    85     Not able to look up the program named on stdin.
 `
 }

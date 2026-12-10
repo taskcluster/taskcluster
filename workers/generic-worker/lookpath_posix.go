@@ -1,0 +1,98 @@
+//go:build darwin || linux
+
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/process"
+	gwruntime "github.com/taskcluster/taskcluster/v118/workers/generic-worker/runtime"
+)
+
+// lookUpProgramTimeout is how long lookUpProgramAsTaskUser waits for the
+// lookup to complete.
+var lookUpProgramTimeout = time.Minute
+
+// resolveProgramAsTaskUser sets c.Path and c.Err the way exec.Command does
+// for a program named without a '/', but using the PATH in c.Env rather
+// than the worker's, and looking the program up as the task user. Programs
+// named with a '/' are left unchanged.
+func resolveProgramAsTaskUser(c *exec.Cmd, pd *process.PlatformData) {
+	name := c.Args[0]
+	if filepath.Base(name) != name {
+		return
+	}
+	lp, err := lookUpProgramAsTaskUser(name, c.Env, c.Dir, pd)
+	if lp != "" {
+		c.Path = lp
+	} else {
+		c.Path = name
+	}
+	c.Err = err
+}
+
+// lookUpProgramAsTaskUser runs `generic-worker lookpath` as the task user,
+// with only the PATH from env in its environment, to look up the program
+// with the given name. It returns the same path and error as exec.LookPath
+// would for that user and PATH.
+func lookUpProgramAsTaskUser(name string, env []string, dir string, pd *process.PlatformData) (string, error) {
+	if env == nil {
+		env = os.Environ()
+	}
+	lookupEnv := []string{}
+	// As for exec.Cmd, the last PATH entry in env wins.
+	for _, e := range env {
+		if strings.HasPrefix(e, "PATH=") {
+			lookupEnv = []string{e}
+		}
+	}
+	cmd, err := process.NewCommandNoOutputStreams([]string{gwruntime.GenericWorkerBinary(), "lookpath"}, dir, lookupEnv, pd)
+	if err != nil {
+		return "", fmt.Errorf("could not look up program %q as task user: %w", name, err)
+	}
+	var stdout, stderr bytes.Buffer
+	// Use the exec.Cmd methods directly, so that on macOS the lookup is not
+	// sent to the launch agent.
+	c := cmd.Cmd
+	c.Stdin = strings.NewReader(name)
+	c.Stdout = &stdout
+	c.Stderr = &stderr
+	c.WaitDelay = 5 * time.Second
+	if err := c.Start(); err != nil {
+		return "", fmt.Errorf("could not look up program %q as task user: %w", name, err)
+	}
+	// Other task processes run as the same user, and could stop the lookup.
+	timer := time.AfterFunc(lookUpProgramTimeout, func() {
+		_ = c.Process.Kill()
+	})
+	err = c.Wait()
+	if !timer.Stop() {
+		return "", fmt.Errorf("could not look up program %q as task user: timed out after %v", name, lookUpProgramTimeout)
+	}
+	if err != nil {
+		return "", fmt.Errorf("could not look up program %q as task user: %w: %s", name, err, strings.TrimSpace(stderr.String()))
+	}
+	var result lookPathResult
+	if err := json.Unmarshal(stdout.Bytes(), &result); err != nil {
+		return "", fmt.Errorf("could not look up program %q as task user: invalid output %q: %w", name, stdout.String(), err)
+	}
+	lp := string(result.Path)
+	switch result.Error {
+	case "":
+		return lp, nil
+	case "not-found":
+		return lp, &exec.Error{Name: name, Err: exec.ErrNotFound}
+	case "dot":
+		return lp, &exec.Error{Name: name, Err: exec.ErrDot}
+	default:
+		return lp, errors.New(result.Error)
+	}
+}
