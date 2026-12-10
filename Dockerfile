@@ -1,30 +1,35 @@
 ##
 # Build /app
 
+# Gather just the dependency manifests. The build stage copies them in by
+# content, so its install layer stays cached until dependencies change, even
+# though this stage reruns on every source change.
+FROM node:26.15.0 AS manifests
+COPY . /src
+WORKDIR /src
+RUN mkdir /manifests && cp --parents \
+    package.json pnpm-lock.yaml pnpm-workspace.yaml \
+    db/package.json libraries/*/package.json services/*/package.json \
+    ui/package.json ui/pnpm-lock.yaml ui/pnpm-workspace.yaml \
+    clients/client/package.json clients/client/pnpm-lock.yaml \
+    /manifests/
+
 FROM node:26.15.0 AS build
 
 RUN npm install -g pnpm@12.29.0
 
-# fetch all dependencies into the store using only the lockfiles, so this layer
-# stays cached until they change
-RUN mkdir -p /base/pnpm /base/pnpm-ui /base/pnpm-client
-COPY /pnpm-lock.yaml /pnpm-workspace.yaml /package.json /base/pnpm/
-COPY /ui/pnpm-lock.yaml /ui/pnpm-workspace.yaml /ui/package.json /base/pnpm-ui/
-COPY /clients/client/pnpm-lock.yaml /clients/client/package.json /base/pnpm-client/
-RUN cd /base/pnpm && pnpm fetch --prod --store-dir /base/store && \
-    cd /base/pnpm-ui && pnpm fetch --store-dir /base/store && \
-    cd /base/pnpm-client && pnpm fetch --prod --store-dir /base/store
+# install dependencies before copying the source, so source changes reuse this
+# layer; clients/client is installed here rather than by the root preinstall
+# script
+WORKDIR /base/app
+COPY --from=manifests /manifests /base/app
+RUN cd /base/app/clients/client && pnpm install --frozen-lockfile --prod && \
+    cd /base/app && pnpm install --frozen-lockfile --prod --ignore-scripts && \
+    cd /base/app/ui && pnpm install --frozen-lockfile
 
 # copy the repository into the image, including the entrypoint
-WORKDIR /base/app
 COPY . /base/app
 RUN chmod +x entrypoint
-
-# install dependencies from the store; clients/client is installed here rather
-# than by the root preinstall script
-RUN cd /base/app/clients/client && pnpm install --offline --frozen-lockfile --prod --store-dir /base/store && \
-    cd /base/app && pnpm install --offline --frozen-lockfile --prod --ignore-scripts --store-dir /base/store && \
-    cd /base/app/ui && pnpm install --offline --frozen-lockfile --store-dir /base/store
 
 # Write out the DockerFlow-compatible version.json file
 ARG DOCKER_FLOW_VERSION
