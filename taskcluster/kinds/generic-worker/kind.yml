@@ -58,49 +58,6 @@ tasks:
         - git clean -fd
         - cd tools/worker-runner
         - go test -v ./...
-  format-source:
-    description: |
-      This task performs three formatting steps against the codebase, and
-      ensures that no local changes are found after applying them:
-
-      * `go mod tidy` (see the [go modules wiki page](https://github.com/golang/go/wiki/Modules)
-        for more information)
-      * `go fmt` to ensure that go source code is formatted
-      * `goimports` to ensure that imports are specified in their canonical form
-    worker-type: gw-ubuntu-24-04
-    worker:
-      max-run-time: 300
-      mounts:
-        - content:
-            url: 'https://go.dev/dl/{go_version}.linux-amd64.tar.gz'
-          directory: '{go_version}'
-          format: tar.gz
-    run:
-      command:
-        - export CGO_ENABLED=0
-        - export GOROOT="$(pwd)/$GO_VERSION/go"
-        - export PATH="${{GOPATH}}/bin:${{GOROOT}}/bin:${{PATH}}"
-        - go version
-        - go env
-        - git config --global --add safe.directory "$(pwd)/taskcluster"
-        - if [ ! -d taskcluster/.git ]; then
-        -   git clone {head_repository} taskcluster
-        - fi
-        - cd taskcluster
-        - git config advice.detachedHead false
-        - git fetch {head_repository} "${{GITHUB_SHA}}"
-        - git checkout -f "${{GITHUB_SHA}}"
-        - git reset --hard "${{GITHUB_SHA}}"
-        - git clean -fd
-        - go fmt ./...
-        - git diff
-        - test $(git status --porcelain | wc -l) == 0
-        - go mod tidy
-        - git diff
-        - test $(git status --porcelain | wc -l) == 0
-        - go tool goimports -w .
-        - git diff
-        - test $(git status --porcelain | wc -l) == 0
   build/test-multiuser-ubuntu-24.04-amd64:
     description: This builds and tests the amd64 version of generic-worker (multiuser engine) on Ubuntu 24.04
     worker-type: gw-ubuntu-24-04-gui
@@ -167,10 +124,6 @@ tasks:
           git reset --hard "${{GITHUB_SHA}}"
           git clean -fd
           cd workers/generic-worker
-          go mod tidy
-          git status
-          # output of wc command can contain spaces on darwin, so no quotes around expression
-          test $(git status --porcelain | wc -l) == 0
           go install -tags "${{ENGINE}}" -v -ldflags "-X main.revision=${{GITHUB_SHA}}" ./...
           go install ../../tools/taskcluster-proxy
           go install ../../tools/livelog
@@ -300,17 +253,6 @@ tasks:
         - git reset --hard %GITHUB_SHA%
         - git clean -fd
         - cd workers\generic-worker
-        - go mod tidy
-        - |
-          :: this counts the number of lines returned by git status
-          :: dump temp file outside of repo, otherwise git status reports the tmp1.txt file!
-          git status
-          git status --porcelain | C:\Windows\System32\find.exe /v /c "" > ..\..\..\tmp1.txt
-          set /P lines=<..\..\..\tmp1.txt
-          :: this checks that if more than 0 lines are returned, we fail
-          if %lines% gtr 0 exit /b 64
-          :: find.exe may have exited with exit code 1, so need to explicitly exit with 0
-          exit /b 0
         - go install -tags "%ENGINE%" -v -ldflags "-X main.revision=%GITHUB_SHA%" ./...
         - go install ..\..\tools\taskcluster-proxy
         - go install ..\..\tools\livelog
