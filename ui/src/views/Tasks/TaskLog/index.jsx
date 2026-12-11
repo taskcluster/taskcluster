@@ -7,7 +7,6 @@ import Fab from '../../../components/Fab';
 import Log from '../../../components/Log';
 import Helmet from '../../../components/Helmet';
 import Search from '../../../components/Search';
-import ErrorPanel from '../../../components/ErrorPanel';
 import Spinner from '../../../components/Spinner';
 import { getArtifactUrl } from '../../../utils/getArtifactUrl';
 import {
@@ -32,7 +31,6 @@ export default class TaskLog extends Component {
     // set when the unsigned URL of a public log fails to load
     forceSign: false,
     logUrl: null,
-    logUrlError: null,
   };
 
   logUrlDeps = [];
@@ -109,7 +107,7 @@ export default class TaskLog extends Component {
     return decodeArtifactName(rawArtifactName);
   }
 
-  getLogUrl(user = this.props.user) {
+  getLogUrl(user) {
     const {
       anonymousScopes,
       match: {
@@ -127,10 +125,28 @@ export default class TaskLog extends Component {
     });
   }
 
+  async signLogUrl() {
+    const { user, getCredentials, anonymousScopes } = this.props;
+    const isPublic = isPublicArtifact(
+      this.state.forceSign ? null : anonymousScopes,
+      this.getLogName()
+    );
+
+    if (!user?.credentials || isPublic) {
+      return this.getLogUrl(null);
+    }
+
+    try {
+      return this.getLogUrl({ credentials: await getCredentials() });
+    } catch {
+      // renewal failed, let the queue reject the expired credentials instead
+      return this.getLogUrl(user);
+    }
+  }
+
   resolveLogUrl = async () => {
     const {
       user,
-      getCredentials,
       anonymousScopes,
       anonymousScopesLoaded,
       match: {
@@ -157,25 +173,12 @@ export default class TaskLog extends Component {
     }
 
     this.logUrlDeps = deps;
-    this.setState({ logUrl: null, logUrlError: null });
+    this.setState({ logUrl: null });
 
-    try {
-      const isPublic = isPublicArtifact(
-        this.state.forceSign ? null : anonymousScopes,
-        name
-      );
-      const credentials =
-        user?.credentials && !isPublic ? await getCredentials() : undefined;
+    const logUrl = await this.signLogUrl();
 
-      if (deps === this.logUrlDeps) {
-        this.setState({
-          logUrl: this.getLogUrl(credentials ? { credentials } : null),
-        });
-      }
-    } catch (logUrlError) {
-      if (deps === this.logUrlDeps) {
-        this.setState({ logUrlError });
-      }
+    if (deps === this.logUrlDeps) {
+      this.setState({ logUrl });
     }
   };
 
@@ -198,22 +201,18 @@ export default class TaskLog extends Component {
     this.props.history.replace({ hash });
   };
 
-  goToLog() {
+  async goToLog() {
     // as log url contains bewit, the link could expire
     // raw logs will be opened in new tab/window
-    const url = this.getLogUrl();
+    const url = await this.signLogUrl();
 
     window.open(url, '_blank', 'noopener noreferrer');
   }
 
   render() {
     const { match, location } = this.props;
-    const { task, logUrl, logUrlError } = this.state;
+    const { task, logUrl } = this.state;
     const run = this.getCurrentRun();
-
-    if (logUrlError) {
-      return <ErrorPanel error={logUrlError} />;
-    }
 
     return (
       <Dashboard

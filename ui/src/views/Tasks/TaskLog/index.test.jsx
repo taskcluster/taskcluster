@@ -261,4 +261,45 @@ describe('signed log URL', () => {
     );
     expect(getCredentials).not.toHaveBeenCalled();
   });
+
+  it('falls back to the stored credentials when renewal fails', async () => {
+    const stale = { clientId: 'me', accessToken: 'stale' };
+
+    renderLog({
+      user: { credentials: stale },
+      getCredentials: vi.fn().mockRejectedValue(new Error('503')),
+    });
+
+    expect((await screen.findByTestId('log')).textContent).toBe(
+      signedUrl(stale)
+    );
+  });
+
+  it('opens the raw log signed with fresh credentials', async () => {
+    const initial = { clientId: 'me', accessToken: 'initial' };
+    const renewed = { clientId: 'me', accessToken: 'renewed' };
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const ref = React.createRef();
+
+    try {
+      renderLog({
+        ref,
+        user: { credentials: initial },
+        getCredentials: vi
+          .fn()
+          .mockResolvedValueOnce(initial)
+          .mockResolvedValueOnce(renewed),
+      });
+      await screen.findByTestId('log');
+      await ref.current.goToLog();
+
+      expect(open).toHaveBeenCalledWith(
+        signedUrl(renewed),
+        '_blank',
+        'noopener noreferrer'
+      );
+    } finally {
+      open.mockRestore();
+    }
+  });
 });
