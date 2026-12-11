@@ -31,9 +31,11 @@ export default class TaskLog extends Component {
     status: null,
     // set when the unsigned URL of a public log fails to load
     forceSign: false,
+    logUrl: null,
+    logUrlError: null,
   };
 
-  logUrl = { deps: [], url: null };
+  logUrlDeps = [];
 
   // Guards against out-of-order responses when the task ID changes while a
   // fetch is in flight, and against updating state after unmounting.
@@ -41,9 +43,12 @@ export default class TaskLog extends Component {
 
   componentDidMount() {
     this.load();
+    this.resolveLogUrl();
   }
 
   componentDidUpdate(prevProps) {
+    this.resolveLogUrl();
+
     if (prevProps.match.url !== this.props.match.url) {
       this.setState({ forceSign: false });
     }
@@ -56,6 +61,7 @@ export default class TaskLog extends Component {
 
   componentWillUnmount() {
     this.requestId += 1;
+    this.logUrlDeps = null;
   }
 
   // The task name and run state only decorate the page title and favicon;
@@ -103,9 +109,8 @@ export default class TaskLog extends Component {
     return decodeArtifactName(rawArtifactName);
   }
 
-  getLogUrl() {
+  getLogUrl(user = this.props.user) {
     const {
-      user,
       anonymousScopes,
       match: {
         params: { taskId, runId },
@@ -122,29 +127,57 @@ export default class TaskLog extends Component {
     });
   }
 
-  getStableLogUrl() {
+  resolveLogUrl = async () => {
     const {
       user,
+      getCredentials,
       anonymousScopes,
+      anonymousScopesLoaded,
       match: {
         params: { taskId, runId },
       },
     } = this.props;
+
+    if (!anonymousScopesLoaded) {
+      return;
+    }
+
+    const name = this.getLogName();
     const deps = [
       taskId,
       runId,
-      this.getLogName(),
+      name,
       this.state.forceSign,
       user?.credentials?.clientId,
       anonymousScopes,
     ];
 
-    if (deps.some((dep, i) => dep !== this.logUrl.deps[i])) {
-      this.logUrl = { deps, url: this.getLogUrl() };
+    if (deps.every((dep, i) => dep === this.logUrlDeps[i])) {
+      return;
     }
 
-    return this.logUrl.url;
-  }
+    this.logUrlDeps = deps;
+    this.setState({ logUrl: null, logUrlError: null });
+
+    try {
+      const isPublic = isPublicArtifact(
+        this.state.forceSign ? null : anonymousScopes,
+        name
+      );
+      const credentials =
+        user?.credentials && !isPublic ? await getCredentials() : undefined;
+
+      if (deps === this.logUrlDeps) {
+        this.setState({
+          logUrl: this.getLogUrl(credentials ? { credentials } : null),
+        });
+      }
+    } catch (logUrlError) {
+      if (deps === this.logUrlDeps) {
+        this.setState({ logUrlError });
+      }
+    }
+  };
 
   handleLogError = error => {
     const { user, anonymousScopes } = this.props;
@@ -174,15 +207,12 @@ export default class TaskLog extends Component {
   }
 
   render() {
-    const { match, location, anonymousScopesLoaded } = this.props;
-    const { task } = this.state;
-    const url = this.getStableLogUrl();
+    const { match, location } = this.props;
+    const { task, logUrl, logUrlError } = this.state;
     const run = this.getCurrentRun();
 
-    if (!url) {
-      return (
-        <ErrorPanel error={new Error('Could not determine log artifact URL')} />
-      );
+    if (logUrlError) {
+      return <ErrorPanel error={logUrlError} />;
     }
 
     return (
@@ -197,11 +227,11 @@ export default class TaskLog extends Component {
           />
         }>
         <Helmet state={run?.state} />
-        {!anonymousScopesLoaded ? (
+        {!logUrl ? (
           <Spinner loading />
         ) : (
           <Log
-            url={url}
+            url={logUrl}
             hash={location.hash}
             onHashChange={this.handleHashChange}
             onError={this.handleLogError}
