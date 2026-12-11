@@ -19,7 +19,7 @@ transforms:
   - src.transforms.release:pin_mount_sha256
 
 task-defaults:
-  # Finalize steps run `pnpm release:step`: node plus the monorepo install.
+  # Finalize steps run `pnpm release:step`: node plus the infrastructure/tooling install.
   release-toolchains: [node]
   pnpm-install: true
   worker-type: release

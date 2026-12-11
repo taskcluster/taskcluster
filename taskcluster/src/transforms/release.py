@@ -82,8 +82,8 @@ toolchain = TransformSequence()
 @toolchain.add
 def add_toolchain(config, tasks):
     """Install only what each task opts into: `release-toolchains` (subset of
-    go, rust, node, uv) and `pnpm-install` (monorepo
-    `pnpm install --frozen-lockfile`, needs node). Runs after
+    go, rust, node, uv) and `pnpm-install` (`pnpm install` of the
+    infrastructure/tooling dependencies, needs node). Runs after
     select_release_tasks, so this is a release or staging push.
 
     Tasks run as their own task user, so they can't leave anything behind for

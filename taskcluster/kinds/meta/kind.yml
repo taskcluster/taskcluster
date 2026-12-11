@@ -24,19 +24,20 @@ task-defaults:
     max-run-time: 600
 
 tasks:
+  # Filtered installs intentionally omit other workspaces. Skip pnpm's full workspace check.
   tests:
     description: taskcluster package meta tests
     run:
       command: >-
-        corepack pnpm install &> /dev/null &&
-        set -o pipefail && corepack pnpm test:meta | cat
+        corepack pnpm install --frozen-lockfile --filter "@taskcluster/tooling>:prod" &&
+        set -o pipefail && PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false corepack pnpm test:meta | cat
   generate:
     dependencies:
       lint: lint-golang
     description: check that `corepack pnpm generate` was run
     run:
       command: >-
-        corepack pnpm install --frozen-lockfile &> /dev/null &&
+        corepack pnpm install --frozen-lockfile &&
         set -o pipefail &&
         corepack pnpm generate | cat &&
         if ! output=$(git status --porcelain) || [ -n "$output" ]; then
@@ -48,14 +49,14 @@ tasks:
     description: infrastructure/tooling unit tests
     run:
       command: >-
-        corepack pnpm install --frozen-lockfile &> /dev/null &&
-        corepack pnpm test:tooling
+        corepack pnpm install --frozen-lockfile --filter "@taskcluster/tooling>:prod" --filter "@taskcluster/tooling>:dev" &&
+        PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false corepack pnpm test:tooling
   build:
     description: taskcluster build dry-run
     run:
       command: >-
-        corepack pnpm install --frozen-lockfile &> /dev/null &&
-        corepack pnpm build --dry-run
+        corepack pnpm install --frozen-lockfile --filter "@taskcluster/tooling>:prod" &&
+        PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false corepack pnpm build --dry-run
   taskgraph-security:
     description: generate task graphs and validate untrusted graph security invariants
     run:
@@ -65,12 +66,12 @@ tasks:
     run-on-tasks-for: [github-pull-request, github-pull-request-untrusted, github-issue-comment]
     run:
       command: >-
-        corepack pnpm install --frozen-lockfile &> /dev/null &&
-        corepack pnpm changelog:check --pull-request-url $TASKCLUSTER_PULL_REQUEST_URL
+        corepack pnpm install --frozen-lockfile --filter "@taskcluster/tooling>:prod" &&
+        PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false corepack pnpm changelog:check --pull-request-url $TASKCLUSTER_PULL_REQUEST_URL
   changelog-push:
     description: taskcluster changelog checks
     run-on-tasks-for: [github-push]
     run:
       command: >-
-        corepack pnpm install --frozen-lockfile &> /dev/null &&
-        corepack pnpm changelog:check
+        corepack pnpm install --frozen-lockfile --filter "@taskcluster/tooling>:prod" &&
+        PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false corepack pnpm changelog:check
