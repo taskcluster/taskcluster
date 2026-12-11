@@ -4,7 +4,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/safefs"
+	"github.com/taskcluster/taskcluster/v118/internal/safefs"
 )
 
 type reservedContentSource string
