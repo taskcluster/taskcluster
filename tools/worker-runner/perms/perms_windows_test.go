@@ -12,6 +12,7 @@ import (
 )
 
 func makePermsBad(t *testing.T, filename string) {
+	t.Helper()
 	// allow access to anonymous.. that seems bad..
 	si, err := windows.SecurityDescriptorFromString("D:PAI(A;;FA;;;OW)(A;;FA;;;AN)")
 	require.NoError(t, err)
