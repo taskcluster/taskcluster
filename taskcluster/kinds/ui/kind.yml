@@ -25,13 +25,13 @@ tasks:
     description: UI lint, unit tests, and production build
     run:
       command: >-
-        {{ corepack yarn --immutable &> /dev/null || exit 99; }} &&
+        {{ corepack pnpm install --frozen-lockfile || exit 99; }} &&
         cd ui &&
-        {{ corepack yarn --immutable &> /dev/null || exit 99; }} &&
-        corepack yarn lint &&
-        corepack yarn typecheck &&
-        corepack yarn test &&
-        corepack yarn build
+        {{ corepack pnpm install --frozen-lockfile || exit 99; }} &&
+        corepack pnpm lint &&
+        corepack pnpm typecheck &&
+        corepack pnpm test &&
+        corepack pnpm build
   smoke:
     description: UI Playwright smoke
     worker:
@@ -47,5 +47,5 @@ tasks:
     run:
       command: >-
         cd ui &&
-        {{ corepack yarn --immutable &> /dev/null || exit 99; }} &&
-        corepack yarn smoke
+        {{ corepack pnpm install --frozen-lockfile || exit 99; }} &&
+        corepack pnpm smoke

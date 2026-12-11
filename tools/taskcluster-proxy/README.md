@@ -148,7 +148,7 @@ Note that the `X-Taskcluster-` headers return some useful debugging information.
 The proxy runs fine natively, but if you wish, you can also create a docker image to run it in.
 
 ```sh
-yarn build --target taskcluster-proxy
+pnpm build --target taskcluster-proxy
 ```
 
 Run this from the repository root. It builds the binaries and the `taskcluster/taskcluster-proxy` image from `infrastructure/docker/taskcluster-proxy/Dockerfile`.

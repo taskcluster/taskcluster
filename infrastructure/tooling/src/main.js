@@ -16,7 +16,7 @@ const run = (main, arg) => {
 };
 
 program.version(version);
-program.name('yarn'); // these commands are invoked via yarn
+program.name('pnpm'); // these commands are invoked via pnpm
 program
   .command('build')
   .option('-p, --push', 'Push images to a Docker registry')
@@ -171,7 +171,7 @@ program
 
 program
   .command('dev:db:upgrade')
-  .description('Run `yarn db:upgrade` for a development environment')
+  .description('Run `pnpm db:upgrade` for a development environment')
   .option('--db-version <v>', 'Downgrade to this DB version (optional, defaults to latest)')
   .action(async options => {
     const { dbUpgrade } = await import('./dev/index.js');
@@ -180,7 +180,7 @@ program
 
 program
   .command('dev:db:downgrade')
-  .description('Run `yarn db:downgrade` for a development environment')
+  .description('Run `pnpm db:downgrade` for a development environment')
   .option('--db-version <v>', 'Downgrade to this DB version (required)')
   .action(async options => {
     const { dbDowngrade } = await import('./dev/index.js');

@@ -19,9 +19,9 @@ transforms:
   - src.transforms.release:pin_mount_sha256
 
 task-defaults:
-  # Finalize steps run `yarn release:step`: node plus the monorepo install.
+  # Finalize steps run `pnpm release:step`: node plus the infrastructure/tooling install.
   release-toolchains: [node]
-  yarn-install: true
+  pnpm-install: true
   worker-type: release
   worker:
     max-run-time: 3600
@@ -45,7 +45,7 @@ tasks:
     mount-artifacts:
       draft: [public/build/expected-assets.json]
     run:
-      command: yarn release:step --step github-release-publish
+      command: pnpm release:step --step github-release-publish
   publish-homebrew:
     description: Update the Homebrew tap once the release assets are public
     release-secret: github
@@ -56,4 +56,4 @@ tasks:
     mount-artifacts:
       client-shell: [public/homebrew/taskcluster.rb]
     run:
-      command: yarn release:step --step publish-homebrew
+      command: pnpm release:step --step publish-homebrew

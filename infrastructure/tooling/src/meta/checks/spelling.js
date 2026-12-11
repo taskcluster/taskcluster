@@ -18,7 +18,7 @@ export const tasks = [
       ];
       for (const pattern of Taskcluster) {
         try {
-          const res = await execFileAsync('git', ['grep', pattern, '--', './*', ':!.yarn']);
+          const res = await execFileAsync('git', ['grep', pattern, '--', './*']);
           // if the grep succeeded, then something matched
           throw new Error(`misspellings found: ${res.stdout}`);
         } catch (err) {

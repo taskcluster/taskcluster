@@ -24,15 +24,15 @@ tasks:
     description: db library tests
     run:
       command: >-
-        corepack yarn --immutable &> /dev/null &&
+        corepack pnpm install --frozen-lockfile &&
         ./db/test-setup.sh &&
-        cd db && corepack yarn test
+        cd db && corepack pnpm test
   upgrade:
-    description: yarn db:upgrade tests
+    description: pnpm db:upgrade tests
     run:
       command: >-
-        corepack yarn --immutable &> /dev/null &&
+        corepack pnpm install --frozen-lockfile &&
         ./db/test-setup.sh --users &&
         export ADMIN_DB_URL="$TEST_DB_URL" &&
         export USERNAME_PREFIX="test" &&
-        corepack yarn db:upgrade
+        corepack pnpm db:upgrade

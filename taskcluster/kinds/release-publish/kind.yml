@@ -31,7 +31,7 @@ tasks:
     release-secret: docker-hub
     description: Push the monoimage to Docker Hub
     release-toolchains: [node]
-    yarn-install: true
+    pnpm-install: true
     worker:
       run-task-as-current-user: true
       max-run-time: 7200
@@ -44,12 +44,12 @@ tasks:
         - public/build/monoimage.digest
         - public/build/monoimage.tag
     run:
-      command: yarn release:step --step push-image --name monoimage
+      command: pnpm release:step --step push-image --name monoimage
   push-image-monoimage-devel:
     release-secret: docker-hub
     description: Push the devel monoimage to Docker Hub
     release-toolchains: [node]
-    yarn-install: true
+    pnpm-install: true
     worker:
       run-task-as-current-user: true
       max-run-time: 7200
@@ -62,14 +62,14 @@ tasks:
         - public/build/monoimage-devel.digest
         - public/build/monoimage-devel.tag
     run:
-      command: yarn release:step --step push-image --name monoimage-devel
+      command: pnpm release:step --step push-image --name monoimage-devel
   push-image-generic-worker:
     release-secret: docker-hub
     description: Push the generic-worker image to Docker Hub
     worker:
       run-task-as-current-user: true
     release-toolchains: [node]
-    yarn-install: true
+    pnpm-install: true
     dependencies:
       gate: release-gate-builds
       build: release-build-image-generic-worker
@@ -79,14 +79,14 @@ tasks:
         - public/build/generic-worker.digest
         - public/build/generic-worker.tag
     run:
-      command: yarn release:step --step push-image --name generic-worker
+      command: pnpm release:step --step push-image --name generic-worker
   push-image-livelog:
     release-secret: docker-hub
     description: Push the livelog image to Docker Hub
     worker:
       run-task-as-current-user: true
     release-toolchains: [node]
-    yarn-install: true
+    pnpm-install: true
     dependencies:
       gate: release-gate-builds
       build: release-build-image-livelog
@@ -96,14 +96,14 @@ tasks:
         - public/build/livelog.digest
         - public/build/livelog.tag
     run:
-      command: yarn release:step --step push-image --name livelog
+      command: pnpm release:step --step push-image --name livelog
   push-image-taskcluster-proxy:
     release-secret: docker-hub
     description: Push the taskcluster-proxy image to Docker Hub
     worker:
       run-task-as-current-user: true
     release-toolchains: [node]
-    yarn-install: true
+    pnpm-install: true
     dependencies:
       gate: release-gate-builds
       build: release-build-image-taskcluster-proxy
@@ -113,14 +113,14 @@ tasks:
         - public/build/taskcluster-proxy.digest
         - public/build/taskcluster-proxy.tag
     run:
-      command: yarn release:step --step push-image --name taskcluster-proxy
+      command: pnpm release:step --step push-image --name taskcluster-proxy
   push-image-websocktunnel:
     release-secret: docker-hub
     description: Push the websocktunnel image to Docker Hub
     worker:
       run-task-as-current-user: true
     release-toolchains: [node]
-    yarn-install: true
+    pnpm-install: true
     dependencies:
       gate: release-gate-builds
       build: release-build-image-websocktunnel
@@ -130,12 +130,12 @@ tasks:
         - public/build/websocktunnel.digest
         - public/build/websocktunnel.tag
     run:
-      command: yarn release:step --step push-image --name websocktunnel
+      command: pnpm release:step --step push-image --name websocktunnel
   github-release-draft:
     release-secret: github
     description: Create or update the draft GitHub release and upload its assets
     release-toolchains: [node]
-    yarn-install: true
+    pnpm-install: true
     dependencies:
       gate: release-gate-builds
       generic-worker: release-build-binaries-generic-worker
@@ -151,7 +151,7 @@ tasks:
           path: taskcluster/release-out
           name: public/build
     run:
-      command: yarn release:step --step github-release-draft
+      command: pnpm release:step --step github-release-draft
   pypi:
     # publish-pypi.sh runs `uv publish` on the packages built by
     # release-build-python-client.

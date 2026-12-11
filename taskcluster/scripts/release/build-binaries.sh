@@ -33,7 +33,7 @@ case "$target" in
     (cd clients/client && mv "$(npm pack | tail -1)" "$out/")
     ;;
   npm-client-web)
-    (cd clients/client-web && yarn install && mv "$(npm pack | tail -1)" "$out/")
+    (cd clients/client-web && pnpm install --frozen-lockfile && mv "$(npm pack | tail -1)" "$out/")
     ;;
   python-client)
     # Built here, before the release gate, so a broken build cannot leave the

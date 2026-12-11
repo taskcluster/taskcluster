@@ -1,6 +1,6 @@
 [build]
   base    = "ui"
-  command = "GENERATE_ENV_JS=1 yarn build"
+  command = "GENERATE_ENV_JS=1 pnpm build"
   publish = "build"
   # an exit-code of 1 indicates the contents have changed
   # netlify build will be skipped if the exit-code is 0
@@ -8,7 +8,6 @@
   ignore = "git diff --quiet HEAD^ HEAD -- . ':!docs'"
 
 [build.environment]
-  YARN_FLAGS = "--immutable"
   NODE_VERSION = "26.15.0"
   APPLICATION_NAME = "Taskcluster"
   SUBSCRIPTION_ENDPOINT = "https://community-tc.services.mozilla.com/subscription"

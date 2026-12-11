@@ -7,12 +7,7 @@
   "engines": {
     "node": "26.15.0"
   },
-  "packageManager": "yarn@4.19.0",
-  "workspaces": [
-    "libraries/*",
-    "services/*",
-    "db"
-  ],
+  "packageManager": "pnpm@12.29.0+sha512.deae9ae2928a517c74b622f46829a861265c024d8a26f0900d551a894f026951b8c3a8bfa09cccda152d354adae29fdea33667f67ad6b19c079450a5239a2871",
   "dependencies": {
     "@aws-sdk/client-ec2": "^3.1176.0",
     "@aws-sdk/client-s3": "^3.1176.0",
@@ -111,33 +106,19 @@
     "ws": "^7.5.14"
   },
   "devDependencies": {
-    "@aws-sdk/client-iam": "^3.1176.0",
     "@aws-sdk/client-sns": "^3.1176.0",
     "@aws-sdk/client-sqs": "^3.1176.0",
     "@biomejs/biome": "^2.6.6",
     "@taskcluster/lib-testing": "link:libraries/testing",
     "@types/pg": "^8.23.1",
-    "acorn": "^8.19.0",
-    "acorn-walk": "^8.3.5",
     "assume": "^2.1.0",
     "aws-sdk-client-mock": "^4.1.0",
-    "builtin-modules": "^5.5.0",
-    "commander": "^15.1.0",
-    "console-taskgraph": "^1.7.2",
-    "cronstrue": "^2.61.0",
     "cross-env": "^10.1.0",
     "error-stack-parser": "^2.0.2",
-    "github-slugger": "^2.0.0",
-    "glob": "^14.0.6",
-    "inquirer": "^14.3.1",
-    "json-stable-stringify": "^1.3.0",
-    "markdown-table": "^3.1.0",
     "mocha": "^12.0.3",
     "moment": "^2.31.0",
     "nock": "^15.0.6",
-    "open-editor": "^6.0.0",
     "qlobber": "^8.0.1",
-    "semver": "^7.8.6",
     "sinon": "^22.1.0",
     "typescript": "^5.9.2"
   },
@@ -147,7 +128,7 @@
     "lint:go": "bash test/go-lint.sh",
     "lint:py": "bash test/py-lint.sh",
     "format": "biome format --write",
-    "test": "yarn workspaces foreach -A run test",
+    "test": "pnpm --recursive --workspace-concurrency=1 run test",
     "build": "node infrastructure/tooling/src/main.js build",
     "release": "node infrastructure/tooling/src/main.js release",
     "staging-release": "node infrastructure/tooling/src/main.js staging-release",
@@ -175,12 +156,12 @@
     "dev:ensure:rabbit": "node infrastructure/tooling/src/main.js dev:ensure:rabbit",
     "smoketest": "node infrastructure/tooling/src/main.js smoketest",
     "test:meta": "node infrastructure/tooling/src/main.js test:meta",
-    "test:tooling": "mocha 'infrastructure/tooling/test/**/*_test.js'",
+    "test:tooling": "pnpm --filter @taskcluster/tooling test",
     "db:upgrade": "node db/src/main.js upgrade",
     "db:downgrade": "node db/src/main.js downgrade",
     "db:renumber": "node db/src/main.js renumber",
     "db:new": "node db/src/main.js new",
-    "preinstall": "[ -d clients/client ] && cd clients/client && yarn --immutable || exit 0",
+    "preinstall": "[ -d clients/client ] && cd clients/client && pnpm install --frozen-lockfile || exit 0",
     "types": "tsc --noEmit"
   },
   "metatests": {

@@ -1,11 +1,11 @@
 # Taskcluster Builder
 
 This tool implements internal build and release tasks for Taskcluster.
-In particular, it builds Taskcluster images (`yarn build`) and performs code generation (`yarn generate`).
+In particular, it builds Taskcluster images (`pnpm build`) and performs code generation (`pnpm generate`).
 
 # Usage
 
-To run from the git repository, just use `yarn build` or `yarn generate` (in the root of the repository).
+To run from the git repository, just use `pnpm build` or `pnpm generate` (in the root of the repository).
 Both commands have `--help` output that describes the available options.
 
 # Code Generation Process
@@ -18,7 +18,7 @@ Code generation is used to ensure that information spread across the repository 
 For example, it ensures that API definitions in each service match the service documentation and the client libraries.
 
 A critical property of generation is that it produce deterministic output.
-This ensure that a `yarn generate` run will not create spurious differences which must then be checked into the repository.
+This ensure that a `pnpm generate` run will not create spurious differences which must then be checked into the repository.
 
 # Build Process
 

@@ -13,7 +13,7 @@ import (
 )
 
 const genDocsUsage = `Generate documentation snippets for inclusion in Taskcluster docs.
-This is used by 'yarn generate'.
+This is used by 'pnpm generate'.
 
 Usage:
   generate-docs runner-config

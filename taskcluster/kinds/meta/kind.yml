@@ -28,20 +28,20 @@ tasks:
     description: taskcluster package meta tests
     run:
       command: >-
-        corepack yarn &> /dev/null &&
-        set -o pipefail && corepack yarn test:meta | cat
+        corepack pnpm install --frozen-lockfile --filter "@taskcluster/tooling>:prod" &&
+        set -o pipefail && corepack pnpm test:meta | cat
   generate:
     dependencies:
       lint: lint-golang
-    description: check that `corepack yarn generate` was run
+    description: check that `corepack pnpm generate` was run
     run:
       command: >-
-        corepack yarn --immutable &> /dev/null &&
+        corepack pnpm install --frozen-lockfile &&
         ./db/test-setup.sh --users &&
         set -o pipefail &&
-        corepack yarn generate | cat &&
+        corepack pnpm generate | cat &&
         if ! output=$(git status --porcelain) || [ -n "$output" ]; then
-            echo "*** yarn generate produced changes to the repository; these changes should be checked in ***";
+            echo "*** pnpm generate produced changes to the repository; these changes should be checked in ***";
             git --no-pager diff;
             exit 1;
         fi
@@ -49,14 +49,14 @@ tasks:
     description: infrastructure/tooling unit tests
     run:
       command: >-
-        corepack yarn --immutable &> /dev/null &&
-        corepack yarn test:tooling
+        corepack pnpm install --frozen-lockfile --filter "@taskcluster/tooling>:prod" --filter "@taskcluster/tooling>:dev" &&
+        corepack pnpm test:tooling
   build:
     description: taskcluster build dry-run
     run:
       command: >-
-        corepack yarn --immutable &> /dev/null &&
-        corepack yarn build --dry-run
+        corepack pnpm install --frozen-lockfile --filter "@taskcluster/tooling>:prod" &&
+        corepack pnpm build --dry-run
   taskgraph-security:
     description: generate task graphs and validate untrusted graph security invariants
     run:
@@ -66,12 +66,12 @@ tasks:
     run-on-tasks-for: [github-pull-request, github-pull-request-untrusted, github-issue-comment]
     run:
       command: >-
-        corepack yarn --immutable &> /dev/null &&
-        corepack yarn changelog:check --pull-request-url $TASKCLUSTER_PULL_REQUEST_URL
+        corepack pnpm install --frozen-lockfile --filter "@taskcluster/tooling>:prod" &&
+        corepack pnpm changelog:check --pull-request-url $TASKCLUSTER_PULL_REQUEST_URL
   changelog-push:
     description: taskcluster changelog checks
     run-on-tasks-for: [github-push]
     run:
       command: >-
-        corepack yarn --immutable &> /dev/null &&
-        corepack yarn changelog:check
+        corepack pnpm install --frozen-lockfile --filter "@taskcluster/tooling>:prod" &&
+        corepack pnpm changelog:check

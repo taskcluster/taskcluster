@@ -11,7 +11,7 @@ You must publish each client individually:
 
 ```
 cd <client>
-yarn
+pnpm install
 npm version <major|minor|patch>
 npm publish
 ```

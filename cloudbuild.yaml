@@ -66,9 +66,9 @@ steps:
       - -c
       - |
         gcloud container clusters get-credentials ${PROJECT_ID} --region us-east1 --project ${PROJECT_ID} \
-        && yarn \
-        && yarn dev:db:upgrade \
-        && yarn dev:apply > /dev/null
+        && pnpm install --frozen-lockfile \
+        && pnpm dev:db:upgrade \
+        && pnpm dev:apply > /dev/null
     id: Deploy
     entrypoint: bash
   - name: ${_DEPLOY_IMAGE_NAME}
@@ -83,7 +83,7 @@ steps:
   - name: node:${_NODE_VERSION}
     args:
       - -c
-      - sleep 10 && npm install -g corepack@0.37.0 && yarn && yarn smoketest
+      - sleep 10 && npm install -g corepack@0.37.0 && pnpm install --frozen-lockfile && pnpm smoketest
     id: Smoketest
     entrypoint: bash
     env:

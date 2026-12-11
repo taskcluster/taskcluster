@@ -17,7 +17,7 @@ export default defineConfig({
   },
   outputDir: './smoke-screenshots',
   webServer: {
-    command: 'corepack yarn start',
+    command: 'corepack pnpm start',
     url: `http://localhost:${PORT}`,
     timeout: 300000,
     reuseExistingServer: !process.env.CI,

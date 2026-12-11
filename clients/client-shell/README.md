@@ -184,7 +184,7 @@ To build the client, clone the Taskcluster repository, switch to the `clients/cl
 
 ### Code Generation
 
-The API specifications are generated automatically as part of running `yarn generate` in the root directory of this repository.
+The API specifications are generated automatically as part of running `pnpm generate` in the root directory of this repository.
 
 ### Commands
 

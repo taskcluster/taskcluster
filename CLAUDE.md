@@ -23,7 +23,7 @@ Taskcluster is a task execution framework supporting Mozilla's continuous integr
 ### Development Setup
 ```bash
 # Install dependencies
-yarn
+pnpm install
 
 # Start Postgres (required for most development)
 docker run -ti -p 127.0.0.1:5432:5432 -e POSTGRES_HOST_AUTH_METHOD=trust -e LC_COLLATE=en_US.UTF8 -e LC_CTYPE=en_US.UTF8 --rm postgres:15
@@ -36,7 +36,7 @@ export TEST_DB_URL=postgresql://postgres@localhost/postgres
 ```bash
 # Run all tests for a specific service/library
 cd services/queue  # or libraries/postgres, etc.
-yarn test
+pnpm test
 
 # Run specific test file
 mocha test/api_test.js
@@ -45,7 +45,7 @@ mocha test/api_test.js
 mocha -b test/api_test.js
 
 # Run all tests across all workspaces
-yarn test
+pnpm test
 ```
 
 ### Code Generation
@@ -54,63 +54,63 @@ yarn test
 # Requires Postgres to be running
 docker compose up -d postgres pg_init_db
 export TEST_DB_URL=postgresql://postgres@localhost:5432/taskcluster-test
-yarn generate
+pnpm generate
 ```
 
 ### Linting
 ```bash
-yarn lint           # Lint JavaScript/TypeScript
-yarn lint:fix       # Auto-fix linting issues
-yarn lint:go        # Lint Go code
-yarn lint:py        # Lint Python code
+pnpm lint           # Lint JavaScript/TypeScript
+pnpm lint:fix       # Auto-fix linting issues
+pnpm lint:go        # Lint Go code
+pnpm lint:py        # Lint Python code
 ```
 
 ### Building
 ```bash
 # Build the Docker monoimage (can run any service)
-yarn build
+pnpm build
 
 # Build and tag for release
-yarn release
+pnpm release
 ```
 
 ### Local Development with Docker Compose
 ```bash
 # Start all services in production mode
-yarn start  # or: docker compose up -d
+pnpm start  # or: docker compose up -d
 
 # Stop services
-yarn stop   # or: docker compose down --remove-orphans
+pnpm stop   # or: docker compose down --remove-orphans
 
 # Start services in development mode (allows code changes)
-yarn dev:start
+pnpm dev:start
 # Start specific services in dev mode
-yarn dev:start queue-web web-server-web
+pnpm dev:start queue-web web-server-web
 
 # Stop dev services
-yarn dev:stop
+pnpm dev:stop
 
 # Initialize dev environment
-yarn dev:init
+pnpm dev:init
 
 # Database operations
-yarn dev:db:upgrade
-yarn dev:db:downgrade
+pnpm dev:db:upgrade
+pnpm dev:db:downgrade
 ```
 
 ### Database Management
 ```bash
-yarn db:upgrade     # Apply migrations
-yarn db:downgrade   # Rollback migrations
-yarn db:new         # Create new migration
-yarn db:renumber    # Renumber migration files
+pnpm db:upgrade     # Apply migrations
+pnpm db:downgrade   # Rollback migrations
+pnpm db:new         # Create new migration
+pnpm db:renumber    # Renumber migration files
 ```
 
 ### UI Development
 ```bash
 cd ui
 export TASKCLUSTER_ROOT_URL=https://firefox-ci-tc.services.mozilla.com
-yarn start  # Runs on http://localhost:5080
+pnpm start  # Runs on http://localhost:5080
 ```
 
 ## Architecture
@@ -147,7 +147,7 @@ Shared Node.js libraries in `libraries/` provide:
 - `testing` - Test utilities
 
 ### Code Generation
-The `yarn generate` command uses `infrastructure/tooling/src/generate` to:
+The `pnpm generate` command uses `infrastructure/tooling/src/generate` to:
 - Generate API documentation from service definitions
 - Generate client libraries from API schemas
 - Update database schema documentation
@@ -192,7 +192,7 @@ When modifying the database:
 ### API Changes
 When modifying service APIs:
 1. Update the API definition in the service
-2. Run `yarn generate` to update docs and clients
+2. Run `pnpm generate` to update docs and clients
 3. Commit generated files with your changes
 
 ### Debugging
@@ -205,18 +205,19 @@ When modifying service APIs:
 
 ### Requirements
 - Node version: 26.13.0 (use nvm; install corepack from npm, see `.corepack-version`)
-- Go version: go1.25.5 (use gvm) - only needed for `yarn generate`
+- Go version: go1.25.5 (use gvm) - only needed for `pnpm generate`
 - Postgres: 15
-- Yarn: 4.12.0 (packageManager specified in package.json)
+- pnpm: version pinned by `packageManager` in package.json, run via corepack
 
 ### Database Notes
 - Test suites DROP and recreate the `public` schema
 - Never run tests against a database with important data
-- Postgres must be running for `yarn generate`
+- Postgres must be running for `pnpm generate`
 
 ### Monorepo Structure
-- Uses Yarn workspaces
-- Workspaces: `libraries/*`, `services/*`, `db`
+- Uses pnpm workspaces (`pnpm-workspace.yaml`)
+- Workspaces: `libraries/*`, `services/*`, `db`, `infrastructure/tooling`
+- `infrastructure/tooling` declares its own dependencies in its `package.json`, so CI can install only those with `pnpm install --filter "@taskcluster/tooling>:prod"`
 - Dependencies are linked, not published to npm during development
 
 ### Service Configuration
@@ -230,34 +231,34 @@ When modifying service APIs:
 ### Working on a Service
 ```bash
 cd services/queue
-yarn test                    # Run tests
+pnpm test                    # Run tests
 export DEBUG=queue:*         # Enable service-specific logging
 node src/main.js <process>   # Run a specific process
 ```
 
 ### Working on Database
 ```bash
-yarn db:new                  # Create new migration
+pnpm db:new                  # Create new migration
 # Edit db/versions/XXXX.yml
-yarn generate                # Update schema docs
-yarn test                    # Run migration tests
+pnpm generate                # Update schema docs
+pnpm test                    # Run migration tests
 ```
 
 ### Working on UI
 ```bash
 cd ui
-yarn
+pnpm install
 export TASKCLUSTER_ROOT_URL=https://firefox-ci-tc.services.mozilla.com
-yarn start
+pnpm start
 # OR with local services:
-# Terminal 1: yarn dev:start web-server-web
-# Terminal 2: export TASKCLUSTER_ROOT_URL=http://localhost:5080 && yarn start
+# Terminal 1: pnpm dev:start web-server-web
+# Terminal 2: export TASKCLUSTER_ROOT_URL=http://localhost:5080 && pnpm start
 ```
 
 ### Making a Pull Request
 1. Run tests locally
-2. Run `yarn generate` if you changed APIs, database, or Go code (requires Postgres running)
-3. Run `yarn lint:fix` to fix style issues
+2. Run `pnpm generate` if you changed APIs, database, or Go code (requires Postgres running)
+3. Run `pnpm lint:fix` to fix style issues
 4. For Go changes, also run `go tool goimports -w <dir>` and `golangci-lint` (see `.golangci.yml`)
 5. Add a changelog entry in `changelog/` (see `dev-docs/best-practices/changelog.md`)
 6. Commit changes (including generated files)
