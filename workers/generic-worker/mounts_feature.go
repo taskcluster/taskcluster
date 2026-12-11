@@ -20,6 +20,7 @@ import (
 	"github.com/taskcluster/httpbackoff/v3"
 	tcclient "github.com/taskcluster/taskcluster/v118/clients/client-go"
 	"github.com/taskcluster/taskcluster/v118/clients/client-go/tcqueue"
+	"github.com/taskcluster/taskcluster/v118/internal/jsonunion"
 	"github.com/taskcluster/taskcluster/v118/internal/mocktc/tc"
 	"github.com/taskcluster/taskcluster/v118/internal/scopes"
 	"github.com/taskcluster/taskcluster/v118/internal/slugid"
@@ -495,7 +496,9 @@ type MountEntry interface {
 // based on the auto-generated type Content which is json.RawMessage, which can
 // be ArtifactContent, IndexedContent, URLContent, RawContent or Base64Content
 // concrete types. This is the interface which represents these underlying
-// concrete types.
+// concrete types. The concrete type encoded in a Content value is decoded
+// with the generic jsonunion decoder (see PayloadContentFrom), rather than
+// by probing the raw JSON object keys.
 type PayloadContent interface {
 	// Keep it simple and just return a []string, rather than scopes.Required
 	// since currently no easy way to "AND" scopes.Required types.
@@ -568,27 +571,13 @@ func (feature *MountsFeature) NewTaskFeature(task *TaskRun) TaskFeature {
 		poolEntries: make(map[*WritableDirectoryCache]*Cache),
 		indexed:     map[string]string{},
 	}
-	for i, taskMount := range task.Payload.Mounts {
-		// Each mount must be one of:
-		//   * WritableDirectoryCache
-		//   * ReadOnlyDirectory
-		//   * FileMount
-		// We have to check keys to find out...
-		var m map[string]any
-		if err := json.Unmarshal(taskMount, &m); err != nil {
-			tm.payloadError = fmt.Errorf("could not read task mount %v: %v\n%v", i, string(taskMount), err)
+	for i, rawMount := range task.Payload.Mounts {
+		mount, err := mountEntryFrom(rawMount)
+		if err != nil {
+			tm.payloadError = fmt.Errorf("could not read task mount %v: %v\n%v", i, string(rawMount), err)
 			return tm
 		}
-		switch {
-		case m["cacheName"] != nil:
-			tm.Unmarshal(taskMount, &WritableDirectoryCache{})
-		case m["directory"] != nil:
-			tm.Unmarshal(taskMount, &ReadOnlyDirectory{})
-		case m["file"] != nil:
-			tm.Unmarshal(taskMount, &FileMount{})
-		default:
-			tm.payloadError = fmt.Errorf("unrecognised mount entry in payload - %#v", m)
-		}
+		tm.mounts = append(tm.mounts, mount)
 	}
 	tm.validateMountPaths()
 	tm.initRequiredScopes()
@@ -598,13 +587,29 @@ func (feature *MountsFeature) NewTaskFeature(task *TaskRun) TaskFeature {
 	return tm
 }
 
-// Utility method to unmarshal a json blob and add it to the mounts in the TaskMount
-func (taskMount *TaskMount) Unmarshal(rm json.RawMessage, m MountEntry) {
-	// only update if nil, otherwise we could replace a previous error with nil
-	if taskMount.payloadError == nil {
-		taskMount.payloadError = json.Unmarshal(rm, m)
-		taskMount.mounts = append(taskMount.mounts, m)
-	}
+// mountVariants declares the concrete types a mount entry in the payload
+// can be, in the order they are tried. Each variant's marker predicate
+// checks the typed field unique to that mount type (cacheName for a
+// writable directory cache, directory for a read-only directory, file for
+// a file mount), which is what distinguishes the alternatives. Writable
+// directory caches are tried first since they also carry a directory field.
+var mountVariants = []jsonunion.Variant[MountEntry]{
+	jsonunion.VariantOf[WritableDirectoryCache, MountEntry](func(m *WritableDirectoryCache) bool {
+		return m.CacheName != ""
+	}),
+	jsonunion.VariantOf[ReadOnlyDirectory, MountEntry](func(m *ReadOnlyDirectory) bool {
+		return m.Directory != ""
+	}),
+	jsonunion.VariantOf[FileMount, MountEntry](func(m *FileMount) bool {
+		return m.File != ""
+	}),
+}
+
+// mountEntryFrom decodes a single mount entry from the payload (a
+// json.RawMessage holding a WritableDirectoryCache, ReadOnlyDirectory or
+// FileMount) into its concrete MountEntry type.
+func mountEntryFrom(raw json.RawMessage) (MountEntry, error) {
+	return jsonunion.Decode(raw, mountVariants...)
 }
 
 func (taskMount *TaskMount) validateMountPaths() {
@@ -1537,46 +1542,36 @@ func decompress(mount *FileMount, fsContent FSContent, file string, taskMount *T
 	return nil
 }
 
-// PayloadContentFrom returns either a *ArtifactContent, *IndexedContent,
-// *URLContent, *RawContent or *Base64Content based on the content
-// (json.RawMessage)
-func PayloadContentFrom(c json.RawMessage) (PayloadContent, error) {
-	// c must be one of:
-	//   * ArtifactContent
-	//   * IndexedContent
-	//   * URLContent
-	//   * RawContent
-	//   * Base64Content
-	// We have to check keys to find out...
-	var m map[string]any
-	if err := json.Unmarshal(c, &m); err != nil {
-		return nil, err
-	}
-	switch {
-	// Select property names unique to a single type wherever possible.
-	// Reordering the cases or changing property names to match on could break
-	// things if property names are common to multiple types, so be careful!
-	case m["taskId"] != nil:
-		return UnmarshalInto(c, &ArtifactContent{})
-	case m["namespace"] != nil:
-		return UnmarshalInto(c, &IndexedContent{})
-	case m["url"] != nil:
-		return UnmarshalInto(c, &URLContent{})
-	case m["raw"] != nil:
-		return UnmarshalInto(c, &RawContent{})
-	case m["base64"] != nil:
-		return UnmarshalInto(c, &Base64Content{})
-	}
-
-	return nil, errors.New("unrecognised mount entry in payload")
+// payloadContentVariants declares the concrete types a mount Content value
+// can be, in the order they are tried. Each variant's marker predicate
+// checks the typed field unique to that content type (taskId for artifact
+// content, namespace for indexed content, url for URL content, raw for raw
+// content and base64 for base64 content), which is what distinguishes the
+// alternatives. Reordering the variants or changing the fields matched on
+// could break things if fields are common to multiple types, so be careful!
+var payloadContentVariants = []jsonunion.Variant[PayloadContent]{
+	jsonunion.VariantOf[ArtifactContent, PayloadContent](func(c *ArtifactContent) bool {
+		return c.TaskID != ""
+	}),
+	jsonunion.VariantOf[IndexedContent, PayloadContent](func(c *IndexedContent) bool {
+		return c.Namespace != ""
+	}),
+	jsonunion.VariantOf[URLContent, PayloadContent](func(c *URLContent) bool {
+		return c.URL != ""
+	}),
+	jsonunion.VariantOf[RawContent, PayloadContent](func(c *RawContent) bool {
+		return c.Raw != ""
+	}),
+	jsonunion.VariantOf[Base64Content, PayloadContent](func(c *Base64Content) bool {
+		return c.Base64 != ""
+	}),
 }
 
-// Utility method to unmarshal Content (json.RawMessage) into *ArtifactContent,
-// *IndexedContent, *URLContent, *RawContent or *Base64Content (anything that
-// implements PayloadContent interface)
-func UnmarshalInto(c json.RawMessage, content PayloadContent) (PayloadContent, error) {
-	err := json.Unmarshal(c, content)
-	return content, err
+// PayloadContentFrom returns either a *ArtifactContent, *IndexedContent,
+// *URLContent, *RawContent or *Base64Content based on the content
+// (json.RawMessage), decoded with the generic jsonunion decoder.
+func PayloadContentFrom(c json.RawMessage) (PayloadContent, error) {
+	return jsonunion.Decode(c, payloadContentVariants...)
 }
 
 // Downloads ArtifactContent to a file inside the downloads directory specified
