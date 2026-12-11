@@ -1,6 +1,7 @@
 package trusttest
 
 import (
+	"os"
 	"os/exec"
 	"testing"
 
@@ -18,8 +19,16 @@ func Restrict(t *testing.T, path string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Inheritance flags only make sense on directories; on a file, icacls
+	// drops grants carrying them, leaving nobody any access.
+	inherit := ""
+	if fi, err := os.Stat(path); err != nil {
+		t.Fatal(err)
+	} else if fi.IsDir() {
+		inherit = "(OI)(CI)"
+	}
 	icacls(t, path, "/inheritance:r", "/grant:r",
-		"*S-1-5-18:(OI)(CI)F", "*S-1-5-32-544:(OI)(CI)F", "*"+user.User.Sid.String()+":(OI)(CI)F")
+		"*S-1-5-18:"+inherit+"F", "*S-1-5-32-544:"+inherit+"F", "*"+user.User.Sid.String()+":"+inherit+"F")
 }
 
 // LetOthersWrite lets Users change path.
