@@ -20,28 +20,8 @@ func WritePrivateFile(filename string, content []byte) error {
 		panic("empty filename passed to WritePrivateFile")
 	}
 
-	// NOTE: Go largely ignores permissions bits in os.OpenFile on Windows, so
-	// we must manage permissions directly
-
-	// Begin by creating empty file so that we can adjust the permissions before
-	// putting any sensitive content into it
-	f, err := os.OpenFile(filename, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0600)
-	if err != nil {
-		return fmt.Errorf("could not open %s for writing: %w", filename, err)
-	}
-
-	err = makePrivateToOwner(filename)
-	if err != nil {
-		_ = f.Close()
+	if err := replaceWithPrivateFile(filename, content, false); err != nil {
 		return err
-	}
-
-	_, err = f.Write(content)
-	if err1 := f.Close(); err == nil {
-		err = err1
-	}
-	if err != nil {
-		return fmt.Errorf("could not write to file %s: %w", filename, err)
 	}
 
 	return verifyPrivateToOwner(filename)

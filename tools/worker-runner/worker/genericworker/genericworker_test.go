@@ -1,6 +1,8 @@
 package genericworker
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -116,4 +118,47 @@ func TestConfigureRunWithoutProviderMetadataConfig(t *testing.T) {
 	require.Equal(t, "wi", state.WorkerConfig.MustGet("workerId"))
 	require.Equal(t, "cert", state.WorkerConfig.MustGet("certificate"))
 	require.Equal(t, map[string]any{}, state.WorkerConfig.MustGet("workerTypeMetadata"))
+}
+
+func TestWriteConfigReplacesExistingFileWithPrivateOne(t *testing.T) {
+	configPath := filepath.Join(t.TempDir(), "generic-worker.config")
+	// a file left over from an earlier run, created with default permissions
+	require.NoError(t, os.WriteFile(configPath, []byte("{}"), 0644))
+	require.NoError(t, os.Chmod(configPath, 0644))
+
+	runnercfg := &cfg.RunnerConfig{
+		WorkerImplementation: cfg.WorkerImplementationConfig{
+			Implementation: "generic-worker",
+			Data: map[string]any{
+				"configPath": configPath,
+			},
+		},
+	}
+	gw, err := New(runnercfg)
+	require.NoError(t, err)
+
+	wc, err := cfg.NewWorkerConfig().Set("accessToken", "at")
+	require.NoError(t, err)
+	state := &run.State{WorkerConfig: wc}
+
+	require.NoError(t, gw.(*genericworker).writeConfig(state))
+
+	assertConfigPrivate(t, configPath)
+	content, err := os.ReadFile(configPath)
+	require.NoError(t, err)
+	require.JSONEq(t, `{"accessToken": "at"}`, string(content))
+}
+
+func TestNewRefusesEmptyConfigPath(t *testing.T) {
+	runnercfg := &cfg.RunnerConfig{
+		WorkerImplementation: cfg.WorkerImplementationConfig{
+			Implementation: "generic-worker",
+			Data: map[string]any{
+				"configPath": "",
+				"path":       "/usr/local/bin/generic-worker",
+			},
+		},
+	}
+	_, err := New(runnercfg)
+	require.ErrorContains(t, err, "configPath")
 }
