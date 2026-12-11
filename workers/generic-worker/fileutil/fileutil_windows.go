@@ -3,7 +3,7 @@ package fileutil
 import (
 	"fmt"
 
-	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/safefs"
+	"github.com/taskcluster/taskcluster/v118/internal/safefs"
 	"golang.org/x/sys/windows"
 )
 

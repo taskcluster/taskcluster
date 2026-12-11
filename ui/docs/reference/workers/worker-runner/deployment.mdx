@@ -13,6 +13,18 @@ For example, you may wish to do something more advanced with the worker logs.
 
 The neighboring docs to this describe base requirements for linux/windows services.
 
+## File Permissions
+
+When `start-worker` runs as root (or elevated on Windows), it checks the files it relies on before starting the worker, and refuses to start if any of them, or any directory above them, can be changed by an account other than root (posix) or SYSTEM, Administrators or TrustedInstaller (Windows):
+
+* the `start-worker` binary
+* the runner configuration file, which no other account may read either
+* the `cacheOverRestarts` file, if set, which no other account may read either
+* the generic-worker binary given by `worker.path`, or the program of the service given by `worker.service`
+* the directory of `worker.configPath`
+
+The directories holding these files must not let other accounts create entries in them; directories further up may.
+
 ## Linux
 
 * Install the relevant worker implementation

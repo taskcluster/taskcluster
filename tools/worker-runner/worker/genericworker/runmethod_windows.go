@@ -10,12 +10,37 @@ import (
 	"github.com/Microsoft/go-winio"
 	"github.com/taskcluster/taskcluster/v118/tools/worker-runner/run"
 	"github.com/taskcluster/taskcluster/v118/tools/workerproto"
+	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/svc"
 	"golang.org/x/sys/windows/svc/mgr"
 )
 
 func newServiceRunMethod() (runMethod, error) {
 	return &serviceRunMethod{}, nil
+}
+
+// serviceBinary returns the program the named service runs: the first
+// argument of its command line.
+func serviceBinary(name string) (string, error) {
+	m, err := mgr.Connect()
+	if err != nil {
+		return "", fmt.Errorf("error opening service manager: %s", err)
+	}
+	defer func() { _ = m.Disconnect() }()
+	s, err := m.OpenService(name)
+	if err != nil {
+		return "", fmt.Errorf("error getting service %s: %s", name, err)
+	}
+	defer s.Close()
+	config, err := s.Config()
+	if err != nil {
+		return "", fmt.Errorf("error reading configuration of service %s: %s", name, err)
+	}
+	args, err := windows.DecomposeCommandLine(config.BinaryPathName)
+	if err != nil || len(args) == 0 {
+		return "", fmt.Errorf("could not find the program in the command line %q of service %s: %v", config.BinaryPathName, name, err)
+	}
+	return args[0], nil
 }
 
 type serviceRunMethod struct {

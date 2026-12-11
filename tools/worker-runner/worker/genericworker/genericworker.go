@@ -5,10 +5,12 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/taskcluster/taskcluster/v118/tools/worker-runner/cfg"
 	"github.com/taskcluster/taskcluster/v118/tools/worker-runner/run"
+	"github.com/taskcluster/taskcluster/v118/tools/worker-runner/trust"
 	"github.com/taskcluster/taskcluster/v118/tools/worker-runner/worker/worker"
 	"github.com/taskcluster/taskcluster/v118/tools/workerproto"
 )
@@ -114,6 +116,10 @@ func (d *genericworker) StartWorker(state *run.State) (workerproto.Transport, er
 	state.Lock()
 	defer state.Unlock()
 
+	if err := d.checkTrusted(); err != nil {
+		return nil, err
+	}
+
 	// write out the config file
 	content, err := json.MarshalIndent(state.WorkerConfig, "", "  ")
 	if err != nil {
@@ -137,6 +143,30 @@ func (d *genericworker) StartWorker(state *run.State) (workerproto.Transport, er
 	}
 
 	return d.runMethod.start(d, state)
+}
+
+// checkTrusted checks that nobody else can change the generic-worker binary
+// that will be started, or the directory its config is written to.
+func (d *genericworker) checkTrusted() error {
+	configDir := filepath.Dir(d.wicfg.ConfigPath)
+	if err := trust.CheckDir(configDir); err != nil {
+		return fmt.Errorf("directory of worker.configPath must be changeable only by root or administrators: %w", err)
+	}
+	binary := d.wicfg.Path
+	if binary == "" && d.wicfg.Service != "" {
+		var err error
+		if binary, err = serviceBinary(d.wicfg.Service); err != nil {
+			return err
+		}
+	}
+	if binary == "" {
+		// StartWorker reports the missing setting
+		return nil
+	}
+	if err := trust.CheckProgram(binary); err != nil {
+		return fmt.Errorf("generic-worker binary %v must be changeable only by root or administrators: %w", binary, err)
+	}
+	return nil
 }
 
 func (d *genericworker) SetProtocol(proto *workerproto.Protocol) {
