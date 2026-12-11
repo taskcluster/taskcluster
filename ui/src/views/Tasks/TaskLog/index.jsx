@@ -7,7 +7,6 @@ import Fab from '../../../components/Fab';
 import Log from '../../../components/Log';
 import Helmet from '../../../components/Helmet';
 import Search from '../../../components/Search';
-import ErrorPanel from '../../../components/ErrorPanel';
 import Spinner from '../../../components/Spinner';
 import { getArtifactUrl } from '../../../utils/getArtifactUrl';
 import {
@@ -31,9 +30,10 @@ export default class TaskLog extends Component {
     status: null,
     // set when the unsigned URL of a public log fails to load
     forceSign: false,
+    logUrl: null,
   };
 
-  logUrl = { deps: [], url: null };
+  logUrlDeps = [];
 
   // Guards against out-of-order responses when the task ID changes while a
   // fetch is in flight, and against updating state after unmounting.
@@ -41,9 +41,12 @@ export default class TaskLog extends Component {
 
   componentDidMount() {
     this.load();
+    this.resolveLogUrl();
   }
 
   componentDidUpdate(prevProps) {
+    this.resolveLogUrl();
+
     if (prevProps.match.url !== this.props.match.url) {
       this.setState({ forceSign: false });
     }
@@ -56,6 +59,7 @@ export default class TaskLog extends Component {
 
   componentWillUnmount() {
     this.requestId += 1;
+    this.logUrlDeps = null;
   }
 
   // The task name and run state only decorate the page title and favicon;
@@ -103,9 +107,8 @@ export default class TaskLog extends Component {
     return decodeArtifactName(rawArtifactName);
   }
 
-  getLogUrl() {
+  getLogUrl(user) {
     const {
-      user,
       anonymousScopes,
       match: {
         params: { taskId, runId },
@@ -122,29 +125,62 @@ export default class TaskLog extends Component {
     });
   }
 
-  getStableLogUrl() {
+  async signLogUrl() {
+    const { user, getCredentials, anonymousScopes } = this.props;
+    const isPublic = isPublicArtifact(
+      this.state.forceSign ? null : anonymousScopes,
+      this.getLogName()
+    );
+
+    if (!user?.credentials || isPublic) {
+      return this.getLogUrl(null);
+    }
+
+    try {
+      return this.getLogUrl({ credentials: await getCredentials() });
+    } catch {
+      // renewal failed, let the queue reject the expired credentials instead
+      return this.getLogUrl(user);
+    }
+  }
+
+  resolveLogUrl = async () => {
     const {
       user,
       anonymousScopes,
+      anonymousScopesLoaded,
       match: {
         params: { taskId, runId },
       },
     } = this.props;
+
+    if (!anonymousScopesLoaded) {
+      return;
+    }
+
+    const name = this.getLogName();
     const deps = [
       taskId,
       runId,
-      this.getLogName(),
+      name,
       this.state.forceSign,
       user?.credentials?.clientId,
       anonymousScopes,
     ];
 
-    if (deps.some((dep, i) => dep !== this.logUrl.deps[i])) {
-      this.logUrl = { deps, url: this.getLogUrl() };
+    if (deps.every((dep, i) => dep === this.logUrlDeps[i])) {
+      return;
     }
 
-    return this.logUrl.url;
-  }
+    this.logUrlDeps = deps;
+    this.setState({ logUrl: null });
+
+    const logUrl = await this.signLogUrl();
+
+    if (deps === this.logUrlDeps) {
+      this.setState({ logUrl });
+    }
+  };
 
   handleLogError = error => {
     const { user, anonymousScopes } = this.props;
@@ -165,25 +201,18 @@ export default class TaskLog extends Component {
     this.props.history.replace({ hash });
   };
 
-  goToLog() {
+  async goToLog() {
     // as log url contains bewit, the link could expire
     // raw logs will be opened in new tab/window
-    const url = this.getLogUrl();
+    const url = await this.signLogUrl();
 
     window.open(url, '_blank', 'noopener noreferrer');
   }
 
   render() {
-    const { match, location, anonymousScopesLoaded } = this.props;
-    const { task } = this.state;
-    const url = this.getStableLogUrl();
+    const { match, location } = this.props;
+    const { task, logUrl } = this.state;
     const run = this.getCurrentRun();
-
-    if (!url) {
-      return (
-        <ErrorPanel error={new Error('Could not determine log artifact URL')} />
-      );
-    }
 
     return (
       <Dashboard
@@ -197,11 +226,11 @@ export default class TaskLog extends Component {
           />
         }>
         <Helmet state={run?.state} />
-        {!anonymousScopesLoaded ? (
+        {!logUrl ? (
           <Spinner loading />
         ) : (
           <Log
-            url={url}
+            url={logUrl}
             hash={location.hash}
             onHashChange={this.handleHashChange}
             onError={this.handleLogError}

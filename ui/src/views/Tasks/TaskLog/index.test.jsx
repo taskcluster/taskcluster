@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { BrowserRouter, MemoryRouter, Route } from 'react-router-dom';
 import { vi } from 'vitest';
 import { buildLogViewerUrl } from '../../../utils/artifactNames';
+import { getArtifactUrl } from '../../../utils/getArtifactUrl';
 import TaskLog from './index';
 
 vi.mock('../../../utils/Auth', () => ({ withAuth: Component => Component }));
@@ -167,37 +168,138 @@ describe('task details', () => {
   });
 });
 
-it('keeps the signed log URL across re-renders', () => {
+describe('signed log URL', () => {
   const now = Date.now();
-  const props = {
-    classes: {},
-    anonymousScopesLoaded: true,
-    anonymousScopes: null,
-    user: { credentials: { clientId: 'me', accessToken: 'secret' } },
-    match: { params: { taskId, runId: '0', name: 'private/logs/live.log' } },
-    createTaskclusterClient: () => ({
-      task: () => new Promise(() => {}),
-      status: () => new Promise(() => {}),
-    }),
-  };
-
-  try {
-    const { rerender } = render(
+  const renderLog = props =>
+    render(
       <MemoryRouter>
-        <TaskLog {...props} location={{ hash: '' }} />
+        <TaskLog
+          classes={{}}
+          anonymousScopesLoaded
+          anonymousScopes={null}
+          location={{ hash: '' }}
+          match={{
+            params: { taskId, runId: '0', name: 'private/logs/live.log' },
+          }}
+          createTaskclusterClient={() => ({
+            task: () => new Promise(() => {}),
+            status: () => new Promise(() => {}),
+          })}
+          {...props}
+        />
       </MemoryRouter>
     );
-    const url = screen.getByTestId('log').textContent;
+  const signedUrl = credentials =>
+    getArtifactUrl({
+      user: { credentials },
+      anonymousScopes: null,
+      taskId,
+      runId: '0',
+      name: 'private/logs/live.log',
+    });
+
+  beforeEach(() => vi.setSystemTime(now));
+  afterEach(() => vi.useRealTimers());
+
+  it('signs with fresh credentials rather than the stale ones in user', async () => {
+    const stale = { clientId: 'me', accessToken: 'stale' };
+    const fresh = { clientId: 'me', accessToken: 'fresh' };
+
+    renderLog({
+      user: { credentials: stale },
+      getCredentials: vi.fn().mockResolvedValue(fresh),
+    });
+
+    expect((await screen.findByTestId('log')).textContent).toBe(
+      signedUrl(fresh)
+    );
+  });
+
+  it('keeps the URL across re-renders and credential renewals', async () => {
+    const credentials = { clientId: 'me', accessToken: 'secret' };
+    const getCredentials = vi.fn().mockResolvedValue(credentials);
+    const { rerender } = renderLog({ user: { credentials }, getCredentials });
+    const url = (await screen.findByTestId('log')).textContent;
 
     expect(url).toContain('bewit=');
     vi.setSystemTime(now + 5000);
     rerender(
       <MemoryRouter>
-        <TaskLog {...props} location={{ hash: '#L3' }} />
+        <TaskLog
+          classes={{}}
+          anonymousScopesLoaded
+          anonymousScopes={null}
+          location={{ hash: '#L3' }}
+          match={{
+            params: { taskId, runId: '0', name: 'private/logs/live.log' },
+          }}
+          createTaskclusterClient={() => ({
+            task: () => new Promise(() => {}),
+            status: () => new Promise(() => {}),
+          })}
+          user={{ credentials: { clientId: 'me', accessToken: 'renewed' } }}
+          getCredentials={getCredentials}
+        />
       </MemoryRouter>
     );
     expect(screen.getByTestId('log').textContent).toBe(url);
-  } finally {
-    vi.setSystemTime(now);
-  }
+    expect(getCredentials).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not renew credentials for a public log', async () => {
+    const getCredentials = vi.fn().mockRejectedValue(new Error('503'));
+
+    renderLog({
+      user: { credentials: { clientId: 'me', accessToken: 'stale' } },
+      anonymousScopes: ['queue:get-artifact:public/*'],
+      match: { params: { taskId, runId: '0', name: 'public/logs/live.log' } },
+      getCredentials,
+    });
+
+    expect((await screen.findByTestId('log')).textContent).toBe(
+      `${baseUrl}${encodeURIComponent('public/logs/live.log')}`
+    );
+    expect(getCredentials).not.toHaveBeenCalled();
+  });
+
+  it('falls back to the stored credentials when renewal fails', async () => {
+    const stale = { clientId: 'me', accessToken: 'stale' };
+
+    renderLog({
+      user: { credentials: stale },
+      getCredentials: vi.fn().mockRejectedValue(new Error('503')),
+    });
+
+    expect((await screen.findByTestId('log')).textContent).toBe(
+      signedUrl(stale)
+    );
+  });
+
+  it('opens the raw log signed with fresh credentials', async () => {
+    const initial = { clientId: 'me', accessToken: 'initial' };
+    const renewed = { clientId: 'me', accessToken: 'renewed' };
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const ref = React.createRef();
+
+    try {
+      renderLog({
+        ref,
+        user: { credentials: initial },
+        getCredentials: vi
+          .fn()
+          .mockResolvedValueOnce(initial)
+          .mockResolvedValueOnce(renewed),
+      });
+      await screen.findByTestId('log');
+      await ref.current.goToLog();
+
+      expect(open).toHaveBeenCalledWith(
+        signedUrl(renewed),
+        '_blank',
+        'noopener noreferrer'
+      );
+    } finally {
+      open.mockRestore();
+    }
+  });
 });
