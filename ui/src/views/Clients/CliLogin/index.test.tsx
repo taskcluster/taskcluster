@@ -85,7 +85,9 @@ describe('CliLogin', () => {
     renderCliLogin('http://localhost:1234');
 
     expect(
-      await screen.findByText("You're missing 1 of the requested scopes")
+      await screen.findByText(
+        'The requested scopes were narrowed down to the ones you have. These were dropped or reduced:'
+      )
     ).toBeTruthy();
     expect(screen.getByText('auth:create-client:*')).toBeTruthy();
   });

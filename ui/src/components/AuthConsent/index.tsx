@@ -156,7 +156,8 @@ export default function AuthConsent({
             severity="warning"
             icon={false}
             sx={{ mt: 2, '& .MuiAlert-message': { flex: 1, minWidth: 0 } }}>
-            You're missing {missingScopes.length} of the requested scopes
+            The requested scopes were narrowed down to the ones you have. These
+            were dropped or reduced:
             <ScopeList scopes={missingScopes} />
           </Alert>
         )}
