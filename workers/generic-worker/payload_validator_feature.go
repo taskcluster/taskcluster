@@ -53,14 +53,19 @@ func (pvtf *PayloadValidatorTaskFeature) Start() *CommandExecutionError {
 	if validateErr != nil {
 		return validateErr
 	}
-	payload := map[string]any{}
-	err := json.Unmarshal(jsonPayload, &payload)
+	// A docker worker payload is distinguished from a generic worker
+	// payload by the presence of the "image" property, so probe for that
+	// single field rather than decoding the whole payload into a map.
+	var probe struct {
+		Image *json.RawMessage `json:"image"`
+	}
+	err := json.Unmarshal(jsonPayload, &probe)
 	if err != nil {
 		return executionError(internalError, errored, err)
 	}
 	workerPoolID := config.ProvisionerID + "/" + config.WorkerType
 	workerManagerURL := config.RootURL + "/worker-manager/" + url.PathEscape(workerPoolID)
-	if _, exists := payload["image"]; exists {
+	if probe.Image != nil {
 		if !config.D2GEnabled() {
 			return MalformedPayloadError(fmt.Errorf(`docker worker payload detected, but D2G is not enabled on this worker pool (%s).
 If you need D2G to translate your Docker Worker payload so Generic Worker can process it, please do one of two things:

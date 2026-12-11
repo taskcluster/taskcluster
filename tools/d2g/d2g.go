@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/distribution/reference"
+	"github.com/taskcluster/taskcluster/v118/internal/jsonunion"
 	"github.com/taskcluster/taskcluster/v118/internal/scopes"
 	"github.com/taskcluster/taskcluster/v118/internal/slugid"
 	"github.com/taskcluster/taskcluster/v118/tools/d2g/dockerworker"
@@ -346,20 +347,19 @@ func mounts(
 	gwFileMounts []genericworker.FileMount,
 ) (result []json.RawMessage, err error) {
 	result = make([]json.RawMessage, 0, len(gwWritableDirectoryCaches)+len(gwFileMounts))
-	marshalAndAddToSlice := func(i any) {
-		var bytes []byte
-		bytes, err = json.Marshal(i)
-		if err != nil {
-			err = fmt.Errorf("cannot convert a genericworker.WritableDirectoryCache to json: %w", err)
-			return
-		}
-		result = append(result, json.RawMessage(bytes))
-	}
 	for _, wdc := range gwWritableDirectoryCaches {
-		marshalAndAddToSlice(wdc)
+		raw, marshalErr := jsonunion.Marshal(wdc)
+		if marshalErr != nil {
+			return nil, fmt.Errorf("cannot convert a genericworker.WritableDirectoryCache to json: %w", marshalErr)
+		}
+		result = append(result, raw)
 	}
 	for _, fm := range gwFileMounts {
-		marshalAndAddToSlice(fm)
+		raw, marshalErr := jsonunion.Marshal(fm)
+		if marshalErr != nil {
+			return nil, fmt.Errorf("cannot convert a genericworker.FileMount to json: %w", marshalErr)
+		}
+		result = append(result, raw)
 	}
 	return
 }
@@ -632,47 +632,45 @@ func createVolumeMountArgs(
 	return args
 }
 
+// imageVariants declares the concrete types a Docker Worker payload image
+// can be, in the order they are tried. A plain string is a DockerImageName;
+// an object is distinguished by its "type" discriminator field, matched
+// here as the typed Type field of each candidate struct.
+var imageVariants = []jsonunion.Variant[Image]{
+	jsonunion.VariantOf[DockerImageName, Image](func(name *DockerImageName) bool {
+		return *name != ""
+	}),
+	jsonunion.VariantOf[NamedDockerImage, Image](func(image *NamedDockerImage) bool {
+		return image.Type == "docker-image"
+	}),
+	jsonunion.VariantOf[IndexedDockerImage, Image](func(image *IndexedDockerImage) bool {
+		return image.Type == "indexed-image"
+	}),
+	jsonunion.VariantOf[DockerImageArtifact, Image](func(image *DockerImageArtifact) bool {
+		return image.Type == "task-image"
+	}),
+}
+
 func imageObject(payloadImage *json.RawMessage) (Image, error) {
-	var parsed any
-	err := json.Unmarshal(*payloadImage, &parsed)
+	image, err := jsonunion.Decode(*payloadImage, imageVariants...)
 	if err != nil {
-		return nil, fmt.Errorf("cannot parse docker image: %w", err)
+		return nil, fmt.Errorf("cannot parse docker image %s: %w", string(*payloadImage), err)
 	}
-	switch val := parsed.(type) {
-	case string:
-		if _, err := reference.ParseNormalizedNamed(val); err != nil {
-			return nil, fmt.Errorf("invalid image name %q: %w", val, err)
+	// Image names that refer to a registry image (a bare string, or a
+	// named image object) must be valid docker image references. This is
+	// separate from decoding above, since it is validation of the decoded
+	// value rather than discrimination between types.
+	switch img := image.(type) {
+	case *DockerImageName:
+		if _, err := reference.ParseNormalizedNamed(string(*img)); err != nil {
+			return nil, fmt.Errorf("invalid image name %q: %w", string(*img), err)
 		}
-		din := DockerImageName(val)
-		return &din, nil
-	case map[string]any: // NamedDockerImage|IndexedDockerImage|DockerImageArtifact
-		switch val["type"] {
-		case "docker-image": // NamedDockerImage
-			namedDockerImage := NamedDockerImage{}
-			err = json.Unmarshal(*payloadImage, &namedDockerImage)
-			if err != nil {
-				return nil, err
-			}
-
-			if _, err := reference.ParseNormalizedNamed(namedDockerImage.Name); err != nil {
-				return nil, fmt.Errorf("invalid image name %q: %w", namedDockerImage.Name, err)
-			}
-
-			return &namedDockerImage, nil
-		case "indexed-image": // IndexedDockerImage
-			indexDockerImage := IndexedDockerImage{}
-			err = json.Unmarshal(*payloadImage, &indexDockerImage)
-			return &indexDockerImage, err
-		case "task-image": // DockerImageArtifact
-			dockerImageArtifact := DockerImageArtifact{}
-			err = json.Unmarshal(*payloadImage, &dockerImageArtifact)
-			return &dockerImageArtifact, err
-		default:
-			return nil, fmt.Errorf("parsed docker image %#v is not of a supported type: %w", val, err)
+	case *NamedDockerImage:
+		if _, err := reference.ParseNormalizedNamed(img.Name); err != nil {
+			return nil, fmt.Errorf("invalid image name %q: %w", img.Name, err)
 		}
-	default:
-		return nil, fmt.Errorf("parsed docker image is not of a supported type: %w", err)
 	}
+	return image, nil
 }
 
 func envMappings(dwPayload *dockerworker.DockerWorkerPayload, config Config) (string, []string) {
