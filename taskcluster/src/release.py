@@ -130,7 +130,8 @@ def toolchain_setup(toolchains, pnpm_install, staging):
     """Return (install lines, mounts) for a release task that needs the given
     toolchains (a subset of go, rust, node, uv). Toolchains are always installed
     in the order go, rust, node, uv, then the checkout (with the vX.Y.Z tag at
-    HEAD), then `pnpm install --frozen-lockfile`."""
+    HEAD), then a `pnpm install` of the infrastructure/tooling dependencies,
+    which is all `pnpm release:step` needs."""
     if unknown := sorted(set(toolchains) - set(_TOOLCHAINS)):
         raise ValueError(f"unknown release toolchains: {unknown}")
     if pnpm_install and "node" not in toolchains:
@@ -147,5 +148,5 @@ def toolchain_setup(toolchains, pnpm_install, staging):
         install.append(_FETCH_RELEASE_TAG)
         install.append(_VERIFY_RELEASE_TAG)
     if pnpm_install:
-        install.append("pnpm install --frozen-lockfile")
+        install.append('pnpm install --frozen-lockfile --filter "@taskcluster/tooling>:prod"')
     return install, mounts

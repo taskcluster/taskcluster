@@ -25,8 +25,8 @@ task-defaults:
 
 # Each task lists only the toolchains it needs (release-toolchains: subset of
 # go, rust, node, uv); see add_toolchain in src/transforms/release.py. The Docker
-# images that build in a multi-stage Dockerfile need none. No build runs the
-# monorepo `pnpm install --frozen-lockfile`. Only the image builds run as the worker's
+# images that build in a multi-stage Dockerfile need none. No build sets
+# `pnpm-install`. Only the image builds run as the worker's
 # (root) user, for docker.
 tasks:
   image-monoimage:

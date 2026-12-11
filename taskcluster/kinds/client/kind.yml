@@ -32,10 +32,10 @@ tasks:
           mount-point: /builds/worker/checkouts
     run:
       command: >-
-        {{ corepack pnpm install --frozen-lockfile &> /dev/null || exit 99; }} &&
+        {{ corepack pnpm install --frozen-lockfile || exit 99; }} &&
         eval $(python3 test/client-library-secrets.py) &&
         cd clients/client &&
-        {{ corepack pnpm install --frozen-lockfile &> /dev/null || exit 99; }} &&
+        {{ corepack pnpm install --frozen-lockfile || exit 99; }} &&
         corepack pnpm test &&
         corepack pnpm package-test
   nodejs-client-external-test:
@@ -47,10 +47,10 @@ tasks:
           mount-point: /builds/worker/checkouts
     run:
       command: >-
-        {{ corepack pnpm install --frozen-lockfile &> /dev/null || exit 99; }} &&
+        {{ corepack pnpm install --frozen-lockfile || exit 99; }} &&
         eval $(python3 test/client-library-secrets.py) &&
         cd clients/client-test &&
-        {{ corepack pnpm install --frozen-lockfile &> /dev/null || exit 99; }} &&
+        {{ corepack pnpm install --frozen-lockfile || exit 99; }} &&
         corepack pnpm test
   go:
     description: golang client tests
@@ -86,9 +86,9 @@ tasks:
           mount-point: /builds/worker/checkouts
     run:
       command: >-
-        {{ corepack pnpm install --frozen-lockfile &> /dev/null || exit 99; }} &&
+        {{ corepack pnpm install --frozen-lockfile || exit 99; }} &&
         cd clients/client-web &&
-        {{ corepack pnpm install --frozen-lockfile &> /dev/null || exit 99; }} &&
+        {{ corepack pnpm install --frozen-lockfile || exit 99; }} &&
         corepack pnpm test
   py:
     description: python{matrix[python]} client tests

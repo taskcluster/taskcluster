@@ -28,7 +28,7 @@ tasks:
     description: taskcluster package meta tests
     run:
       command: >-
-        corepack pnpm install &> /dev/null &&
+        corepack pnpm install --frozen-lockfile --filter "@taskcluster/tooling>:prod" &&
         set -o pipefail && corepack pnpm test:meta | cat
   generate:
     dependencies:
@@ -36,7 +36,7 @@ tasks:
     description: check that `corepack pnpm generate` was run
     run:
       command: >-
-        corepack pnpm install --frozen-lockfile &> /dev/null &&
+        corepack pnpm install --frozen-lockfile &&
         ./db/test-setup.sh --users &&
         set -o pipefail &&
         corepack pnpm generate | cat &&
@@ -49,13 +49,13 @@ tasks:
     description: infrastructure/tooling unit tests
     run:
       command: >-
-        corepack pnpm install --frozen-lockfile &> /dev/null &&
+        corepack pnpm install --frozen-lockfile --filter "@taskcluster/tooling>:prod" --filter "@taskcluster/tooling>:dev" &&
         corepack pnpm test:tooling
   build:
     description: taskcluster build dry-run
     run:
       command: >-
-        corepack pnpm install --frozen-lockfile &> /dev/null &&
+        corepack pnpm install --frozen-lockfile --filter "@taskcluster/tooling>:prod" &&
         corepack pnpm build --dry-run
   taskgraph-security:
     description: generate task graphs and validate untrusted graph security invariants
@@ -66,12 +66,12 @@ tasks:
     run-on-tasks-for: [github-pull-request, github-pull-request-untrusted, github-issue-comment]
     run:
       command: >-
-        corepack pnpm install --frozen-lockfile &> /dev/null &&
+        corepack pnpm install --frozen-lockfile --filter "@taskcluster/tooling>:prod" &&
         corepack pnpm changelog:check --pull-request-url $TASKCLUSTER_PULL_REQUEST_URL
   changelog-push:
     description: taskcluster changelog checks
     run-on-tasks-for: [github-push]
     run:
       command: >-
-        corepack pnpm install --frozen-lockfile &> /dev/null &&
+        corepack pnpm install --frozen-lockfile --filter "@taskcluster/tooling>:prod" &&
         corepack pnpm changelog:check

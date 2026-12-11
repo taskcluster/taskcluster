@@ -471,9 +471,6 @@ importers:
         specifier: ^7.5.14
         version: 7.5.14
     devDependencies:
-      '@aws-sdk/client-iam':
-        specifier: ^3.1176.0
-        version: 3.1176.0
       '@aws-sdk/client-sns':
         specifier: ^3.1176.0
         version: 3.1176.0
@@ -489,51 +486,18 @@ importers:
       '@types/pg':
         specifier: ^8.23.1
         version: 8.23.1
-      acorn:
-        specifier: ^8.19.0
-        version: 8.19.0
-      acorn-walk:
-        specifier: ^8.3.5
-        version: 8.3.5
       assume:
         specifier: ^2.1.0
         version: 2.3.0
       aws-sdk-client-mock:
         specifier: ^4.1.0
         version: 4.1.0
-      builtin-modules:
-        specifier: ^5.5.0
-        version: 5.5.0
-      commander:
-        specifier: ^15.1.0
-        version: 15.1.0
-      console-taskgraph:
-        specifier: ^1.7.2
-        version: 1.7.2
-      cronstrue:
-        specifier: ^2.61.0
-        version: 2.61.0
       cross-env:
         specifier: ^10.1.0
         version: 10.1.0
       error-stack-parser:
         specifier: ^2.0.2
         version: 2.1.4
-      github-slugger:
-        specifier: ^2.0.0
-        version: 2.0.0
-      glob:
-        specifier: ^14.0.6
-        version: 14.0.6
-      inquirer:
-        specifier: ^14.3.1
-        version: 14.3.1(@types/node@26.3.0)
-      json-stable-stringify:
-        specifier: ^1.3.0
-        version: 1.3.0
-      markdown-table:
-        specifier: ^3.1.0
-        version: 3.1.0
       mocha:
         specifier: ^12.0.3
         version: 12.0.3
@@ -543,15 +507,9 @@ importers:
       nock:
         specifier: ^15.0.6
         version: 15.0.6(supports-color@8.1.1)
-      open-editor:
-        specifier: ^6.0.0
-        version: 6.0.0
       qlobber:
         specifier: ^8.0.1
         version: 8.0.1
-      semver:
-        specifier: ^7.8.6
-        version: 7.8.6
       sinon:
         specifier: ^22.1.0
         version: 22.1.0
@@ -567,6 +525,133 @@ importers:
       mocha:
         specifier: ^12.0.3
         version: 12.0.3
+
+  infrastructure/tooling:
+    dependencies:
+      '@aws-sdk/client-iam':
+        specifier: ^3.1176.0
+        version: 3.1176.0
+      '@aws-sdk/client-s3':
+        specifier: ^3.1176.0
+        version: 3.1176.0
+      '@octokit/plugin-retry':
+        specifier: ^8.1.1
+        version: 8.1.1(@octokit/core@7.0.8)
+      '@octokit/plugin-throttling':
+        specifier: ^11.0.5
+        version: 11.0.5(@octokit/core@7.0.8)
+      '@octokit/rest':
+        specifier: ^22.0.1
+        version: 22.0.1
+      '@taskcluster/client':
+        specifier: link:../../clients/client
+        version: link:../../clients/client
+      '@taskcluster/db':
+        specifier: link:../../db
+        version: link:../../db
+      '@taskcluster/lib-config':
+        specifier: link:../../libraries/config
+        version: link:../../libraries/config
+      '@taskcluster/lib-postgres':
+        specifier: link:../../libraries/postgres
+        version: link:../../libraries/postgres
+      '@taskcluster/lib-references':
+        specifier: link:../../libraries/references
+        version: link:../../libraries/references
+      '@taskcluster/lib-testing':
+        specifier: link:../../libraries/testing
+        version: link:../../libraries/testing
+      acorn:
+        specifier: ^8.19.0
+        version: 8.19.0
+      acorn-walk:
+        specifier: ^8.3.5
+        version: 8.3.5
+      builtin-modules:
+        specifier: ^5.5.0
+        version: 5.5.0
+      chalk:
+        specifier: ^6.0.1
+        version: 6.0.1
+      commander:
+        specifier: ^15.1.0
+        version: 15.1.0
+      console-taskgraph:
+        specifier: ^1.7.2
+        version: 1.7.2
+      cronstrue:
+        specifier: ^2.61.0
+        version: 2.61.0
+      ejs:
+        specifier: ^7.0.2
+        version: 7.0.2
+      fast-json-stable-stringify:
+        specifier: ^2.0.0
+        version: 2.1.0
+      github-slugger:
+        specifier: ^2.0.0
+        version: 2.0.0
+      glob:
+        specifier: ^14.0.6
+        version: 14.0.6
+      got:
+        specifier: ^14.4.7
+        version: 14.4.7
+      inquirer:
+        specifier: ^14.3.1
+        version: 14.3.1(@types/node@26.3.0)
+      js-yaml:
+        specifier: ^5.5.0
+        version: 5.5.0
+      json-e:
+        specifier: ^4.8.4
+        version: 4.8.4
+      json-stable-stringify:
+        specifier: ^1.3.0
+        version: 1.3.0
+      lodash:
+        specifier: 4.18.1
+        version: 4.18.1
+      markdown-table:
+        specifier: ^3.1.0
+        version: 3.1.0
+      open-editor:
+        specifier: ^6.0.0
+        version: 6.0.0
+      p-synchronize:
+        specifier: ^1.0.0
+        version: 1.0.0
+      pg:
+        specifier: ^8.23.1
+        version: 8.23.1
+      pg-connection-string:
+        specifier: ^2.14.1
+        version: 2.14.1
+      rimraf:
+        specifier: ^6.1.4
+        version: 6.1.4
+      semver:
+        specifier: ^7.8.6
+        version: 7.8.6
+      slugid:
+        specifier: ^6.0.0
+        version: 6.0.0
+      superagent:
+        specifier: ^10.4.2
+        version: 10.4.2(supports-color@8.1.1)
+      taskcluster-lib-scopes:
+        specifier: ^11.0.0
+        version: 11.0.0
+      taskcluster-lib-urls:
+        specifier: ^13.1.0
+        version: 13.1.0
+    devDependencies:
+      mocha:
+        specifier: ^12.0.3
+        version: 12.0.3
+      nock:
+        specifier: ^15.0.6
+        version: 15.0.6(supports-color@8.1.1)
 
   libraries/api:
     devDependencies:

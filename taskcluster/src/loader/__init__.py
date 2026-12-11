@@ -13,7 +13,7 @@ def services_and_libraries_loader(kind, path, config, parameters, loaded_tasks):
             "name": package.name,
             "description": "package tests for {}".format(package.name),
             "run": {
-                "command": "corepack pnpm install --frozen-lockfile &> /dev/null && " +
+                "command": "corepack pnpm install --frozen-lockfile && " +
                 "./db/test-setup.sh && corepack pnpm --filter @taskcluster/{}{} test".format(
                     config.get("prefix", ''),
                     package.name)

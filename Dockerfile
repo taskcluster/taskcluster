@@ -10,6 +10,7 @@ WORKDIR /src
 RUN mkdir /manifests && cp --parents \
     package.json pnpm-lock.yaml pnpm-workspace.yaml \
     db/package.json libraries/*/package.json services/*/package.json \
+    infrastructure/tooling/package.json \
     ui/package.json ui/pnpm-lock.yaml ui/pnpm-workspace.yaml \
     clients/client/package.json clients/client/pnpm-lock.yaml \
     /manifests/
@@ -20,11 +21,11 @@ RUN npm install -g pnpm@12.29.0
 
 # install dependencies before copying the source, so source changes reuse this
 # layer; clients/client is installed here rather than by the root preinstall
-# script
+# script, and the services do not need the infrastructure/tooling dependencies
 WORKDIR /base/app
 COPY --from=manifests /manifests /base/app
 RUN cd /base/app/clients/client && pnpm install --frozen-lockfile --prod && \
-    cd /base/app && pnpm install --frozen-lockfile --prod --ignore-scripts && \
+    cd /base/app && pnpm install --frozen-lockfile --prod --ignore-scripts --filter '!@taskcluster/tooling' && \
     cd /base/app/ui && pnpm install --frozen-lockfile
 
 # copy the repository into the image, including the entrypoint

@@ -25,7 +25,7 @@ tasks:
           mount-point: /builds/worker/checkouts
     run:
       command: >-
-        corepack pnpm install &> /dev/null &&
+        corepack pnpm install &&
         corepack pnpm lint
   golang:
     description: go lint
@@ -37,7 +37,7 @@ tasks:
           mount-point: /builds/worker/checkouts
     run:
       command: >-
-        corepack pnpm install &> /dev/null &&
+        corepack pnpm install &&
         corepack pnpm lint:go
   python:
     description: python flake8
@@ -48,5 +48,5 @@ tasks:
           mount-point: /builds/worker/checkouts
     run:
       command: >-
-        corepack pnpm install &> /dev/null &&
+        corepack pnpm install &&
         corepack pnpm lint:py

@@ -216,7 +216,8 @@ When modifying service APIs:
 
 ### Monorepo Structure
 - Uses pnpm workspaces (`pnpm-workspace.yaml`)
-- Workspaces: `libraries/*`, `services/*`, `db`
+- Workspaces: `libraries/*`, `services/*`, `db`, `infrastructure/tooling`
+- `infrastructure/tooling` declares its own dependencies in its `package.json`, so CI can install only those with `pnpm install --filter "@taskcluster/tooling>:prod"`
 - Dependencies are linked, not published to npm during development
 
 ### Service Configuration

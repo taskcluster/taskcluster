@@ -2,3 +2,4 @@ packages:
   - libraries/*
   - services/*
   - db
+  - infrastructure/tooling
