@@ -1,5 +1,5 @@
 import * as tcpg from '@taskcluster/lib-postgres';
-import testing from '@taskcluster/lib-testing';
+import testing, { TEST_DB_URL_MISSING } from '@taskcluster/lib-testing';
 import pgConnectionString from 'pg-connection-string';
 const { parse: parseDbURL } = pgConnectionString;
 import { REPO_ROOT, writeRepoFile, execCommand, checkExecutableExists } from '../../utils/index.js';
@@ -12,7 +12,7 @@ export const tasks = [
     provides: ['db-schema-dump'],
     run: async (requirements, utils) => {
       if (!process.env.TEST_DB_URL) {
-        throw new Error("'yarn generate' requires $TEST_DB_URL to be set");
+        throw new Error(`'yarn generate' needs a test database.\n${TEST_DB_URL_MISSING}`);
       }
 
       const hasNativePgDump = await checkExecutableExists('pg_dump');

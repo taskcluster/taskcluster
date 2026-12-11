@@ -3,14 +3,14 @@ import Debug from 'debug';
 import pg from 'pg';
 const { Pool } = pg;
 import { WRITE } from '@taskcluster/lib-postgres';
-import { resetDb } from '@taskcluster/lib-testing';
+import { resetDb, TEST_DB_URL_MISSING } from '@taskcluster/lib-testing';
 import tcdb from '@taskcluster/db';
 import debugFactory from 'debug';
 const debug = debugFactory('db-helper');
 import { UNDEFINED_TABLE, UNDEFINED_COLUMN, runOnlineBatches } from '@taskcluster/lib-postgres';
 
 export const dbUrl = process.env.TEST_DB_URL;
-assert(dbUrl, 'TEST_DB_URL must be set to run db/ tests - see dev-docs/development-process.md for more information');
+assert(dbUrl, TEST_DB_URL_MISSING);
 
 // helper will be dynamically populated by withDbForVersion and withDbForProcs methods
 const helper = { dbUrl, resetDb };

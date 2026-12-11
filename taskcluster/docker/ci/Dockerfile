@@ -52,5 +52,10 @@ RUN mkdir -p /builds && \
     printf '%s\n' 'fsync = off' 'full_page_writes = off' 'synchronous_commit = off' \
       >> /etc/postgresql/15/main/postgresql.conf
 
+COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+# CI-only image: tasks run as root, which the entrypoint needs to start Postgres.
+# nosemgrep: dockerfile.security.missing-user-entrypoint.missing-user-entrypoint
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+
 # Set a default command useful for debugging
 CMD ["/bin/bash", "--login"]

@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "test": "mocha test/*_test.js test/**/*_test.js",
+    "test:upgrade": "node test/upgrade.js",
     "lint": "biome check --error-on-warnings",
     "lint:fix": "biome check --write",
     "format": "biome format --write"
