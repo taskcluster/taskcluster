@@ -5,5 +5,7 @@
   "accessToken" : "V7w5mcc3Q3mQHp3ns0C7dA",
   "ed25519SigningKeyLocation": "some-location",
   "workerGroup" : "abcde",
-  "workerType" : "some-worker-type"
+  "workerType" : "some-worker-type",
+  "livelogExecutable": "/usr/local/bin/livelog",
+  "taskclusterProxyExecutable": "/usr/local/bin/taskcluster-proxy"
 }

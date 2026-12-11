@@ -226,7 +226,10 @@ func (cm *FileCacheMap) LoadFromFile(stateFile string, cacheDir string) {
 		panic(err)
 	}
 	for i := range *cm {
-		if _, err = os.Stat((*cm)[i].Location); err != nil {
+		if !inCacheDir((*cm)[i].Location, cacheDir) {
+			log.Printf("WARNING: Cache %#v is not in %v - corrupt internal state, ignoring!", (*cm)[i], cacheDir)
+			delete(*cm, i)
+		} else if _, err = os.Stat((*cm)[i].Location); err != nil {
 			log.Printf("WARNING: Cache %#v missing on worker - corrupt internal state, ignoring!", (*cm)[i])
 			delete(*cm, i)
 		} else {
@@ -234,6 +237,20 @@ func (cm *FileCacheMap) LoadFromFile(stateFile string, cacheDir string) {
 			(*cm)[i].InUse = false // all entries are available on startup
 		}
 	}
+}
+
+// inCacheDir reports whether location is directly inside cacheDir, where the
+// worker creates every cache.
+func inCacheDir(location, cacheDir string) bool {
+	loc, err := filepath.Abs(location)
+	if err != nil {
+		return false
+	}
+	dir, err := filepath.Abs(cacheDir)
+	if err != nil {
+		return false
+	}
+	return filepath.Dir(loc) == dir
 }
 
 type Cache struct {
@@ -418,6 +435,10 @@ func (cm *CacheMap) LoadFromFile(stateFile string, cacheDir string) {
 	for name, entries := range *cm {
 		valid := entries[:0]
 		for _, cache := range entries {
+			if !inCacheDir(cache.Location, cacheDir) {
+				log.Printf("WARNING: Cache %#v is not in %v - corrupt internal state, ignoring!", cache, cacheDir)
+				continue
+			}
 			if _, statErr := os.Stat(cache.Location); statErr != nil {
 				log.Printf("WARNING: Cache %#v missing on worker - corrupt internal state, ignoring!", cache)
 				continue
@@ -441,11 +462,8 @@ func (feature *MountsFeature) Initialise() error {
 	directoryCaches.LoadFromFile("directory-caches.json", config.CachesDir)
 	sweepUnknownContent(config.CachesDir, directoryCaches)
 	for _, dir := range []string{config.CachesDir, config.DownloadsDir} {
-		if err := os.MkdirAll(dir, 0700); err != nil {
+		if err := mkdirPrivate(dir); err != nil {
 			return fmt.Errorf("could not create worker directory %q: %w", dir, err)
-		}
-		if err := protectWorkerDir(dir); err != nil {
-			return fmt.Errorf("could not protect worker directory %q: %w", dir, err)
 		}
 	}
 	return nil

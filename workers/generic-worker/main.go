@@ -178,14 +178,10 @@ func main() {
 
 		// Config known to be loaded successfully at this point...
 
-		// * If running tasks as dedicated OS users, we should take ownership
-		//   of generic-worker config file, and block access to task users, so
-		//   that tasks can't read from or write to it.
-		// * If running tasks under the same user account as the generic-worker
-		//   process, then we can't avoid that tasks can read the config file,
-		//   we can just hope that the config file is at least not writable by
-		//   the current user. In this case we won't change file permissions.
-		secure(configFile.Path)
+		// If running tasks as dedicated OS users, refuse to start unless
+		// task users are unable to change anything the worker trusts, or
+		// read its config file.
+		checkTrustedPaths(configFile.Path)
 
 		shutdownWorker := func(reason string) {
 			// If running with worker-runner, send shutdown message so it can
@@ -282,7 +278,7 @@ func loadConfig(configFile *gwconfig.File) error {
 		EnableTaskclusterProxy:         true,
 		IdleTimeoutSecs:                0,
 		InteractivePort:                53654,
-		LiveLogExecutable:              "livelog",
+		LiveLogExecutable:              defaultLiveLogExecutable,
 		LiveLogPortBase:                60098,
 		MaxMemoryUsagePercent:          90,
 		MaxTaskRunTime:                 86400,     // 86400s is 24 hours
@@ -296,7 +292,7 @@ func loadConfig(configFile *gwconfig.File) error {
 		SentryProject:                  "generic-worker",
 		ShutdownMachineOnIdle:          false,
 		ShutdownMachineOnInternalError: false,
-		TaskclusterProxyExecutable:     "taskcluster-proxy",
+		TaskclusterProxyExecutable:     defaultTaskclusterProxyExecutable,
 		TaskclusterProxyPort:           80,
 		TasksDir:                       defaultTasksDir(),
 		WorkerGroup:                    "test-worker-group",
@@ -1356,11 +1352,8 @@ type WorkerStatus struct {
 
 func ensureReservedArtifactsDir() error {
 	dir := config.ReservedArtifactsDir
-	if err := os.MkdirAll(dir, 0700); err != nil {
+	if err := mkdirPrivate(dir); err != nil {
 		return fmt.Errorf("could not create reserved artifacts directory %q: %w", dir, err)
-	}
-	if err := protectWorkerDir(dir); err != nil {
-		return fmt.Errorf("could not protect reserved artifacts directory %q: %w", dir, err)
 	}
 	return nil
 }

@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/fileutil"
 	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/gwconfig"
 )
 
@@ -60,17 +61,75 @@ func (f *fakeFSContent) TaskDependencies() []string {
 }
 
 func TestIssue5363(t *testing.T) {
+	// Two entries have locations that do not exist on the filesystem, and
+	// three have locations that do.
+	dir := t.TempDir()
+	state := map[string]map[string]string{}
+	for _, name := range []string{"good1", "good2", "good3"} {
+		location := filepath.Join(dir, name)
+		if err := os.Mkdir(location, 0700); err != nil {
+			t.Fatal(err)
+		}
+		state[name] = map[string]string{"location": location}
+	}
+	for _, name := range []string{"bad1", "bad2"} {
+		state[name] = map[string]string{"location": filepath.Join(dir, name)}
+	}
+	stateFile := filepath.Join(t.TempDir(), "caches.json")
+	if err := fileutil.WriteToFileAsJSON(state, stateFile); err != nil {
+		t.Fatal(err)
+	}
 	cacheMap := &CacheMap{}
-	// This cache file has two entries with locations that do not exist on the filesystem, and three that do
-	cacheMap.LoadFromFile("testdata/testcaches.json", "fakedir")
+	cacheMap.LoadFromFile(stateFile, dir)
 	// Count total entries across all slices
 	total := 0
 	for _, entries := range *cacheMap {
 		total += len(entries)
 	}
 	if total != 3 {
-		t.Errorf("Was expecting 3 cache entries in testdata/testcaches.json but found %v", total)
+		t.Errorf("Was expecting 3 cache entries but found %v", total)
 	}
+}
+
+// Cache entries outside the cache directory are dropped when cache state is
+// loaded, even if they exist.
+func TestLoadFromFileIgnoresLocationsOutsideCacheDir(t *testing.T) {
+	dir := t.TempDir()
+	cacheDir := filepath.Join(dir, "caches")
+	inside := filepath.Join(cacheDir, "inside")
+	outside := filepath.Join(dir, "outside")
+	nested := filepath.Join(cacheDir, "inside", "nested")
+	for _, d := range []string{inside, outside, nested} {
+		if err := os.MkdirAll(d, 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	t.Run("directory caches", func(t *testing.T) {
+		data := fmt.Sprintf(`{"in":[{"key":"in","location":%q}],"out":[{"key":"out","location":%q}],"nested":[{"key":"nested","location":%q}]}`, inside, outside, nested)
+		stateFile := filepath.Join(dir, "directory-caches.json")
+		if err := os.WriteFile(stateFile, []byte(data), 0600); err != nil {
+			t.Fatal(err)
+		}
+		cm := &CacheMap{}
+		cm.LoadFromFile(stateFile, cacheDir)
+		if len(*cm) != 1 || len((*cm)["in"]) != 1 {
+			t.Fatalf("Expected only the cache in %v to be loaded, but got %#v", cacheDir, *cm)
+		}
+	})
+
+	t.Run("file caches", func(t *testing.T) {
+		data := fmt.Sprintf(`{"in":{"key":"in","location":%q},"out":{"key":"out","location":%q},"nested":{"key":"nested","location":%q}}`, inside, outside, nested)
+		stateFile := filepath.Join(dir, "file-caches.json")
+		if err := os.WriteFile(stateFile, []byte(data), 0600); err != nil {
+			t.Fatal(err)
+		}
+		cm := &FileCacheMap{}
+		cm.LoadFromFile(stateFile, cacheDir)
+		if len(*cm) != 1 || (*cm)["in"] == nil {
+			t.Fatalf("Expected only the cache in %v to be loaded, but got %#v", cacheDir, *cm)
+		}
+	})
 }
 
 func TestCacheMapPoolStructure(t *testing.T) {

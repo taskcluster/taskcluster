@@ -5,7 +5,6 @@ package main
 import (
 	"errors"
 	"fmt"
-	"log"
 	"os"
 	"path/filepath"
 
@@ -303,57 +302,4 @@ func (g *granter) grantChild(parent windows.Handle, name, parentPath string, dep
 
 	g.grantChildren(child, childPath, depth+1)
 	return nil
-}
-
-func isVolumeRoot(path string) bool {
-	abs, err := filepath.Abs(path)
-	if err != nil {
-		return false
-	}
-	vol := filepath.VolumeName(abs)
-	return vol != "" && (abs == vol || abs == vol+`\`)
-}
-
-// protectWorkerDir replaces path's DACL with a protected SYSTEM/Administrators
-// descriptor so new children do not inherit Users/Everyone from a drive root.
-// Descendants are left unchanged. Volume roots are skipped.
-func protectWorkerDir(path string) error {
-	if isVolumeRoot(path) {
-		log.Printf("Not protecting %q: it is a volume root", path)
-		return nil
-	}
-	if err := safefs.EnsurePrivileges(); err != nil {
-		return err
-	}
-	admins, err := windows.CreateWellKnownSid(windows.WinBuiltinAdministratorsSid)
-	if err != nil {
-		return fmt.Errorf("could not look up the SID of the Administrators group: %w", err)
-	}
-	system, err := windows.CreateWellKnownSid(windows.WinLocalSystemSid)
-	if err != nil {
-		return fmt.Errorf("could not look up the SID of SYSTEM: %w", err)
-	}
-	handle, err := safefs.OpenPathPinned(path, safefs.SecAccess)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = windows.CloseHandle(handle) }()
-
-	dir, surrogate, err := safefs.Kind(handle)
-	if err != nil {
-		return fmt.Errorf("could not stat %q: %w", path, err)
-	}
-	if !dir || surrogate {
-		return fmt.Errorf("refusing to protect %q: it is not a directory", path)
-	}
-
-	inheritance := uint32(windows.SUB_CONTAINERS_AND_OBJECTS_INHERIT)
-	sd, err := protectedDescriptor(path, system, []windows.EXPLICIT_ACCESS{
-		fullControlACE(admins, windows.TRUSTEE_IS_GROUP, inheritance),
-		fullControlACE(system, windows.TRUSTEE_IS_USER, inheritance),
-	})
-	if err != nil {
-		return err
-	}
-	return setOwnerAndDACL(handle, path, sd)
 }

@@ -165,3 +165,46 @@ func TestValidateSigningKeyConfig(t *testing.T) {
 		require.NoError(t, c.Validate())
 	})
 }
+
+func TestValidateExecutablesRequiredWhenEnabled(t *testing.T) {
+	baseConfig := func() *Config {
+		return &Config{
+			Capacity:                  1,
+			LiveLogPortBase:           60000,
+			InteractivePort:           53000,
+			TaskclusterProxyPort:      8080,
+			CachesDir:                 "/tmp/caches",
+			ClientID:                  "test-client",
+			DownloadsDir:              "/tmp/downloads",
+			Ed25519SigningKeyLocation: "/tmp/key",
+			ProvisionerID:             "test-provisioner",
+			ReservedArtifactsDir:      "/tmp/reservedArtifacts",
+			RootURL:                   "https://example.com",
+			TasksDir:                  "/tmp/tasks",
+			WorkerGroup:               "test-group",
+			WorkerID:                  "test-worker",
+			WorkerType:                "test-type",
+			AccessToken:               "test-token",
+		}
+	}
+
+	t.Run("not required when disabled", func(t *testing.T) {
+		require.NoError(t, baseConfig().Validate())
+	})
+
+	t.Run("livelogExecutable required when enableLiveLog", func(t *testing.T) {
+		c := baseConfig()
+		c.EnableLiveLog = true
+		require.Equal(t, MissingConfigError{Setting: "livelogExecutable"}, c.Validate())
+		c.LiveLogExecutable = "/usr/local/bin/livelog"
+		require.NoError(t, c.Validate())
+	})
+
+	t.Run("taskclusterProxyExecutable required when enableTaskclusterProxy", func(t *testing.T) {
+		c := baseConfig()
+		c.EnableTaskclusterProxy = true
+		require.Equal(t, MissingConfigError{Setting: "taskclusterProxyExecutable"}, c.Validate())
+		c.TaskclusterProxyExecutable = "/usr/local/bin/taskcluster-proxy"
+		require.NoError(t, c.Validate())
+	})
+}

@@ -1,0 +1,148 @@
+//go:build multiuser
+
+package main
+
+import (
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/gwconfig"
+	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/safefs"
+)
+
+// trustedStateFiles are the files in the working directory in which the
+// worker keeps state between runs.
+var trustedStateFiles = []string{
+	"current-task-user.json",
+	"d2g-image-cache.json",
+	"directory-caches.json",
+	"file-caches.json",
+	"next-task-user.json",
+	"tasks-resolved-count.txt",
+}
+
+// checkTrustedPaths exits the worker unless task users are unable to change
+// any of the files and directories the worker trusts. It runs once the config
+// is loaded, before anything else uses them.
+func checkTrustedPaths(configFile string) {
+	exitOnError(INVALID_CONFIG, config.Validate(), "Invalid config")
+	exitOnError(INVALID_CONFIG, validateEngineConfig(), "Invalid engine config")
+	executable, err := os.Executable()
+	if err == nil {
+		err = checkTrustedPathsIn(config, configFile, cwd, executable)
+	}
+	exitOnError(UNTRUSTED_PATH, err, "Refusing to start, since a file or directory the worker relies on isn't protected from task users")
+}
+
+// checkTrustedPathsIn checks that only privileged accounts can change the
+// worker's config file, executables, working directory, tasks directory,
+// worker directories (cachesDir and downloadsDir only if the mounts feature is
+// enabled) and state files, or any directory above them. The config
+// file and state files must also be unreadable by others.
+//
+// A missing worker directory, or tasks directory, is created once its parent
+// has passed the check. Missing state files are fine. Nothing is repaired.
+func checkTrustedPathsIn(c *gwconfig.Config, configFile, workingDir, executable string) error {
+	if err := safefs.CheckPrivateFile(configFile); err != nil {
+		return fmt.Errorf("config file: %w", err)
+	}
+	executables := []struct {
+		name    string
+		path    string
+		enabled bool
+	}{
+		{"generic-worker executable", executable, true},
+		{"livelogExecutable", c.LiveLogExecutable, c.EnableLiveLog},
+		{"taskclusterProxyExecutable", c.TaskclusterProxyExecutable, c.EnableTaskclusterProxy},
+		{"runAfterUserCreation", c.RunAfterUserCreation, c.RunAfterUserCreation != ""},
+	}
+	for _, e := range executables {
+		if !e.enabled {
+			continue
+		}
+		if err := checkExecutable(e.path); err != nil {
+			return fmt.Errorf("%v: %w", e.name, err)
+		}
+	}
+	if err := safefs.CheckDir(workingDir); err != nil {
+		return fmt.Errorf("working directory: %w", err)
+	}
+	abs := func(dir string) string {
+		if filepath.IsAbs(dir) {
+			return dir
+		}
+		return filepath.Join(workingDir, dir)
+	}
+	dirs := []struct {
+		name   string
+		path   string
+		create func(string) error
+		used   bool
+	}{
+		// Task users need to reach their task directories.
+		{"tasksDir", c.TasksDir, func(dir string) error { return os.Mkdir(dir, 0755) }, true},
+		// Only the mounts feature uses these.
+		{"cachesDir", c.CachesDir, mkdirPrivate, c.EnableMounts},
+		{"downloadsDir", c.DownloadsDir, mkdirPrivate, c.EnableMounts},
+		{"reservedArtifactsDir", c.ReservedArtifactsDir, mkdirPrivate, true},
+	}
+	for _, d := range dirs {
+		if !d.used {
+			continue
+		}
+		if err := ensureTrustedDir(abs(d.path), d.create); err != nil {
+			return fmt.Errorf("%v: %w", d.name, err)
+		}
+	}
+	for _, name := range trustedStateFiles {
+		err := safefs.CheckPrivateFile(filepath.Join(workingDir, name))
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return fmt.Errorf("state file: %w", err)
+		}
+	}
+	return nil
+}
+
+// checkExecutable checks a program the worker runs. If path is a symlink,
+// the directory holding it is checked, and then its target.
+func checkExecutable(path string) error {
+	for range 40 {
+		fi, err := os.Lstat(path)
+		if err != nil {
+			return err
+		}
+		if fi.Mode()&fs.ModeSymlink == 0 {
+			return safefs.CheckFile(path)
+		}
+		dir := filepath.Dir(path)
+		if err := safefs.CheckDir(dir); err != nil {
+			return err
+		}
+		target, err := os.Readlink(path)
+		if err != nil {
+			return err
+		}
+		if !filepath.IsAbs(target) {
+			target = filepath.Join(dir, target)
+		}
+		path = target
+	}
+	return fmt.Errorf("%v: too many levels of symbolic links", path)
+}
+
+// ensureTrustedDir checks dir, first creating it with create if it is
+// missing and its parent passes the check.
+func ensureTrustedDir(dir string, create func(string) error) error {
+	if _, err := os.Lstat(dir); errors.Is(err, fs.ErrNotExist) {
+		if err := safefs.CheckDir(filepath.Dir(dir)); err != nil {
+			return err
+		}
+		if err := create(dir); err != nil {
+			return err
+		}
+	}
+	return safefs.CheckDir(dir)
+}

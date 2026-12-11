@@ -250,8 +250,7 @@ and reports back results to the queue.
                                             while it is running.
                                             [default: 53654]
           livelogExecutable                 Filepath of LiveLog executable to use; see
-                                            https://github.com/taskcluster/livelog
-                                            [default: "livelog"]
+                                            https://github.com/taskcluster/livelog` + executableDefault("livelog", "enableLiveLog") + `
           livelogPortBase                   Set the base port number for livelog. Livelog requires two
                                             ports: livelogPortBase & livelogPortBase + 1 are used.
                                             [default: 60098]
@@ -307,7 +306,7 @@ and reports back results to the queue.
                                             should apply to all generated users (and thus all
                                             tasks) and be run as the task user itself. This
                                             option does *not* support running a command as
-                                            Administrator.
+                                            Administrator.` + runAfterUserCreationPath() + `
           sentryProject                     The project name used in https://sentry.io for
                                             reporting worker crashes. Permission to publish
                                             crash reports is granted via the scope
@@ -338,8 +337,7 @@ and reports back results to the queue.
                                             an additional chain-of-trust.json.mldsa65.sig
                                             artifact.
           taskclusterProxyExecutable        Filepath of taskcluster-proxy executable to use; see
-                                            https://github.com/taskcluster/taskcluster/tree/main/tools/taskcluster-proxy
-                                            [default: "taskcluster-proxy"]
+                                            https://github.com/taskcluster/taskcluster/tree/main/tools/taskcluster-proxy` + executableDefault("taskcluster-proxy", "enableTaskclusterProxy") + `
           taskclusterProxyPort              Port number for taskcluster-proxy HTTP requests.
                                             [default: 80]
           tasksDir                          The location where task directories should be
@@ -403,12 +401,12 @@ and reports back results to the queue.
            spot termination notice, and therefore has shut down.
     73     The config provided to the worker is invalid.` + exitCode74() + `
     75     Not able to create an ed25519 key pair.
-    76     Not able to write --cat-file to stdout.` + exitCode77() + `
+    76     Not able to write --cat-file to stdout.
     78     Not able to connect to --worker-runner-protocol-pipe.
     79     Not able to create file at --create-file path.
     80     Not able to create directory at --create-dir path.
     81     Not able to unarchive --archive-src to --archive-dst.` + exitCode82() + exitCode83() + `
     84     Not able to get worker status.
-    85     Not able to create keypairs in --dir directory.` + exitCode86() + exitCode87() + `
+    85     Not able to create keypairs in --dir directory.` + exitCode86() + exitCode87() + exitCode88() + `
 `
 }
