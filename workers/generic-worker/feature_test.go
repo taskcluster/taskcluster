@@ -94,12 +94,13 @@ func TestGarbageCollectionAsksEnabledFeaturesInStopOrder(t *testing.T) {
 	}
 }
 
-// A feature that fails to reclaim disk space doesn't stop the others, and only
-// causes an error if there is still not enough free disk space.
+// A feature that fails to reclaim disk space doesn't stop the others, but
+// still causes an error, even if config.TasksDir has enough free disk space,
+// since the feature may be out of space elsewhere (e.g. docker data-root).
 func TestGarbageCollectionContinuesAfterReclaimError(t *testing.T) {
 	origConfig, origFeatures := config, features
 	t.Cleanup(func() { config, features = origConfig, origFeatures })
-	config = &gwconfig.Config{TasksDir: t.TempDir()}
+	config = &gwconfig.Config{TasksDir: t.TempDir(), RequiredDiskSpaceMegabytes: 1}
 
 	var calls []string
 	failure := errors.New("prune failed")
@@ -108,17 +109,11 @@ func TestGarbageCollectionContinuesAfterReclaimError(t *testing.T) {
 		&fakeFeature{name: "d2g", enabled: true, calls: &calls, reclaimErr: failure},
 	}
 
-	config.RequiredDiskSpaceMegabytes = 1
-	if err := garbageCollection(false); err != nil {
-		t.Errorf("Expected no error when there is enough free disk space, got: %v", err)
+	if err := garbageCollection(false); !errors.Is(err, failure) {
+		t.Errorf("Expected error to include %v, got: %v", failure, err)
 	}
 	if !slices.Contains(calls, "ReclaimDiskSpace mounts") {
 		t.Errorf("Expected mounts to reclaim disk space after d2g failed, got calls %q", calls)
-	}
-
-	config.RequiredDiskSpaceMegabytes = math.MaxUint32
-	if err := garbageCollection(false); !errors.Is(err, failure) {
-		t.Errorf("Expected error to include %v, got: %v", failure, err)
 	}
 }
 

@@ -3,7 +3,6 @@ package main
 import (
 	"errors"
 	"fmt"
-	"log"
 	"slices"
 )
 
@@ -38,8 +37,10 @@ func (r Resources) Swap(i, j int) {
 // that is still of use. Features are asked in the order task features are
 // stopped (the reverse of the features list), so for example D2G prunes docker
 // before Mounts evicts caches. A feature that fails to reclaim disk space
-// doesn't stop the others. garbageCollection returns an error if there is
-// still not enough free disk space afterwards.
+// doesn't stop the others from trying, but garbageCollection still returns an
+// error, since the feature may be out of space on a filesystem other than
+// config.TasksDir (e.g. a separate docker data-root). It also returns an error
+// if there is still not enough free disk space in config.TasksDir afterwards.
 func garbageCollection(tasksRunning bool) error {
 	type reclaimer struct {
 		DiskSpaceReclaimer
@@ -57,18 +58,16 @@ func garbageCollection(tasksRunning bool) error {
 	var errs []error
 	for _, r := range reclaimers {
 		if err := r.ReclaimDiskSpace(tasksRunning); err != nil {
-			log.Printf("WARNING: feature %v could not reclaim disk space: %v", r.name, err)
 			errs = append(errs, fmt.Errorf("feature %v could not reclaim disk space: %w", r.name, err))
 		}
 	}
 	currentFreeSpace, err := freeDiskSpaceBytes(config.TasksDir)
 	if err != nil {
-		return fmt.Errorf("could not calculate free disk space in dir %v due to error %#v", config.TasksDir, err)
+		errs = append(errs, fmt.Errorf("could not calculate free disk space in dir %v due to error %#v", config.TasksDir, err))
+	} else if currentFreeSpace < requiredSpaceBytes() {
+		errs = append(errs, fmt.Errorf("not able to free up enough disk space - require %v bytes, but only have %v bytes - and nothing left to delete", requiredSpaceBytes(), currentFreeSpace))
 	}
-	if currentFreeSpace < requiredSpaceBytes() {
-		return errors.Join(append([]error{fmt.Errorf("not able to free up enough disk space - require %v bytes, but only have %v bytes - and nothing left to delete", requiredSpaceBytes(), currentFreeSpace)}, errs...)...)
-	}
-	return nil
+	return errors.Join(errs...)
 }
 
 // enoughFreeDiskSpace reports whether config.TasksDir has the required free
