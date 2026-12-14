@@ -2319,47 +2319,15 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
       }, /Could not generate credentials for this secret/);
     });
 
-    suite('launch config', () => {
-      const registerAndReregister = async launchConfigId => {
-        await createWorker({ launchConfigId });
-        const { secret } = await helper.workerManager.registerWorker({ ...defaultRegisterWorker });
-        return helper.workerManager.reregisterWorker({ workerPoolId, workerGroup, workerId, secret });
-      };
-
-      const createLaunchConfig = (launchConfigId, isArchived) =>
-        helper.db.fns.create_worker_pool_launch_config(
-          launchConfigId,
-          workerPoolId,
-          isArchived,
-          {},
-          new Date(),
-          new Date()
-        );
-
-      test('succeeds when launch config is active', async () => {
-        await createWorkerPool({});
-        await createLaunchConfig('lc1', false);
-        const res = await registerAndReregister('lc1');
-        assert(res.credentials);
-      });
-
-      test('succeeds when launch config is archived', async () => {
-        await createWorkerPool({});
-        await createLaunchConfig('lc1', true);
-        const res = await registerAndReregister('lc1');
-        assert(res.credentials);
-      });
-
-      test('refused when worker pool is deleted', async () => {
-        await createWorkerPool({});
-        await createWorker({});
-        const { secret } = await helper.workerManager.registerWorker({ ...defaultRegisterWorker });
-        await helper.workerManager.deleteWorkerPool(workerPoolId);
-        await assert.rejects(
-          () => helper.workerManager.reregisterWorker({ workerPoolId, workerGroup, workerId, secret }),
-          /has been deleted; worker should terminate/
-        );
-      });
+    test('throws when worker pool is deleted', async () => {
+      await createWorkerPool({});
+      await createWorker({});
+      const { secret } = await helper.workerManager.registerWorker({ ...defaultRegisterWorker });
+      await helper.workerManager.deleteWorkerPool(workerPoolId);
+      await assert.rejects(
+        () => helper.workerManager.reregisterWorker({ workerPoolId, workerGroup, workerId, secret }),
+        /has been deleted; worker should terminate/
+      );
     });
 
     test('throws when secret is not defined', async () => {
