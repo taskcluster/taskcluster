@@ -53,6 +53,7 @@ export default function CodeEditor({
   return (
     <CodeMirror
       className={className}
+      style={{ width: '100%' }}
       value={value}
       onChange={onChange}
       extensions={extensions}
