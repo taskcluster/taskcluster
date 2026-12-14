@@ -125,8 +125,8 @@ and reports back results to the queue.
                                             talk to taskcluster queue.
           ed25519SigningKeyLocation         The file containing the ed25519 private key for
                                             signing Chain of Trust artifacts. Not required
-                                            if signingKeysDir is set and contains
-                                            ed25519.key.
+                                            if enableChainOfTrust is false, or if
+                                            signingKeysDir is set and contains ed25519.key.
           rootURL                           The root URL of the taskcluster deployment to which
                                             clientId and accessToken grant access. For example,
                                             'https://firefox-ci-tc.services.mozilla.com/'.

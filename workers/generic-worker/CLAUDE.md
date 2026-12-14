@@ -103,6 +103,12 @@ Features implement the `Feature` / `TaskFeature` interfaces:
 - `Feature` is a singleton (one per worker lifetime)
 - `TaskFeature` is created per task via `NewTaskFeature(task *TaskRun)`
 - TaskFeature structs hold a `task *TaskRun` field for accessing per-task state
+- Only enabled features are initialised; a disabled feature's worker-wide
+  state (e.g. Mounts' cache maps) is never loaded, so nothing outside the
+  feature may rely on it
+- Features holding worker-wide resources that can be deleted to free disk
+  space (Mounts, D2G) implement `DiskSpaceReclaimer`; `garbageCollection()`
+  calls it on enabled features before claiming tasks
 
 ### Multiuser engine constraints
 

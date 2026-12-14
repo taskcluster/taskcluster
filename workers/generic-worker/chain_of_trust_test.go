@@ -153,6 +153,29 @@ func TestNewKeypairsRefusesWritableDir(t *testing.T) {
 	}
 }
 
+// TestChainOfTrustDisabledNeedsNoKey tests that a worker with Chain of Trust
+// disabled neither needs nor checks signing keys.
+func TestChainOfTrustDisabledNeedsNoKey(t *testing.T) {
+	setup(t)
+	testKey := config.Ed25519SigningKeyLocation
+	for name, keys := range map[string]struct{ location, dir string }{
+		"no key configured":         {"", ""},
+		"missing key":               {filepath.Join(t.TempDir(), "missing"), ""},
+		"key in writable dir":       {copyTestKey(t, testKey, worldWritableTempDir(t, "cot-key")), ""},
+		"writable signing keys dir": {"", worldWritableTempDir(t, "cot-keys")},
+	} {
+		config.EnableChainOfTrust = false
+		config.Ed25519SigningKeyLocation = keys.location
+		config.SigningKeysDir = keys.dir
+		if err := config.Validate(); err != nil {
+			t.Errorf("%v: expected valid config with Chain of Trust disabled, got: %v", name, err)
+		}
+		if err := initialiseEnabledFeatures([]Feature{&ChainOfTrustFeature{}}); err != nil {
+			t.Errorf("%v: expected no error with Chain of Trust disabled, got: %v", name, err)
+		}
+	}
+}
+
 // TestChainOfTrustUpload tests Chain of Trust artifacts signed with both
 // ed25519 and ML-DSA-65.
 func TestChainOfTrustUpload(t *testing.T) {

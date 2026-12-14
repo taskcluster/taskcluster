@@ -146,8 +146,8 @@ func (c *Config) Validate() error {
 	}
 
 	// The ed25519 Chain of Trust signing key can be given explicitly, or
-	// found in signingKeysDir.
-	if c.Ed25519SigningKeyLocation == "" && c.SigningKeysDir == "" {
+	// found in signingKeysDir. Only the Chain of Trust feature uses it.
+	if c.EnableChainOfTrust && c.Ed25519SigningKeyLocation == "" && c.SigningKeysDir == "" {
 		return fmt.Errorf("config setting \"ed25519SigningKeyLocation\" or \"signingKeysDir\" must be defined")
 	}
 

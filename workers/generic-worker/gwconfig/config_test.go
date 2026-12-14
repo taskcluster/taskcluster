@@ -144,6 +144,7 @@ func TestValidateSigningKeyConfig(t *testing.T) {
 			WorkerID:             "test-worker",
 			WorkerType:           "test-type",
 			AccessToken:          "test-token",
+			EnableChainOfTrust:   true,
 		}
 	}
 
@@ -162,6 +163,12 @@ func TestValidateSigningKeyConfig(t *testing.T) {
 	t.Run("signingKeysDir only", func(t *testing.T) {
 		c := baseConfig()
 		c.SigningKeysDir = "/tmp/keys"
+		require.NoError(t, c.Validate())
+	})
+
+	t.Run("neither, with Chain of Trust disabled", func(t *testing.T) {
+		c := baseConfig()
+		c.EnableChainOfTrust = false
 		require.NoError(t, c.Validate())
 	})
 }

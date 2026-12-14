@@ -50,7 +50,9 @@ import (
 //
 // Lock ordering: d2gCacheMutex, d2gTagMutex and cacheMutex (defined in
 // mounts_feature.go) are never held at the same time. garbageCollection
-// releases cacheMutex before removeD2GCacheFile takes d2gCacheMutex, and
+// calls D2GFeature.ReclaimDiskSpace, which takes d2gCacheMutex in
+// removeD2GCacheFile, and MountsFeature.ReclaimDiskSpace, which takes
+// cacheMutex, one after the other, and
 // loadImage takes d2gTagMutex only after loadImageLocked has released
 // d2gCacheMutex.
 var (
@@ -80,7 +82,62 @@ func (df *D2GFeature) Name() string {
 	return "D2G"
 }
 
+// Initialise removes Docker resources leaked by previous worker runs.
 func (df *D2GFeature) Initialise() error {
+	sweepStaleDockerResources()
+	return nil
+}
+
+// sweepStaleDockerResources removes per-task Docker containers
+// (taskcontainer_*) and networks (gw-task-*) leaked by previous worker runs.
+// A SIGKILL / OOM / crash leaves them on the Docker host; the bridge network
+// IPAM pool exhausts after ~30 leaked networks (default config), at which
+// point new networks fail to create. Containers are removed first, because
+// they hold network references.
+//
+// It is a variable so that tests can replace it.
+var sweepStaleDockerResources = func() {
+	out, _ := host.Output("docker", "ps", "-aq", "--filter", "name=taskcontainer_")
+	for c := range strings.FieldsSeq(out) {
+		if rmOut, err := host.Output("docker", "rm", "-f", c); err != nil {
+			log.Printf("startup: could not remove stale container %s: %s (output: %s)", c, err, rmOut)
+		}
+	}
+	out, _ = host.Output("docker", "network", "ls", "--filter", "name=gw-task-", "--format", "{{.Name}}")
+	for n := range strings.FieldsSeq(out) {
+		if rmOut, err := host.Output("docker", "network", "rm", n); err != nil {
+			log.Printf("startup: could not remove stale docker network %s: %s (output: %s)", n, err, rmOut)
+		}
+	}
+}
+
+// RemoveUnusedContent does nothing: containers and networks leaked by crashes
+// are removed at startup by sweepStaleDockerResources.
+func (df *D2GFeature) RemoveUnusedContent() {
+}
+
+// ReclaimDiskSpace prunes unused Docker resources when Docker is low on disk
+// space. It skips the prune while tasks are running, since it could remove
+// images that a task has loaded but not yet started a container for.
+func (df *D2GFeature) ReclaimDiskSpace(tasksRunning bool) error {
+	if tasksRunning || !dockerLowOnSpace() {
+		return nil
+	}
+	err := host.Run("docker", "volume", "prune", "--all", "--force")
+	if err != nil {
+		return fmt.Errorf("could not run docker volume prune to garbage collect due to error %#v", err)
+	}
+	if !dockerLowOnSpace() {
+		return nil
+	}
+	err = host.Run("docker", "system", "prune", "--all", "--force")
+	if err != nil {
+		return fmt.Errorf("could not run docker system prune to garbage collect due to error %#v", err)
+	}
+	err = removeD2GCacheFile()
+	if err != nil {
+		return fmt.Errorf("could not remove d2g-image-cache.json due to error %#v", err)
+	}
 	return nil
 }
 
