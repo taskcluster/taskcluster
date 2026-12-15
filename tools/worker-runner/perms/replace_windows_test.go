@@ -105,3 +105,14 @@ func TestWriteGivesUpWhileFileStaysInUse(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, entries, 1, "temporary file left behind")
 }
+
+func TestMkdirPrivateForService(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "dir")
+	require.NoError(t, MkdirPrivateForService(path))
+	stat, err := os.Lstat(path)
+	require.NoError(t, err)
+	require.True(t, stat.IsDir())
+	si, err := windows.GetNamedSecurityInfo(path, windows.SE_FILE_OBJECT, windows.DACL_SECURITY_INFORMATION)
+	require.NoError(t, err)
+	require.Equal(t, SERVICE_SDDL, si.String())
+}

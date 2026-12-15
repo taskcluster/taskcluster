@@ -71,3 +71,14 @@ func TestWriteLongFilename(t *testing.T) {
 		})
 	}
 }
+
+func TestMkdirPrivateForService(t *testing.T) {
+	old := syscall.Umask(0)
+	defer syscall.Umask(old)
+	path := filepath.Join(t.TempDir(), "dir")
+	require.NoError(t, MkdirPrivateForService(path))
+	stat, err := os.Lstat(path)
+	require.NoError(t, err)
+	require.True(t, stat.IsDir())
+	require.Equal(t, os.FileMode(0700), stat.Mode().Perm())
+}
