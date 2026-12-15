@@ -3837,6 +3837,13 @@
   },
   {
     "element": "h2",
+    "id": "file-permissions",
+    "path": "/reference/workers/worker-runner/deployment",
+    "subtitle": "File Permissions",
+    "title": "Deployment"
+  },
+  {
+    "element": "h2",
     "id": "linux",
     "path": "/reference/workers/worker-runner/deployment",
     "subtitle": "Linux",
