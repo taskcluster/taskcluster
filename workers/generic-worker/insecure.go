@@ -143,7 +143,7 @@ func (task *TaskRun) generateCommand(index int) error {
 }
 
 func (task *TaskRun) prepareCommand(index int) *CommandExecutionError {
-	resolveProgramAsTaskUser(task.Commands[index].Cmd, task.pd)
+	task.resolveCommandProgram(index)
 	return nil
 }
 

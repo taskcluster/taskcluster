@@ -95,7 +95,7 @@ func (task *TaskRun) newCommandForInteractive(cmd []string, env []string, ctx co
 }
 
 func (task *TaskRun) prepareCommand(index int) *CommandExecutionError {
-	resolveProgramAsTaskUser(task.Commands[index].Cmd, task.pd)
+	task.resolveCommandProgram(index)
 	return nil
 }
 

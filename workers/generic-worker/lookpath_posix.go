@@ -21,6 +21,18 @@ import (
 // lookup to complete.
 var lookUpProgramTimeout = time.Minute
 
+// resolveCommandProgram looks up the program of the task command with the
+// given index in the task's PATH, as the task user. Tasks converted from
+// Docker Worker payloads are skipped: their command runs docker, which the
+// worker generates rather than the task, and resolving it like this keeps
+// it the same docker that the worker uses to prepare the image.
+func (task *TaskRun) resolveCommandProgram(index int) {
+	if task.D2GInfo != nil {
+		return
+	}
+	resolveProgramAsTaskUser(task.Commands[index].Cmd, task.pd)
+}
+
 // resolveProgramAsTaskUser sets c.Path and c.Err the way exec.Command does
 // for a program named without a '/', but using the PATH in c.Env rather
 // than the worker's, and looking the program up as the task user. Programs

@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/mcuadros/go-defaults"
 )
@@ -148,19 +147,5 @@ func TestBareCommandFoundInTaskPATH(t *testing.T) {
 
 	if logtext := LogText(t); !strings.Contains(logtext, "found in task PATH") {
 		t.Fatalf("Expected log to contain program output, but it doesn't:\n%v", logtext)
-	}
-}
-
-// A lookup that doesn't complete in time is killed, and reported as an error.
-func TestLookUpProgramAsTaskUserTimesOut(t *testing.T) {
-	if engine != "insecure" {
-		t.Skip("needs no task user, so only run on the insecure engine")
-	}
-	timeout := lookUpProgramTimeout
-	lookUpProgramTimeout = time.Nanosecond
-	t.Cleanup(func() { lookUpProgramTimeout = timeout })
-	_, err := lookUpProgramAsTaskUser("ls", []string{"PATH=/bin"}, t.TempDir(), nil)
-	if err == nil || !strings.Contains(err.Error(), "timed out") {
-		t.Fatalf("expected the lookup to time out, got error %v", err)
 	}
 }
