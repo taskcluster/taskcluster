@@ -144,7 +144,7 @@ func (c *Command) Kill() (killOutput string, err error) {
 	log.Printf("Killing process tree with parent PID %v... (%p)", c.Process.Pid, c)
 	defer log.Printf("taskkill.exe command has completed for PID %v", c.Process.Pid)
 	// here we use taskkill.exe rather than c.Process.Kill() since we want child processes also to be killed
-	return host.CombinedOutput("taskkill.exe", "/pid", strconv.Itoa(c.Process.Pid), "/f", "/t")
+	return host.CombinedOutput(host.SystemProgram("taskkill.exe"), "/pid", strconv.Itoa(c.Process.Pid), "/f", "/t")
 }
 
 func (pd *PlatformData) RefreshLoginSession(user, pass string, winstaAccess bool) {

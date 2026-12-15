@@ -39,11 +39,11 @@ func Decode(encoded []byte) []byte {
 }
 
 func SetAutoLogin(user string, password []byte) (err error) {
-	err = host.Run("defaults", "write", "/Library/Preferences/com.apple.loginwindow", "autoLoginUser", "-string", user)
+	err = host.Run("/usr/bin/defaults", "write", "/Library/Preferences/com.apple.loginwindow", "autoLoginUser", "-string", user)
 	if err != nil {
 		return fmt.Errorf("error setting autoLoginUser: %v", err)
 	}
-	err = host.Run("defaults", "write", "/Library/Preferences/com.apple.loginwindow", "autoLoginUserScreenLocked", "-bool", "false")
+	err = host.Run("/usr/bin/defaults", "write", "/Library/Preferences/com.apple.loginwindow", "autoLoginUserScreenLocked", "-bool", "false")
 	if err != nil {
 		return fmt.Errorf("error setting autoLoginUserScreenLocked: %v", err)
 	}

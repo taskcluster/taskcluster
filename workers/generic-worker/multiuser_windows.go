@@ -239,6 +239,9 @@ func install(arguments map[string]any) (err error) {
 	switch {
 	case arguments["service"]:
 		nssm := convertNilToEmptyString(arguments["--nssm"])
+		if !filepath.IsAbs(nssm) {
+			return fmt.Errorf("--nssm must be an absolute path, but is %q", nssm)
+		}
 		serviceName := convertNilToEmptyString(arguments["--service-name"])
 		var extraOpts strings.Builder
 		for k := range arguments {
@@ -593,7 +596,7 @@ func (task *TaskRun) generateInteractiveCommand(d2gConversionInfo any, ctx conte
 	for k, v := range task.Payload.Env {
 		envVars = append(envVars, k+"="+win32.CMDExeEscape(v))
 	}
-	return interactive.StartConPty([]string{"c:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"}, task.TaskDir(), envVars, windows.Token(task.pd.CommandAccessToken))
+	return interactive.StartConPty([]string{host.PowerShell()}, task.TaskDir(), envVars, windows.Token(task.pd.CommandAccessToken))
 }
 
 func (task *TaskRun) generateInteractiveIsReadyCommand(d2gConversionInfo any, ctx context.Context) (*exec.Cmd, error) {

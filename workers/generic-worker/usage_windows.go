@@ -40,7 +40,7 @@ func customTargets() string {
 
 func platformCommandLineParameters() string {
 	return `
-    --nssm NSSM-EXE                         The full path to nssm.exe to use for installing
+    --nssm NSSM-EXE                         The absolute path to nssm.exe to use for installing
                                             the service.
                                             [default: C:\nssm-2.24\win64\nssm.exe]
     --service-name SERVICE-NAME             The name that the Windows service should be

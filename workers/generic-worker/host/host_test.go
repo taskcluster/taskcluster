@@ -1,7 +1,7 @@
 package host
 
 import (
-	"runtime"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -17,18 +17,19 @@ func TestBootTime(t *testing.T) {
 	}
 }
 
-func failingCommand() []string {
-	if runtime.GOOS == "windows" {
-		return []string{"cmd", "/c", "echo kaboom & exit 1"}
+func TestRelativeProgramRefused(t *testing.T) {
+	ok := successfulCommand()
+	for _, name := range []string{filepath.Base(ok[0]), filepath.Join("bin", filepath.Base(ok[0]))} {
+		if err := Run(name, ok[1:]...); err == nil {
+			t.Errorf("Run(%q) didn't refuse a non-absolute program", name)
+		}
+		if _, err := CombinedOutput(name, ok[1:]...); err == nil {
+			t.Errorf("CombinedOutput(%q) didn't refuse a non-absolute program", name)
+		}
+		if _, err := Output(name, ok[1:]...); err == nil {
+			t.Errorf("Output(%q) didn't refuse a non-absolute program", name)
+		}
 	}
-	return []string{"/bin/sh", "-c", "echo kaboom; exit 1"}
-}
-
-func successfulCommand() []string {
-	if runtime.GOOS == "windows" {
-		return []string{"cmd", "/c", "exit 0"}
-	}
-	return []string{"/bin/sh", "-c", "exit 0"}
 }
 
 func TestRunReturnsErrorOnFailure(t *testing.T) {
