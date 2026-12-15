@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 	taskcluster "github.com/taskcluster/taskcluster/v119/clients/client-go"
+	"github.com/taskcluster/taskcluster/v119/tools/worker-runner/trust/trusttest"
 )
 
 func makeState() State {
@@ -112,4 +113,45 @@ func TestReadCacheFile(t *testing.T) {
 			require.NotEqual(t, "foo", state.RootURL)
 		})
 	}
+}
+
+func TestReadCacheFileRefusesDirOthersCanChange(t *testing.T) {
+	dir := filepath.Join(trusttest.Dir(t), "cache")
+	require.NoError(t, os.Mkdir(dir, 0o700))
+	trusttest.Restrict(t, dir)
+	cachePath := filepath.Join(dir, "cache.json")
+	require.NoError(t, (&State{RootURL: "foo"}).WriteCacheFile(cachePath))
+
+	var state State
+	found, err := ReadCacheFile(&state, cachePath)
+	require.NoError(t, err)
+	require.True(t, found)
+
+	trusttest.LetOthersWrite(t, dir)
+	state = State{}
+	_, err = ReadCacheFile(&state, cachePath)
+	require.ErrorContains(t, err, dir)
+	require.Empty(t, state.RootURL)
+
+	// a missing cache file is only an error if its directory isn't protected
+	require.NoError(t, os.Remove(cachePath))
+	_, err = ReadCacheFile(&state, cachePath)
+	require.ErrorContains(t, err, dir)
+}
+
+// With the trust checks on, a cache file that passes them is read even if
+// its ACL isn't the exact owner-only one perms.WritePrivateFile sets (e.g.
+// after an operator reset the directory's ACLs to inherit SYSTEM and
+// Administrators only).
+func TestReadCacheFileTrustedPermissions(t *testing.T) {
+	dir := trusttest.Dir(t)
+	cachePath := filepath.Join(dir, "cache.json")
+	require.NoError(t, os.WriteFile(cachePath, []byte(`{"RootURL":"foo"}`), 0o600))
+	trusttest.Restrict(t, cachePath)
+
+	var state State
+	found, err := ReadCacheFile(&state, cachePath)
+	require.NoError(t, err)
+	require.True(t, found)
+	require.Equal(t, "foo", state.RootURL)
 }
