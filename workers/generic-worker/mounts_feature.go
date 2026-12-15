@@ -892,9 +892,8 @@ func (taskMount *TaskMount) Stop(err *ExecutionErrors) {
 	// Persist cache state to disk with mutex protection for concurrent tasks
 	cacheMutex.Lock()
 	taskMount.releaseFileCaches()
-	err.add(executionError(internalError, errored, fileutil.WriteToFileAsJSON(&fileCaches, "file-caches.json")))
-	err.add(executionError(internalError, errored, fileutil.WriteToFileAsJSON(&directoryCaches, "directory-caches.json")))
-	err.add(executionError(internalError, errored, fileutil.SecureFiles("file-caches.json", "directory-caches.json")))
+	err.add(executionError(internalError, errored, fileutil.WriteToPrivateFileAsJSON(&fileCaches, "file-caches.json")))
+	err.add(executionError(internalError, errored, fileutil.WriteToPrivateFileAsJSON(&directoryCaches, "directory-caches.json")))
 	cacheMutex.Unlock()
 }
 

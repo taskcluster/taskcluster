@@ -390,11 +390,7 @@ func ReadTasksResolvedFile() uint {
 // Also called from tests, so avoid panic in this function since this could
 // cause tests to silently pass - instead require error handling.
 func UpdateTasksResolvedFile(t uint) error {
-	err := os.WriteFile(trcPath, []byte(strconv.Itoa(int(t))), 0777)
-	if err != nil {
-		return err
-	}
-	return fileutil.SecureFiles(trcPath)
+	return fileutil.WritePrivateFile(trcPath, []byte(strconv.Itoa(int(t))))
 }
 
 // HandleCrash reports a crash in worker logs and reports the crash to sentry
