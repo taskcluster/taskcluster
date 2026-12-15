@@ -76,13 +76,27 @@ func iniFileLineHandler(data []byte, callback func(section, line string)) {
 // logged into a gnome3 desktop session. If it doesn't find precisely one user,
 // it returns an error, otherwise it returns the user it found.
 func InteractiveUsername() (string, error) {
-	gnomeSessionUserList, err := host.Output("/usr/bin/env", "bash", "-c", "PROCPS_USERLEN=20 /usr/bin/w | /bin/grep gnome-[s]ession | /usr/bin/cut -f1 -d' '")
+	// PROCPS_USERLEN stops w truncating usernames longer than 8 characters.
+	wOutput, err := host.Output("/usr/bin/env", "PROCPS_USERLEN=20", "/usr/bin/w")
 	if err != nil {
 		return "", fmt.Errorf("cannot run command to determine the interactive user: %v", err)
 	}
-	lines := strings.Split(gnomeSessionUserList, "\n")
-	if len(lines) != 2 || lines[1] != "" {
-		return "", fmt.Errorf("number of gnome session users is not exactly one - not sure which user is interactively logged on: %#v", lines)
+	users := gnomeSessionUsers(wOutput)
+	if len(users) != 1 {
+		return "", fmt.Errorf("number of gnome session users is not exactly one - not sure which user is interactively logged on: %#v", users)
 	}
-	return lines[0], nil
+	return users[0], nil
+}
+
+// gnomeSessionUsers returns the user (first field) of each line of w output
+// that mentions gnome-session.
+func gnomeSessionUsers(wOutput string) []string {
+	users := []string{}
+	for line := range strings.SplitSeq(wOutput, "\n") {
+		if strings.Contains(line, "gnome-session") {
+			user, _, _ := strings.Cut(line, " ")
+			users = append(users, user)
+		}
+	}
+	return users
 }
