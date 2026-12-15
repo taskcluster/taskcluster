@@ -903,8 +903,16 @@ tasks: []
         name: 'release without a release',
         fakeEvent: { type: 'github-release', action: 'published', overrides: { release: null } },
       },
+      {
+        name: 'issue comment with details null',
+        fakeEvent: { type: 'github-issue-comment', action: 'created', overrides: { details: null } },
+      },
+      {
+        name: 'issue comment with a string body',
+        fakeEvent: { type: 'github-issue-comment', action: 'created', overrides: { body: 'x' } },
+      },
     ];
-    brokenFakeEvents.map(({ name, fakeEvent }) =>
+    brokenFakeEvents.forEach(({ name, fakeEvent }) =>
       test(`incomplete fake event (${name}) returns a 400`, async () => {
         await assert.rejects(
           () =>

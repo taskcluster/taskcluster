@@ -970,17 +970,17 @@ builder.declare(
         details: fakeEventToFnMap[fakeEventType](fakePayload),
         ...fakeEventData,
       };
+
+      // simulate what handlers/job.js:219 would do with injecting extra variable
+      if (fakeEventType === 'github-issue-comment') {
+        payload.body.taskcluster_comment = payload.details.taskcluster_comment;
+      }
     } catch (e) {
       return res.reportError(
         'InputError',
         `Unable to build a ${fakeEventType} event from the given fakeEvent: ${e.message}. Check the "overrides".`,
         {}
       );
-    }
-
-    // simulate what handlers/job.js:219 would do with injecting extra variable
-    if (fakeEventType === 'github-issue-comment') {
-      payload.body.taskcluster_comment = payload.details.taskcluster_comment;
     }
 
     const { rootUrl } = this.cfg.taskcluster;
