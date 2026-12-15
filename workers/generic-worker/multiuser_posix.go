@@ -58,7 +58,7 @@ func (task *TaskRun) generateInteractiveCommand(d2gConversionInfo *d2g.Conversio
 		pathEnv := os.Getenv("PATH")
 		env = []string{"PATH=" + pathEnv}
 
-		cmd = []string{"docker", "exec", "-it", d2gConversionInfo.ContainerName, "/bin/bash"}
+		cmd = []string{config.DockerPath(), "exec", "-it", d2gConversionInfo.ContainerName, "/bin/bash"}
 	} else {
 		env = task.EnvVars()
 		cmd = []string{"bash"}

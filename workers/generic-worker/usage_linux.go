@@ -29,7 +29,12 @@ func d2gConfig() string {
                                               * gpus - The NVIDIA GPUs to make available to the running container.
                                                 Only used if allowGPUs is true. [default: "all"]
                                               * logTranslation (unused) - Logs the D2G-translated task definition to the task logs.
-                                                [default: true]`
+                                                [default: true]
+          dockerExecutable                  Absolute path of the docker client, used for every
+                                            docker command the worker runs when D2G is enabled.
+                                            The multiuser engine requires it when
+                                            d2gConfig.enableD2G is true. The insecure engine
+                                            looks up docker in PATH if it is not set.`
 }
 
 func loopbackDeviceNumbers() string {

@@ -44,6 +44,14 @@ func (task *TaskRun) convertDockerWorkerPayload() *CommandExecutionError {
 		return executionError(internalError, errored, fmt.Errorf("failed to convert docker worker payload to a generic worker payload: %v", err))
 	}
 
+	// d2g generates docker commands that run "docker"; run the configured
+	// docker client instead, by absolute path.
+	for _, command := range gwPayload.Command {
+		if len(command) > 0 && command[0] == "docker" {
+			command[0] = config.DockerPath()
+		}
+	}
+
 	// Convert gwPayload to JSON
 	d2gConvertedPayloadJSON, err := json.MarshalIndent(*gwPayload, "", "  ")
 	if err != nil {

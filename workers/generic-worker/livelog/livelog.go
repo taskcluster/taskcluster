@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -47,8 +48,12 @@ type LiveLog struct {
 // a *LiveLog. The *LiveLog provides an HTTP service on the getPort which can be used to
 // tail the log by multiple consumers in parallel, together with an
 // io.WriteCloser where the logs should be written to. It is envisanged that
-// the io.WriteCloser is passed on to the executing process.
+// the io.WriteCloser is passed on to the executing process. liveLogExecutable
+// must be an absolute path.
 func New(liveLogExecutable string, putPort, getPort uint16) (*LiveLog, error) {
+	if !filepath.IsAbs(liveLogExecutable) {
+		return nil, fmt.Errorf("livelog executable must be an absolute path, but is %q", liveLogExecutable)
+	}
 	// Create a dedicated temporary directory for the livelog process's
 	// streaming files. This directory is cleaned up in Terminate() after
 	// the livelog process is killed, ensuring temp files don't accumulate.

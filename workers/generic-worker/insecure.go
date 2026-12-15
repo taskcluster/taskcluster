@@ -27,14 +27,58 @@ const (
 
 var runningTests bool = false
 
-// validateEngineConfig validates engine-specific configuration.
+// validateEngineConfig validates engine-specific configuration, and replaces
+// the programs the worker runs with their absolute paths, found once in PATH
+// if not given by absolute path.
 func validateEngineConfig() error {
 	if config.Capacity > 1 {
 		log.Printf("WARNING: insecure engine with capacity=%d provides "+
 			"NO credential or file system isolation between concurrent tasks. "+
 			"Use multiuser engine for production workloads.", config.Capacity)
 	}
+	dockerExecutable := config.DockerPath()
+	if dockerExecutable == "" {
+		dockerExecutable = "docker"
+	}
+	programs := []struct {
+		setting string
+		path    *string
+		needed  bool
+	}{
+		{"livelogExecutable", &config.LiveLogExecutable, config.EnableLiveLog},
+		{"taskclusterProxyExecutable", &config.TaskclusterProxyExecutable, config.EnableTaskclusterProxy},
+		{"dockerExecutable", &dockerExecutable, config.D2GEnabled()},
+	}
+	for _, p := range programs {
+		if !p.needed {
+			continue
+		}
+		abs, err := absProgram(*p.path)
+		if err != nil {
+			// Tasks that need it will fail, as they did before the
+			// program was looked up at startup.
+			log.Printf("WARNING: config setting %v: %v", p.setting, err)
+			continue
+		}
+		*p.path = abs
+	}
+	if config.D2GEnabled() {
+		config.SetDockerPath(dockerExecutable)
+	}
 	return nil
+}
+
+// absProgram returns the absolute path of the program that running path
+// starts, looking it up in PATH if it is a bare name.
+func absProgram(path string) (string, error) {
+	if filepath.IsAbs(path) {
+		return path, nil
+	}
+	found, err := exec.LookPath(path)
+	if err != nil {
+		return "", err
+	}
+	return filepath.Abs(found)
 }
 
 const (
@@ -56,7 +100,7 @@ func (task *TaskRun) generateInteractiveCommand(d2gConversionInfo *d2g.Conversio
 		pathEnv := os.Getenv("PATH")
 		env = []string{"PATH=" + pathEnv}
 
-		cmd = []string{"docker", "exec", "-it", d2gConversionInfo.ContainerName, "/bin/bash"}
+		cmd = []string{config.DockerPath(), "exec", "-it", d2gConversionInfo.ContainerName, "/bin/bash"}
 	} else {
 		env = task.EnvVars()
 		cmd = []string{"bash"}

@@ -2,9 +2,12 @@ package livelog
 
 import (
 	"fmt"
+	"go/build"
 	"io"
 	"net/http"
 	"net/http/httputil"
+	"os/exec"
+	"path/filepath"
 	"runtime"
 	"testing"
 	"time"
@@ -13,13 +16,7 @@ import (
 )
 
 func TestLiveLog(t *testing.T) {
-	var executable string
-	switch runtime.GOOS {
-	case "windows":
-		executable = "livelog.exe"
-	default:
-		executable = "livelog"
-	}
+	executable := absExecutable(t, "livelog")
 	ll, err := New(executable, 34567, 34568)
 	// Do defer before checking err since err could be a different error and
 	// process may have already started up.
@@ -64,5 +61,26 @@ func TestLiveLog(t *testing.T) {
 	}
 	if string(respString) != "Test line\n" {
 		t.Fatalf("Live log feed did not match data written:\n%q != %q\nGET url: %s\nFull Response:\n%s", string(respString), "Test line\n", ll.GetURL, string(rawResp))
+	}
+}
+
+// absExecutable returns the absolute path of the named program, found in PATH,
+// or else where go install puts it.
+func absExecutable(t *testing.T, name string) string {
+	t.Helper()
+	if path, err := exec.LookPath(name); err == nil {
+		if abs, err := filepath.Abs(path); err == nil {
+			return abs
+		}
+	}
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
+	return filepath.Join(build.Default.GOPATH, "bin", name)
+}
+
+func TestLiveLogRelativeExecutableRefused(t *testing.T) {
+	if _, err := New("livelog", 34567, 34568); err == nil {
+		t.Fatal("New didn't refuse a non-absolute executable")
 	}
 }

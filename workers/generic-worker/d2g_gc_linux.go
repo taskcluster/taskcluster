@@ -34,7 +34,7 @@ func dockerLowOnSpace() bool {
 	// Retry, since the docker daemon may not have been running yet.
 	if dockerRootDir == "" && time.Since(dockerRootDirLookup) >= time.Minute {
 		dockerRootDirLookup = time.Now()
-		out, err := host.Output("docker", "info", "--format", "{{.DockerRootDir}}")
+		out, err := host.Output(config.DockerPath(), "info", "--format", "{{.DockerRootDir}}")
 		if err != nil {
 			log.Printf("WARNING: could not determine docker data-root, so measuring free disk space for docker in %v instead: %v", config.TasksDir, err)
 		}
