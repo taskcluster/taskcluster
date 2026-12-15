@@ -59,7 +59,6 @@ build() {
 }
 
 build generic-worker-multiuser workers/generic-worker multiuser "-X main.revision=$revision"
-build generic-worker-insecure workers/generic-worker insecure "-X main.revision=$revision"
 build start-worker tools/worker-runner/cmd/start-worker "" ""
 build livelog tools/livelog "" ""
 build taskcluster-proxy tools/taskcluster-proxy "" "-X main.revision=$revision"

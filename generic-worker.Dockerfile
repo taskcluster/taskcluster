@@ -1,5 +1,3 @@
-# Insecure generic worker
-
 FROM golang:1.27.5-alpine AS build
 
 ENV CGO_ENABLED=0
@@ -25,8 +23,7 @@ RUN go build -o /taskcluster
 
 WORKDIR /app/workers/generic-worker
 RUN ./build.sh && \
-  mv generic-worker-multiuser-* /generic-worker && \
-  mv generic-worker-insecure-* /generic-worker-insecure
+  mv generic-worker-multiuser-* /generic-worker
 
 FROM ubuntu:resolute
 
@@ -36,7 +33,7 @@ RUN apt-get update && apt-get install -y \
   gzip \
   && rm -rf /var/lib/apt/lists/*
 
-COPY --from=build /livelog /taskcluster-proxy /start-worker /taskcluster /generic-worker* /usr/local/bin/
+COPY --from=build /livelog /taskcluster-proxy /start-worker /taskcluster /generic-worker /usr/local/bin/
 RUN ls -la /usr/local/bin
 
 RUN mkdir -p /etc/generic-worker
