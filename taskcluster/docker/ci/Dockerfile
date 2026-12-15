@@ -54,7 +54,6 @@ RUN mkdir -p /builds && \
 
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 # CI-only image: tasks run as root, which the entrypoint needs to start Postgres.
-# nosemgrep: dockerfile.security.missing-user-entrypoint.missing-user-entrypoint
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 
 # Set a default command useful for debugging
