@@ -45,10 +45,14 @@ build() {
   local name="$1" dir="$2" tags="$3" ldflags="$4"
   local bin="$out/$name-darwin-amd64-catalina"
   (cd "$root/$dir" && "$go" build -tags "$tags" -ldflags "$ldflags" -o "$bin" .)
-  # The point of the patch: fail if anything still imports a symbol
-  # that Catalina lacks.
-  if grep -q 'SecTrustCopyCertificateChain' < <("$go" tool nm "$bin"); then
-    echo "$bin still imports SecTrustCopyCertificateChain" >&2
+  # Fail if the binary imports a system symbol not known to exist on 10.15
+  # (see macos-10.15-imports.txt), such as SecTrustCopyCertificateChain.
+  local syms unknown
+  syms="$("$go" tool nm "$bin")"
+  unknown="$(awk '$(NF-1) == "U" { print $NF }' <<<"$syms" | sort -u | comm -23 - <(grep -v '^#' "$here/macos-10.15-imports.txt" | sort -u))"
+  if [ -n "$unknown" ]; then
+    echo "$bin imports symbols not known to exist on macOS 10.15:" >&2
+    echo "$unknown" >&2
     exit 1
   fi
   basename "$bin"

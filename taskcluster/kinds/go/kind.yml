@@ -65,7 +65,7 @@ tasks:
       max-run-time: 1800
     run:
       command: >-
-        d="$(mktemp -d)" &&
+        d="$(mktemp -d)" && trap 'rm -rf "$d"' EXIT &&
         taskcluster/scripts/release/catalina/build.sh "$d/out" "$d/go" &&
         GOROOT="$d/go" GOTOOLCHAIN=local "$d/go/bin/go" test -count=1 crypto/x509 crypto/tls
   modernize:
