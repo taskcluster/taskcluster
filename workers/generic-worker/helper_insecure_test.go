@@ -15,6 +15,7 @@ func engineTestSetup(t *testing.T, testConfig *gwconfig.Config) {
 	t.Helper()
 	runningTests = true
 	testConfig.EnableD2G(t)
+	testConfig.DockerExecutable = dockerExecutableForTests()
 	// Needed for tests that don't call RunWorker()
 	// but test methods/functions directly
 	taskContext = &TaskContext{

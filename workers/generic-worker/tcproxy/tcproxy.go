@@ -9,6 +9,7 @@ import (
 	"net"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"sync"
 	"time"
@@ -39,7 +40,12 @@ type TaskclusterProxy struct {
 // but does not match are still rejected, so a sibling task's host
 // process is not admitted just because its source IP happens to be inside
 // the CIDR.
+//
+// taskclusterProxyExecutable must be an absolute path.
 func New(taskclusterProxyExecutable string, ipAddress string, httpPort uint16, rootURL string, creds *tcclient.Credentials, allowedUser string, allowedNetwork string) (*TaskclusterProxy, error) {
+	if !filepath.IsAbs(taskclusterProxyExecutable) {
+		return nil, fmt.Errorf("taskcluster-proxy executable must be an absolute path, but is %q", taskclusterProxyExecutable)
+	}
 	args := []string{
 		"--port", strconv.Itoa(int(httpPort)),
 		"--root-url", rootURL,
