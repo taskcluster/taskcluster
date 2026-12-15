@@ -3,6 +3,9 @@ import taskcluster from '@taskcluster/client';
 import { paginatedIterator } from '@taskcluster/lib-postgres';
 import { Worker, WorkerPool } from './data.js';
 import { withTimeout, TimeoutError } from './util.js';
+import { gaugeSnapshot } from './gauge-snapshot.js';
+
+export const SCAN_GAUGES = ['scanSeen', 'scanErrors', 'workersToTerminate'];
 
 /**
  * Make sure that we visit each worker relatively frequently to update its state
@@ -72,6 +75,7 @@ export class WorkerScanner {
   }
 
   async _scanImpl() {
+    const snapshot = gaugeSnapshot(this.monitor, SCAN_GAUGES);
     await this.providers.forAll(p => p.scanPrepare());
 
     this.monitor.info(`WorkerScanner providers filter: ${this.providersFilter.cond} ${this.providersFilter.value}`);
@@ -114,9 +118,15 @@ export class WorkerScanner {
       await Promise.all(inFlight);
     }
 
-    await this.providers.forAll(p => p.scanCleanup());
+    // a failing provider must not keep the other providers' gauges from publishing
+    const errors = [];
+    await this.providers.forAll(p => p.scanCleanup({ metric: snapshot.metric }).catch(err => errors.push(err)));
 
-    await this.#computeTerminationDecisions();
+    await this.#computeTerminationDecisions(snapshot.metric);
+    snapshot.publish();
+    if (errors.length) {
+      throw errors[0];
+    }
   }
 
   /** @param {Worker} worker */
@@ -173,7 +183,8 @@ export class WorkerScanner {
     }
   }
 
-  async #computeTerminationDecisions() {
+  /** @param {import('@taskcluster/lib-monitor').Monitor['metric']} metric */
+  async #computeTerminationDecisions(metric) {
     for (const [poolId, candidates] of this.poolCandidates) {
       try {
         const pool = await WorkerPool.get(this.db, poolId);
@@ -204,7 +215,7 @@ export class WorkerScanner {
         }
         const poolLabels = { workerPoolId: poolId, providerId: pool.providerId };
         for (const [reason, count] of terminationCounts) {
-          this.monitor.metric.workersToTerminate(count, { ...poolLabels, reason });
+          metric.workersToTerminate(count, { ...poolLabels, reason });
         }
 
         // 2. Persist changes

@@ -4,6 +4,18 @@ import { paginatedIterator } from '@taskcluster/lib-postgres';
 import { WorkerPool, Worker, WorkerPoolStats } from './data.js';
 import { measureTime } from './util.js';
 import { fromNow } from '@taskcluster/client';
+import { gaugeSnapshot } from './gauge-snapshot.js';
+
+export const PROVISION_GAUGES = [
+  'existingCapacity',
+  'stoppingCapacity',
+  'requestedCapacity',
+  'desiredCapacity',
+  'totalIdleCapacity',
+  'adjustedPendingTasks',
+  'pendingTasks',
+  'claimedTasks',
+];
 
 /**
  * Run all provisioning logic
@@ -18,16 +30,29 @@ export class Provisioner {
    * @param {import('@taskcluster/lib-monitor').Monitor} options.monitor
    * @param {object} options.notify
    * @param {import('@taskcluster/lib-postgres').Database} options.db
+   * @param {import('./estimator.js').Estimator} options.estimator - shared estimator that writes the provisioning gauges
    * @param {string} options.ownName
    * @param {number} [options.healthWindowMinutes] - window for recent launch errors and successes
    */
-  constructor({ providers, iterateConf, Worker, WorkerPool, monitor, notify, db, ownName, healthWindowMinutes = 15 }) {
+  constructor({
+    providers,
+    iterateConf,
+    Worker,
+    WorkerPool,
+    monitor,
+    notify,
+    db,
+    estimator,
+    ownName,
+    healthWindowMinutes = 15,
+  }) {
     this.providers = providers;
     this.WorkerPool = WorkerPool;
     this.Worker = Worker;
     this.monitor = monitor;
     this.notify = notify;
     this.db = db;
+    this.estimator = estimator;
     this.healthWindowMinutes = healthWindowMinutes;
 
     // set by terminate() to let the loop finish the pool in progress
@@ -90,6 +115,10 @@ export class Provisioner {
    * @param {{ touch: () => void }} [watchdog] - lib-iterate watchdog, touched after each pool
    */
   async provision(watchdog) {
+    // buffer the estimator's gauges for the whole pass so that pools that are gone drop out
+    const snapshot = gaugeSnapshot(this.monitor, PROVISION_GAUGES);
+    this.estimator.metric = snapshot.metric;
+
     // Any once-per-loop work a provider may want to do
     await this.providers.forAll(p => p.prepare());
 
@@ -97,6 +126,9 @@ export class Provisioner {
 
     // Now allow providers to do whatever per-loop cleanup they may need
     await this.providers.forAll(p => p.cleanup());
+    if (!this.stopping) {
+      snapshot.publish();
+    }
   }
 
   /**

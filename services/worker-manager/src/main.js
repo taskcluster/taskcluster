@@ -291,8 +291,8 @@ const load = loader(
     },
 
     provisioner: {
-      requires: ['cfg', 'monitor', 'providers', 'notify', 'db'],
-      setup: async ({ cfg, monitor, providers, notify, db }, ownName) => {
+      requires: ['cfg', 'monitor', 'providers', 'notify', 'db', 'estimator'],
+      setup: async ({ cfg, monitor, providers, notify, db, estimator }, ownName) => {
         const childMonitor = monitor.childMonitor('provisioner');
         const provisioner = new Provisioner({
           ownName,
@@ -300,6 +300,7 @@ const load = loader(
           providers,
           notify,
           db,
+          estimator,
           iterateConf: cfg.app.provisionerIterateConfig || {},
           healthWindowMinutes: cfg.app.launchConfigHealthWindowMinutes || 15,
         });

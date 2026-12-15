@@ -2,6 +2,13 @@ export class Estimator {
   constructor({ queue, monitor }) {
     this.queue = queue;
     this.monitor = monitor;
+    /**
+     * Where provisioning gauges are written.
+     * The provisioner points this at the gauge snapshot of its current pass.
+     *
+     * @type {import('@taskcluster/lib-monitor').Monitor['metric'] | undefined}
+     */
+    this.metric = undefined;
   }
 
   #calculateCapacity({
@@ -178,24 +185,25 @@ export class Estimator {
     workerInfoByWorkerGroup,
   }) {
     const poolLabels = { workerPoolId, providerId };
+    const metric = this.metric ?? this.monitor.metric;
 
-    this.monitor.metric.desiredCapacity(desiredCapacity, poolLabels);
-    this.monitor.metric.totalIdleCapacity(totalIdleCapacity, poolLabels);
-    this.monitor.metric.adjustedPendingTasks(adjustedPendingTasks, poolLabels);
-    this.monitor.metric.pendingTasks(pendingTasks, poolLabels);
-    this.monitor.metric.claimedTasks(claimedTasks, poolLabels);
+    metric.desiredCapacity(desiredCapacity, poolLabels);
+    metric.totalIdleCapacity(totalIdleCapacity, poolLabels);
+    metric.adjustedPendingTasks(adjustedPendingTasks, poolLabels);
+    metric.pendingTasks(pendingTasks, poolLabels);
+    metric.claimedTasks(claimedTasks, poolLabels);
 
     if (workerInfoByWorkerGroup.size > 0) {
       for (const [workerGroup, info] of workerInfoByWorkerGroup) {
         const labels = { workerPoolId, providerId, workerGroup };
-        this.monitor.metric.existingCapacity(info.existingCapacity, labels);
-        this.monitor.metric.stoppingCapacity(info.stoppingCapacity, labels);
-        this.monitor.metric.requestedCapacity(info.requestedCapacity, labels);
+        metric.existingCapacity(info.existingCapacity, labels);
+        metric.stoppingCapacity(info.stoppingCapacity, labels);
+        metric.requestedCapacity(info.requestedCapacity, labels);
       }
     } else {
-      this.monitor.metric.existingCapacity(existingCapacity, poolLabels);
-      this.monitor.metric.stoppingCapacity(stoppingCapacity, poolLabels);
-      this.monitor.metric.requestedCapacity(requestedCapacity, poolLabels);
+      metric.existingCapacity(existingCapacity, poolLabels);
+      metric.stoppingCapacity(stoppingCapacity, poolLabels);
+      metric.requestedCapacity(requestedCapacity, poolLabels);
     }
   }
 }

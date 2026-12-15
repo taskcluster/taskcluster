@@ -43,6 +43,8 @@ class WorkerMetricsCollector {
     this.iterator = new Iterate({
       name: options.ownName,
       maxFailures: 10,
+      // a timed-out collection that finishes late would overwrite newer totals
+      allowOverlap: false,
       waitTime: this.pollingDelay,
       monitor: this.monitor,
       maxIterationTime: 60 * 1000,
@@ -93,6 +95,9 @@ class WorkerMetricsCollector {
         ...stat,
       };
     }
+
+    // this collector owns the totals gauges, rebuild them to drop disappeared queues
+    this.monitor.resetGauges({ registry: 'totals' });
 
     for (const stats of Object.values(tqStats)) {
       const labels = splitTaskQueueId(stats.task_queue_id);

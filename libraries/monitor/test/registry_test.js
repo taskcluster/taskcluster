@@ -38,6 +38,22 @@ MonitorManager.registerMetric('sharedCounter', {
   registers: ['special', 'default'],
 });
 
+MonitorManager.registerMetric('sharedGauge', {
+  name: 'shared_gauge',
+  type: 'gauge',
+  title: 'Gauge in multiple registries',
+  description: 'Gauge in multiple registries',
+  labels: { label1: 'One metric label' },
+  registers: ['special', 'default'],
+});
+
+MonitorManager.registerMetric('defaultGauge', {
+  name: 'default_gauge',
+  type: 'gauge',
+  title: 'Gauge in the default registry',
+  description: 'Gauge in the default registry',
+});
+
 MonitorManager.register({
   name: 'auditLog',
   title: 'whatever',
@@ -196,6 +212,43 @@ suite(testing.suiteName(), () => {
       specialMetrics.find(({ name }) => name.endsWith('shared_counter')),
       'expected shared metric in special registry'
     );
+  });
+
+  test('resets gauges registered in the selected registry', async () => {
+    const monitor = MonitorManager.setup({
+      serviceName: 'taskcluster-testing-service',
+      fake: true,
+      prometheusConfig: {},
+    });
+    monitor.metric.sharedGauge(5, { label1: 'value' });
+    monitor.metric.defaultGauge(7);
+    monitor.metric.separateCounter(3);
+
+    monitor.resetGauges({ registry: 'special' });
+
+    const specialMetrics = await monitor.manager._prometheus.metricsJson('special');
+    assert.deepStrictEqual(specialMetrics.find(({ name }) => name === 'shared_gauge').values, []);
+    assert.strictEqual(specialMetrics.find(({ name }) => name === 'separate_counter').values[0].value, 3);
+
+    const defaultMetrics = await monitor.manager._prometheus.metricsJson();
+    assert.deepStrictEqual(defaultMetrics.find(({ name }) => name === 'shared_gauge').values, []);
+    assert.strictEqual(defaultMetrics.find(({ name }) => name === 'default_gauge').values[0].value, 7);
+  });
+
+  test('resets gauges selected by metric id', async () => {
+    const monitor = MonitorManager.setup({
+      serviceName: 'taskcluster-testing-service',
+      fake: true,
+      prometheusConfig: {},
+    });
+    monitor.metric.sharedGauge(5, { label1: 'value' });
+    monitor.metric.defaultGauge(7);
+
+    monitor.resetGauges({ names: ['sharedGauge'] });
+
+    const metrics = await monitor.manager._prometheus.metricsJson();
+    assert.deepStrictEqual(metrics.find(({ name }) => name === 'shared_gauge').values, []);
+    assert.strictEqual(metrics.find(({ name }) => name === 'default_gauge').values[0].value, 7);
   });
 
   test('throws error when invalid metric names are used', async () => {
