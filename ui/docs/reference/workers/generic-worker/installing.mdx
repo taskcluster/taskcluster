@@ -239,6 +239,11 @@ launches generic-worker (set to demand-start) when work is available.
     Files created in these directories afterwards, such as Chain of Trust
     keys, are then private to SYSTEM and Administrators.
 
+    Both also refuse to start if anyone else can add programs to a directory
+    on the system `PATH`, or create one that doesn't exist yet. A directory
+    created directly under `C:\`, e.g. by an installer, inherits access for all
+    users, so restrict it in the same way.
+
  7. Ensure host 'taskcluster' resolves to localhost by adding the following
     line to `C:\Windows\System32\drivers\etc\hosts`:
 
