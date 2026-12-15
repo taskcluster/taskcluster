@@ -59,7 +59,7 @@ func New(taskclusterProxyExecutable string, ipAddress string, httpPort uint16, r
 	}
 	args = append(args, creds.AuthorizedScopes...)
 	l := &TaskclusterProxy{
-		command:  exec.Command(taskclusterProxyExecutable, args...),
+		command:  exec.Command(taskclusterProxyExecutable, args...), //nolint:forbidigo // New refuses a non-absolute path
 		HTTPPort: httpPort,
 	}
 	l.command.Env = append(os.Environ(),

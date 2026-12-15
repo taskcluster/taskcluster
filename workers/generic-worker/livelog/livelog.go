@@ -64,7 +64,7 @@ func New(liveLogExecutable string, putPort, getPort uint16) (*LiveLog, error) {
 
 	l := &LiveLog{
 		secret:  slugid.Nice(),
-		command: exec.Command(liveLogExecutable),
+		command: exec.Command(liveLogExecutable), //nolint:forbidigo // New refuses a non-absolute path
 		PUTPort: putPort,
 		GETPort: getPort,
 		done:    make(chan (struct{})),

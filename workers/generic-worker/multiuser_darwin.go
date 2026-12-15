@@ -270,7 +270,7 @@ func handleConnection(conn net.Conn) {
 
 	log.Print("Post-unmarshal")
 
-	cmd := exec.Command(request.Path, request.Args[1:]...)
+	cmd := exec.Command(request.Path, request.Args[1:]...) //nolint:forbidigo // runs a task command, as the task user, for the process package
 	cmd.Dir = request.Dir
 	cmd.Env = request.Env
 	cmd.SysProcAttr = &syscall.SysProcAttr{
