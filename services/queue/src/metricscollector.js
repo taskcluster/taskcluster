@@ -94,6 +94,9 @@ class WorkerMetricsCollector {
       };
     }
 
+    // this collector owns the totals gauges, rebuild them to drop disappeared queues
+    this.monitor.resetGauges({ registry: 'totals' });
+
     for (const stats of Object.values(tqStats)) {
       const labels = splitTaskQueueId(stats.task_queue_id);
 

@@ -162,6 +162,25 @@ class Monitor {
     await this.manager._prometheus.push();
   }
 
+  /**
+   * Reset gauges explicitly registered in the given registry.
+   * Gauges registered in multiple registries share state across them.
+   *
+   * @param {{ registry: string }} options
+   */
+  resetGauges({ registry }) {
+    const prometheus = this.manager._prometheus;
+    if (!prometheus) {
+      return;
+    }
+
+    for (const { name, type, registers } of Object.values(this.manager.metrics)) {
+      if (type === 'gauge' && registers.includes(registry)) {
+        prometheus.reset(name);
+      }
+    }
+  }
+
   taskclusterPerRequestInstance({ requestId, traceId }) {
     return this.childMonitor({ traceId, requestId });
   }
