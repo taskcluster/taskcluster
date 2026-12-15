@@ -227,6 +227,7 @@ RELEASE_BUILD_NAMES = {
     "binaries-worker-runner",
     "binaries-livelog",
     "binaries-taskcluster-proxy",
+    "binaries-catalina",
     "binaries-client-shell",
     "npm-client",
     "npm-client-web",

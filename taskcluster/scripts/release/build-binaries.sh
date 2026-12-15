@@ -20,6 +20,9 @@ case "$target" in
   taskcluster-proxy)
     (cd tools/taskcluster-proxy && ./build.sh "$out")
     ;;
+  catalina)
+    taskcluster/scripts/release/catalina/build.sh "$out"
+    ;;
   client-shell)
     # Staging checkouts carry a local (never pushed) release tag, so goreleaser
     # runs in release mode there too. Publishing (including the Homebrew tap)

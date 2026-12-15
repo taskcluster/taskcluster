@@ -98,6 +98,11 @@ tasks:
     description: Build taskcluster-proxy release binaries
     run:
       command: taskcluster/scripts/release/build-binaries.sh taskcluster-proxy
+  binaries-catalina:
+    release-toolchains: [go]
+    description: Build darwin/amd64 binaries for macOS 10.15 with a patched Go toolchain
+    run:
+      command: taskcluster/scripts/release/build-binaries.sh catalina
   binaries-client-shell:
     release-toolchains: [go]
     description: Build the taskcluster CLI and its Homebrew cask

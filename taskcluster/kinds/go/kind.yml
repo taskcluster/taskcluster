@@ -85,6 +85,21 @@ tasks:
         cd tools/taskcluster-proxy &&
         go vet ./... &&
         go test -v ./...
+  catalina-toolchain:
+    description: >-
+      build the patched Go toolchain and the macOS 10.15 release binaries, and
+      test the patched crypto/x509 on macOS
+    worker-type: gw-ci-macos
+    mount-platform: darwin-arm64
+    # the macOS pool is not available to untrusted pull requests
+    run-on-tasks-for: [github-pull-request, github-issue-comment, github-push]
+    worker:
+      max-run-time: 1800
+    run:
+      command: >-
+        d="$(mktemp -d)" && trap 'rm -rf "$d"' EXIT &&
+        taskcluster/scripts/release/catalina/build.sh "$d/out" "$d/go" &&
+        GOROOT="$d/go" GOTOOLCHAIN=local "$d/go/bin/go" test -count=1 crypto/x509 crypto/tls
   modernize:
     description: ensure go code is modern
     run:
