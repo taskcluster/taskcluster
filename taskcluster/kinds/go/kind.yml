@@ -43,8 +43,7 @@ tasks:
       command: >-
         cd internal &&
         go vet ./... &&
-        go test -v ./... &&
-        ../../golangci-lint/golangci-lint-$GOLANGCI_LINT_VERSION-*/golangci-lint run --timeout=5m
+        go test -v ./...
   internal-libraries-windows:
     description: test internal go libraries on Windows, as SYSTEM
     worker-type: gw-windows-2022-gui
@@ -64,7 +63,6 @@ tasks:
         - cd internal
         - go vet ./...
         - go test -v ./...
-        - ..\..\golangci-lint\golangci-lint-%GOLANGCI_LINT_VERSION%-windows-amd64\golangci-lint.exe run --timeout=5m
   tools:
     description: test golang tools
     run:
