@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 
 	"github.com/taskcluster/taskcluster/v119/internal/safefs"
 	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/gwconfig"
@@ -31,9 +33,8 @@ func checkTrustedPaths(configFile string) {
 	exitOnError(INVALID_CONFIG, config.Validate(), "Invalid config")
 	exitOnError(INVALID_CONFIG, validateEngineConfig(), "Invalid engine config")
 	executable, err := os.Executable()
-	if err == nil {
-		err = checkTrustedPathsIn(config, configFile, cwd, executable)
-	}
+	exitOnError(INTERNAL_ERROR, err, "Could not find the path of the generic-worker executable")
+	err = checkTrustedPathsIn(config, configFile, cwd, executable)
 	exitOnError(UNTRUSTED_PATH, err, "Refusing to start, since a file or directory the worker relies on isn't protected from task users")
 }
 
@@ -43,8 +44,9 @@ func checkTrustedPaths(configFile string) {
 // enabled) and state files, or any directory above them. The config
 // file and state files must also be unreadable by others.
 //
-// A missing worker directory, or tasks directory, is created once its parent
-// has passed the check. Missing state files are fine. Nothing is repaired.
+// A missing worker directory, or tasks directory, is created, along with any
+// missing directories above it, once the nearest existing one has passed the
+// check. Missing state files are fine. Nothing is repaired.
 func checkTrustedPathsIn(c *gwconfig.Config, configFile, workingDir, executable string) error {
 	if err := safefs.CheckPrivateFile(configFile); err != nil {
 		return fmt.Errorf("config file: %w", err)
@@ -63,7 +65,11 @@ func checkTrustedPathsIn(c *gwconfig.Config, configFile, workingDir, executable 
 		if !e.enabled {
 			continue
 		}
-		if err := checkExecutable(e.path); err != nil {
+		path := e.path
+		if e.name != "generic-worker executable" {
+			path = programPath(path)
+		}
+		if err := checkExecutable(path); err != nil {
 			return fmt.Errorf("%v: %w", e.name, err)
 		}
 	}
@@ -106,8 +112,22 @@ func checkTrustedPathsIn(c *gwconfig.Config, configFile, workingDir, executable 
 	return nil
 }
 
+// programPath returns the file that running path starts. On Windows, a path
+// without an extension runs the first match with an extension from PATHEXT,
+// as exec.LookPath finds it.
+func programPath(path string) string {
+	if runtime.GOOS != "windows" {
+		return path
+	}
+	if found, err := exec.LookPath(path); err == nil {
+		return found
+	}
+	return path
+}
+
 // checkExecutable checks a program the worker runs. If path is a symlink,
-// the directory holding it is checked, and then its target.
+// the directory holding it is checked, and then its target, which is
+// resolved relative to the real directory, as the kernel resolves it.
 func checkExecutable(path string) error {
 	for range 40 {
 		fi, err := os.Lstat(path)
@@ -119,6 +139,12 @@ func checkExecutable(path string) error {
 		}
 		dir := filepath.Dir(path)
 		if err := safefs.CheckDir(dir); err != nil {
+			return err
+		}
+		// dir and every directory above it are trusted, so its real path
+		// can't change before the program is run.
+		dir, err = filepath.EvalSymlinks(dir)
+		if err != nil {
 			return err
 		}
 		target, err := os.Readlink(path)
@@ -133,11 +159,16 @@ func checkExecutable(path string) error {
 	return fmt.Errorf("%v: too many levels of symbolic links", path)
 }
 
-// ensureTrustedDir checks dir, first creating it with create if it is
-// missing and its parent passes the check.
+// ensureTrustedDir checks dir. If it is missing, it is created with create,
+// as is any missing directory above it, once the nearest existing directory
+// above it passes the check.
 func ensureTrustedDir(dir string, create func(string) error) error {
 	if _, err := os.Lstat(dir); errors.Is(err, fs.ErrNotExist) {
-		if err := safefs.CheckDir(filepath.Dir(dir)); err != nil {
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return safefs.CheckDir(dir)
+		}
+		if err := ensureTrustedDir(parent, create); err != nil {
 			return err
 		}
 		if err := create(dir); err != nil {

@@ -4,6 +4,7 @@ package main
 
 import (
 	"fmt"
+	"go/build"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -105,7 +106,7 @@ func absExecutable(t *testing.T, name string) string {
 	if runtime.GOOS == "windows" {
 		name += ".exe"
 	}
-	return filepath.Join(os.Getenv("GOPATH"), "bin", name)
+	return filepath.Join(build.Default.GOPATH, "bin", name)
 }
 
 // trustedKeysDir returns a new directory for Chain of Trust keys that passes

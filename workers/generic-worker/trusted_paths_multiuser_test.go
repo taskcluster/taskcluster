@@ -181,6 +181,26 @@ func TestTrustedPathsMissingDirNotCreatedInUntrustedParent(t *testing.T) {
 	}
 }
 
+func TestTrustedPathsMissingParentsCreated(t *testing.T) {
+	wt := newWorkerTree(t)
+	wt.config.CachesDir = filepath.Join(wt.root, "a", "b", "caches")
+	wt.config.TasksDir = filepath.Join(wt.root, "c", "tasks")
+	if err := wt.check(); err != nil {
+		t.Fatalf("Expected missing directories to be created, but got: %v", err)
+	}
+	for _, dir := range []string{
+		filepath.Join(wt.root, "a"),
+		filepath.Join(wt.root, "a", "b"),
+		wt.config.CachesDir,
+		filepath.Join(wt.root, "c"),
+		wt.config.TasksDir,
+	} {
+		if err := safefs.CheckDir(dir); err != nil {
+			t.Errorf("Expected %v to be created protected, but: %v", dir, err)
+		}
+	}
+}
+
 func TestTrustedPathsConfigReadableByOthers(t *testing.T) {
 	wt := newWorkerTree(t)
 	makeReadableByOthers(t, wt.configFile)
@@ -238,6 +258,36 @@ func TestTrustedPathsSymlinkedExecutable(t *testing.T) {
 	makeWritableByOthers(t, open)
 	wt.config.LiveLogExecutable = openLink
 	wantUntrusted(t, wt.check(), open)
+}
+
+// A relative symlink target is resolved from the real directory holding the
+// link, as the kernel resolves it, not from the path the link was reached by.
+func TestTrustedPathsSymlinkRelativeToRealDir(t *testing.T) {
+	wt := newWorkerTree(t)
+	realBin := filepath.Join(wt.root, "real", "bin")
+	realLib := filepath.Join(wt.root, "real", "lib")
+	for _, d := range []string{realBin, realLib} {
+		if err := mkdirPrivate(d); err != nil {
+			t.Fatal(err)
+		}
+	}
+	target := filepath.Join(realLib, "livelog")
+	if err := writePrivateFile(target, []byte("x"), false); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join("..", "lib", "livelog"), filepath.Join(realBin, "livelog")); err != nil {
+		t.Skipf("Can't create symlinks here: %v", err)
+	}
+	binLink := filepath.Join(wt.root, "gwbin")
+	if err := os.Symlink(realBin, binLink); err != nil {
+		t.Fatal(err)
+	}
+	wt.config.LiveLogExecutable = filepath.Join(binLink, "livelog")
+	if err := wt.check(); err != nil {
+		t.Fatalf("Expected the link's real target to be checked and pass, but got: %v", err)
+	}
+	makeWritableByOthers(t, target)
+	wantUntrusted(t, wt.check(), target)
 }
 
 func TestValidateEngineConfigExecutables(t *testing.T) {
