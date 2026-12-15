@@ -149,8 +149,7 @@ func (l *TaskclusterProxyTask) Start() *CommandExecutionError {
 	//   - --allowed-user: enforces that the OS-level peer of an
 	//     accepted connection (resolved via /proc/net/tcp on Linux,
 	//     lsof on darwin, GetExtendedTcpTable on Windows) is the
-	//     task user. Set whenever Context.User is non-nil (i.e. on
-	//     the multiuser engine).
+	//     task user.
 	//
 	//   - --allowed-network: a fallback admission rule used only
 	//     when the peer-credential lookup CANNOT find the connecting
@@ -169,23 +168,11 @@ func (l *TaskclusterProxyTask) Start() *CommandExecutionError {
 	// inside the docker subnet. The networkAdmittingVerifier only
 	// admits-by-network when UID lookup explicitly returns
 	// errPeerNotFound; UID mismatches still reject.
-	//
-	// In insecure mode, Context.User is nil (no separate task users),
-	// so no UID verification is possible and we pass neither flag —
-	// even on docker-bridge — because allowed-network without
-	// allowed-user would put the proxy in a network-only mode we
-	// don't currently support, and insecure capacity > 1 is
-	// explicitly out of scope (no isolation goal anyway).
-	allowedUser := ""
-	allowedNetwork := ""
-	if l.task.Context.User != nil {
-		var err error
-		allowedUser, err = tcProxyAllowedUser(l.task)
-		if err != nil {
-			return executionError(internalError, errored, fmt.Errorf("could not determine taskcluster proxy allowed user: %v", err))
-		}
-		allowedNetwork = l.dockerSubnet
+	allowedUser, err := tcProxyAllowedUser(l.task)
+	if err != nil {
+		return executionError(internalError, errored, fmt.Errorf("could not determine taskcluster proxy allowed user: %v", err))
 	}
+	allowedNetwork := l.dockerSubnet
 
 	taskclusterProxy, err := tcproxy.New(
 		config.TaskclusterProxyExecutable,

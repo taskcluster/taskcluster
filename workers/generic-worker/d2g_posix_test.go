@@ -10,10 +10,9 @@ import (
 	"github.com/taskcluster/taskcluster/v119/tools/d2g/dockerworker"
 )
 
-// TestDockerWorkerSchemaMatchesD2G verifies that this engine's embedded
-// "Docker Worker payload" branch (in schemas/insecure_posix.yml or
-// schemas/multiuser_posix.yml, depending on build tag) stays content-identical
-// to the canonical source at tools/d2g/schemas/docker-worker/v1/payload.yml.
+// TestDockerWorkerSchemaMatchesD2G verifies that the embedded "Docker Worker
+// payload" branch in schemas/multiuser_posix.yml stays content-identical to
+// the canonical source at tools/d2g/schemas/docker-worker/v1/payload.yml.
 // These are independently hand-maintained YAML files describing the same
 // payload shape, and nothing in the build automatically keeps them in sync.
 // If this test fails, update whichever side is wrong so they match again.

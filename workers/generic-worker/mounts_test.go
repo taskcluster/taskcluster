@@ -326,9 +326,8 @@ func TestValidSHA256(t *testing.T) {
 	setup(t)
 	taskID := CreateArtifactFromFile(t, "unknown_issuer_app_1.zip", "public/build/unknown_issuer_app_1.zip")
 
-	// Whether permission is granted to task user depends if running multiuser
-	// engine or insecure engine but is independent of whether running as current
-	// user or not.
+	// Whether permission is granted to the task user is independent of
+	// whether running as current user or not.
 	grantingCacheFile, _ := grantingDenying(t, "file", true)
 
 	// Required text from first task with no cached value
@@ -536,9 +535,8 @@ func TestWritableDirectoryCacheNoSHA256(t *testing.T) {
 	setup(t)
 	taskID := CreateArtifactFromFile(t, "unknown_issuer_app_1.zip", "public/build/unknown_issuer_app_1.zip")
 
-	// Whether permission is granted to task user depends if running multiuser
-	// engine or insecure engine but is independent of whether running as current
-	// user or not.
+	// Whether permission is granted to the task user is independent of
+	// whether running as current user or not.
 	grantingCacheFile, _ := grantingDenying(t, "file", true)
 	grantingDir, _ := grantingDenying(t, "directory", false, t.Name())
 
@@ -962,9 +960,8 @@ func TestCacheMoved(t *testing.T) {
 	setup(t)
 	taskID := CreateArtifactFromFile(t, "unknown_issuer_app_1.zip", "public/build/unknown_issuer_app_1.zip")
 
-	// Whether permission is granted to task user depends if running multiuser
-	// engine or insecure engine but is independent of whether running as current
-	// user or not.
+	// Whether permission is granted to the task user is independent of
+	// whether running as current user or not.
 	grantingCacheFile, _ := grantingDenying(t, "file", true)
 
 	// No cache on first pass

@@ -18,9 +18,8 @@ type (
 	// OpenableContentSource should only be implemented when the worker can open
 	// the content itself safely. It is used to upload artifacts without a
 	// staging copy which means the file is read as the worker user. This
-	// should only ever be used by the insecure engine or for artifacts that
-	// the worker creates itself and open through safefs to avoid a task
-	// redirecting it.
+	// should only ever be used for artifacts that the worker creates itself
+	// and opens through safefs to avoid a task redirecting it.
 	OpenableContentSource interface {
 		ContentSource
 		OpenForUpload() (*os.File, error)
