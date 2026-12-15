@@ -16,7 +16,7 @@ COPY --parents \
     db/package.json libraries/*/package.json services/*/package.json \
     infrastructure/tooling/package.json \
     ui/package.json ui/pnpm-lock.yaml ui/pnpm-workspace.yaml \
-    clients/client/package.json clients/client/pnpm-lock.yaml \
+    clients/client/package.json clients/client/pnpm-lock.yaml clients/client/pnpm-workspace.yaml \
     ./
 RUN cd /base/app/clients/client && pnpm install --frozen-lockfile --prod && \
     cd /base/app && pnpm install --frozen-lockfile --prod --ignore-scripts --filter '!@taskcluster/tooling' && \
