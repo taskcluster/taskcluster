@@ -17,10 +17,21 @@ const CLIENT_SHELL_PLATFORMS = [
 // platform as bare binaries (see their build scripts in tools/)
 const TOOL_BINARIES = ['livelog', 'start-worker', 'taskcluster-proxy'];
 
+// darwin/amd64 builds for macOS 10.15, from a patched Go toolchain (see
+// taskcluster/scripts/release/catalina/build.sh)
+const CATALINA_BINARIES = [
+  'generic-worker-multiuser',
+  'generic-worker-insecure',
+  'livelog',
+  'start-worker',
+  'taskcluster-proxy',
+];
+
 /** Assets that every release must have, as a sanity check on the build artifacts. */
 export const requiredAssets = version => [
   ...CLIENT_SHELL_PLATFORMS.map(p => `taskcluster-${p}.${p.startsWith('windows') ? 'zip' : 'tar.gz'}`),
   ...TOOL_BINARIES.flatMap(tool => CLIENT_SHELL_PLATFORMS.map(p => `${tool}-${p}`)),
+  ...CATALINA_BINARIES.map(tool => `${tool}-darwin-amd64-catalina`),
   `taskcluster-client-${version}.tgz`,
   `taskcluster-client-web-${version}.tgz`,
 ];

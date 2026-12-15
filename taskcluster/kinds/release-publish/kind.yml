@@ -142,6 +142,7 @@ tasks:
       worker-runner: release-build-binaries-worker-runner
       livelog: release-build-binaries-livelog
       taskcluster-proxy: release-build-binaries-taskcluster-proxy
+      catalina: release-build-binaries-catalina
       client-shell: release-build-binaries-client-shell
       npm-client: release-build-npm-client
       npm-client-web: release-build-npm-client-web

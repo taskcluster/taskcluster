@@ -40,3 +40,11 @@ The Tier-2 platforms are:
   * generic-worker-insecure-darwin-amd64
   * generic-worker-insecure-darwin-arm64
   * generic-worker-insecure-linux-arm64
+  * generic-worker-multiuser-darwin-amd64-catalina
+  * generic-worker-insecure-darwin-amd64-catalina
+
+The `-catalina` binaries (and the matching `livelog`, `start-worker` and
+`taskcluster-proxy` binaries) run on macOS 10.15 and later. Go 1.25 and later
+no longer support macOS 10.15, so they are built with a Go toolchain patched to
+read verified certificate chains with the API Go 1.24 used (see
+`taskcluster/scripts/release/catalina/`).
