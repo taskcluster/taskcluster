@@ -3,7 +3,11 @@
 package dockerworker
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
+	"fmt"
+	"slices"
 
 	tcclient "github.com/taskcluster/taskcluster/v119/clients/client-go"
 )
@@ -40,6 +44,17 @@ type (
 
 		// Video loopback device created using v4l2loopback.
 		LoopbackVideo bool `json:"loopbackVideo,omitempty"`
+	}
+
+	// Image to use for the task. Images can be specified as an image tag as used by a docker registry, or as an object declaring type and name/namespace
+	//
+	// One of:
+	//   * DockerImageName
+	//   * NamedDockerImage
+	//   * IndexedDockerImage
+	//   * DockerImageArtifact
+	DockerImage interface {
+		isDockerImage()
 	}
 
 	// Image to use for the task. Images can be specified as an image tag as used by a docker registry, or as an object declaring type and name/namespace
@@ -157,7 +172,7 @@ type (
 		//   * NamedDockerImage
 		//   * IndexedDockerImage
 		//   * DockerImageArtifact
-		Image json.RawMessage `json:"image"`
+		Image DockerImage `json:"image"`
 
 		// Specifies a custom name for the livelog artifact. Note that this is also used in determining the name of the backing log artifact name. Backing log artifact name matches livelog artifact name with `_backing` appended, prior to the file extension (if present). For example, `apple/banana.log.txt` results in livelog artifact `apple/banana.log.txt` and backing log artifact `apple/banana.log_backing.txt`. Defaults to `public/logs/live.log`.
 		//
@@ -211,6 +226,125 @@ type (
 		Type string `json:"type"`
 	}
 )
+
+func matchOneOfObject(raw map[string]json.RawMessage, required []string, allowed []string, constStrings map[string]string) bool {
+	for _, k := range required {
+		if _, exists := raw[k]; !exists {
+			return false
+		}
+	}
+	for k, want := range constStrings {
+		v, exists := raw[k]
+		if !exists {
+			return false
+		}
+		var got string
+		if err := json.Unmarshal(v, &got); err != nil || got != want {
+			return false
+		}
+	}
+	if allowed != nil {
+		for k := range raw {
+			if !slices.Contains(allowed, k) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+func (DockerImageName) isDockerImage() {}
+
+func (*NamedDockerImage) isDockerImage() {}
+
+func (*IndexedDockerImage) isDockerImage() {}
+
+func (*DockerImageArtifact) isDockerImage() {}
+
+// UnmarshalDockerImage decodes JSON into the matching concrete DockerImage variant.
+func UnmarshalDockerImage(data []byte) (DockerImage, error) {
+	trimmed := bytes.TrimSpace(data)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		return nil, nil
+	}
+	if trimmed[0] == '"' {
+		var v DockerImageName
+		if err := json.Unmarshal(trimmed, &v); err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+	if trimmed[0] != '{' {
+		return nil, fmt.Errorf("cannot unmarshal %s into DockerImage", string(trimmed))
+	}
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(trimmed, &raw); err != nil {
+		return nil, err
+	}
+	matched := ""
+	matchCount := 0
+	if matchOneOfObject(raw, []string{"name", "type"}, []string{"name", "type"}, map[string]string{"type": "docker-image"}) {
+		matched = "NamedDockerImage"
+		matchCount++
+	}
+	if matchOneOfObject(raw, []string{"namespace", "path", "type"}, []string{"namespace", "path", "type"}, map[string]string{"type": "indexed-image"}) {
+		matched = "IndexedDockerImage"
+		matchCount++
+	}
+	if matchOneOfObject(raw, []string{"path", "taskId", "type"}, []string{"path", "taskId", "type"}, map[string]string{"type": "task-image"}) {
+		matched = "DockerImageArtifact"
+		matchCount++
+	}
+	switch matchCount {
+	case 0:
+		return nil, errors.New("cannot unmarshal DockerImage: no oneOf variant matched")
+	case 1:
+		switch matched {
+		case "NamedDockerImage":
+			var v NamedDockerImage
+			if err := json.Unmarshal(trimmed, &v); err != nil {
+				return nil, err
+			}
+			return &v, nil
+		case "IndexedDockerImage":
+			var v IndexedDockerImage
+			if err := json.Unmarshal(trimmed, &v); err != nil {
+				return nil, err
+			}
+			return &v, nil
+		case "DockerImageArtifact":
+			var v DockerImageArtifact
+			if err := json.Unmarshal(trimmed, &v); err != nil {
+				return nil, err
+			}
+			return &v, nil
+		}
+	default:
+		return nil, errors.New("cannot unmarshal DockerImage: JSON matched multiple oneOf variants")
+	}
+	return nil, errors.New("cannot unmarshal DockerImage: no oneOf variant matched")
+}
+
+func (x *DockerWorkerPayload) UnmarshalJSON(data []byte) error {
+	type Alias DockerWorkerPayload
+	aux := &struct {
+		Image json.RawMessage `json:"image"`
+		*Alias
+	}{
+		Alias: (*Alias)(x),
+	}
+	if err := json.Unmarshal(data, aux); err != nil {
+		return err
+	}
+	if len(aux.Image) > 0 && !bytes.Equal(bytes.TrimSpace(aux.Image), []byte("null")) {
+		v, err := UnmarshalDockerImage(aux.Image)
+		if err != nil {
+			return err
+		}
+		x.Image = v
+	}
+	return nil
+}
 
 // Returns json schema for the payload part of the task definition. Please
 // note we use a go string and do not load an external file, since we want this

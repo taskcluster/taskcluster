@@ -214,6 +214,7 @@ type (
 		TypeNameBlacklist    StringSet
 		DisableNestedStructs bool
 		EnableDefaults       bool
+		EnableOneOf          bool
 	}
 
 	Result struct {
@@ -269,12 +270,12 @@ func (subSchema JsonSubSchema) String() string {
 	return string(b)
 }
 
-func (jsonSubSchema *JsonSubSchema) typeDefinition(disableNested bool, enableDefaults bool, topLevel bool, extraPackages StringSet, rawMessageTypes StringSet) (comment, typ, typeCategory string) {
+func (jsonSubSchema *JsonSubSchema) typeDefinition(disableNested bool, enableDefaults bool, enableOneOf bool, topLevel bool, extraPackages StringSet, rawMessageTypes StringSet) (comment, typ, typeCategory string) {
 	// Ignore all other properties if this has a $ref, and only redirect to the referened schema.
 	// See https://tools.ietf.org/html/draft-handrews-json-schema-01#section-8.3:
 	//   `All other properties in a "$ref" object MUST be ignored.`
 	if p := jsonSubSchema.RefSubSchema; p != nil {
-		return p.typeDefinition(disableNested, enableDefaults, topLevel, extraPackages, rawMessageTypes)
+		return p.typeDefinition(disableNested, enableDefaults, enableOneOf, topLevel, extraPackages, rawMessageTypes)
 	}
 	comment = "\n"
 	if d := jsonSubSchema.Description; d != nil {
@@ -372,91 +373,100 @@ func (jsonSubSchema *JsonSubSchema) typeDefinition(disableNested bool, enableDef
 	}
 	typ = "json.RawMessage"
 	typeCategory = "raw"
-	if p := jsonSubSchema.Type; p != nil {
-		typ = *p
-	}
-	switch typ {
-	case "array":
-		typ = "[]any"
-		typeCategory = "slice"
-		if jsonSubSchema.Items != nil {
-			arrayComment, arrayType, _ := jsonSubSchema.Items.typeDefinition(disableNested, enableDefaults, false, extraPackages, rawMessageTypes)
-			typ = "[]" + arrayType
-			// only add array comments if target schema is a primitive type
-			if jsonSubSchema.Items.TargetSchema().TypeName == "" {
-				// arrayComment already contains leading newline char (\n)
-				comment += "//\n// Array items:" + arrayComment
-			}
-		}
-	case "object":
-		if jsonSubSchema.AnyOf != nil || jsonSubSchema.AllOf != nil || jsonSubSchema.OneOf != nil {
-			typ = "json.RawMessage"
-			typeCategory = "raw"
-			break
-		}
-		ap := jsonSubSchema.AdditionalProperties
-		noExtraProperties := ap != nil && ap.Boolean != nil && !*ap.Boolean
-		if noExtraProperties {
-			// If we are sure no additional properties are allowed, we can
-			// generate a struct with all allowed property names.
-			if !topLevel && disableNested {
-				typ = jsonSubSchema.getTypeName()
-				typeCategory = "struct"
-			} else {
-				typ = jsonSubSchema.Properties.AsStruct(disableNested, enableDefaults, extraPackages, rawMessageTypes)
-				typeCategory = "struct"
-			}
-		} else if ap != nil && ap.Properties != nil && jsonSubSchema.Properties == nil {
-			// In the special case no properties have been specified, but
-			// additionalProperties is an object, we can create a
-			// map[string]<additionalProperties definition>.
-			subComment, subType, _ := ap.Properties.typeDefinition(disableNested, enableDefaults, false, extraPackages, rawMessageTypes)
-			typ = "map[string]" + subType
-			typeCategory = "map"
-			// only add subcomments if target schema is a primitive type
-			if ap.Properties.TargetSchema().TypeName == "" {
-				// subComment already contains leading newline char (\n)
-				comment += "//\n// Map entries:" + subComment
-			}
+	if enableOneOf && isOneOfUnion(jsonSubSchema) {
+		if topLevel {
+			typ = "interface {\n\tis" + jsonSubSchema.TypeName + "()\n}"
 		} else {
-			// Either *arbitrarily structured* additional properties are
-			// allowed, or the additional properties are of a fixed form, but
-			// the explicitly listed properties may not conform to that form,
-			// so fall back to the most general option to ensure it can hold
-			// both listed properties and additional properties.
-			if s := jsonSubSchema.Properties; s != nil {
-				comment += "//\n// Defined properties:\n//\n"
-				comment += text.Indent(s.AsStruct(disableNested, enableDefaults, extraPackages, rawMessageTypes), "//  ") + "\n"
-			}
-			if ap != nil && ap.Properties != nil {
-				comment += "//\n// Additional properties:\n"
-				subComment, subType, _ := ap.Properties.typeDefinition(disableNested, enableDefaults, true, extraPackages, rawMessageTypes)
-				comment += text.Indent(subComment, "//  ")
-				comment += text.Indent(subType, "//  ") + "\n"
-			} else {
-				comment += "//\n// Additional properties allowed\n"
-			}
-			typ = "json.RawMessage"
-			typeCategory = "raw"
+			typ = jsonSubSchema.getTypeName()
 		}
-	case "number":
-		typ = "float64"
-		typeCategory = "primitive"
-	case "integer":
-		typ = "int64"
-		typeCategory = "primitive"
-	case "boolean":
-		typ = "bool"
-		typeCategory = "primitive"
-	// json type string maps to go type string, so only need to test case of when
-	// string is a json date-time, so we can convert to go type Time...
-	case "string":
-		typeCategory = "primitive"
-		if f := jsonSubSchema.Format; f != nil {
-			if *f == "date-time" {
-				typ = "tcclient.Time"
-				typeCategory = "struct"
-				extraPackages["tcclient \"github.com/taskcluster/taskcluster/v119/clients/client-go\""] = true
+		typeCategory = "interface"
+	} else {
+		if p := jsonSubSchema.Type; p != nil {
+			typ = *p
+		}
+		switch typ {
+		case "array":
+			typ = "[]any"
+			typeCategory = "slice"
+			if jsonSubSchema.Items != nil {
+				arrayComment, arrayType, _ := jsonSubSchema.Items.typeDefinition(disableNested, enableDefaults, enableOneOf, false, extraPackages, rawMessageTypes)
+				typ = "[]" + arrayType
+				// only add array comments if target schema is a primitive type
+				if jsonSubSchema.Items.TargetSchema().TypeName == "" {
+					// arrayComment already contains leading newline char (\n)
+					comment += "//\n// Array items:" + arrayComment
+				}
+			}
+		case "object":
+			if jsonSubSchema.AnyOf != nil || jsonSubSchema.AllOf != nil || jsonSubSchema.OneOf != nil {
+				typ = "json.RawMessage"
+				typeCategory = "raw"
+				break
+			}
+			ap := jsonSubSchema.AdditionalProperties
+			noExtraProperties := ap != nil && ap.Boolean != nil && !*ap.Boolean
+			if noExtraProperties {
+				// If we are sure no additional properties are allowed, we can
+				// generate a struct with all allowed property names.
+				if !topLevel && disableNested {
+					typ = jsonSubSchema.getTypeName()
+					typeCategory = "struct"
+				} else {
+					typ = jsonSubSchema.Properties.AsStruct(disableNested, enableDefaults, enableOneOf, extraPackages, rawMessageTypes)
+					typeCategory = "struct"
+				}
+			} else if ap != nil && ap.Properties != nil && jsonSubSchema.Properties == nil {
+				// In the special case no properties have been specified, but
+				// additionalProperties is an object, we can create a
+				// map[string]<additionalProperties definition>.
+				subComment, subType, _ := ap.Properties.typeDefinition(disableNested, enableDefaults, enableOneOf, false, extraPackages, rawMessageTypes)
+				typ = "map[string]" + subType
+				typeCategory = "map"
+				// only add subcomments if target schema is a primitive type
+				if ap.Properties.TargetSchema().TypeName == "" {
+					// subComment already contains leading newline char (\n)
+					comment += "//\n// Map entries:" + subComment
+				}
+			} else {
+				// Either *arbitrarily structured* additional properties are
+				// allowed, or the additional properties are of a fixed form, but
+				// the explicitly listed properties may not conform to that form,
+				// so fall back to the most general option to ensure it can hold
+				// both listed properties and additional properties.
+				if s := jsonSubSchema.Properties; s != nil {
+					comment += "//\n// Defined properties:\n//\n"
+					comment += text.Indent(s.AsStruct(disableNested, enableDefaults, enableOneOf, extraPackages, rawMessageTypes), "//  ") + "\n"
+				}
+				if ap != nil && ap.Properties != nil {
+					comment += "//\n// Additional properties:\n"
+					subComment, subType, _ := ap.Properties.typeDefinition(disableNested, enableDefaults, enableOneOf, true, extraPackages, rawMessageTypes)
+					comment += text.Indent(subComment, "//  ")
+					comment += text.Indent(subType, "//  ") + "\n"
+				} else {
+					comment += "//\n// Additional properties allowed\n"
+				}
+				typ = "json.RawMessage"
+				typeCategory = "raw"
+			}
+		case "number":
+			typ = "float64"
+			typeCategory = "primitive"
+		case "integer":
+			typ = "int64"
+			typeCategory = "primitive"
+		case "boolean":
+			typ = "bool"
+			typeCategory = "primitive"
+		// json type string maps to go type string, so only need to test case of when
+		// string is a json date-time, so we can convert to go type Time...
+		case "string":
+			typeCategory = "primitive"
+			if f := jsonSubSchema.Format; f != nil {
+				if *f == "date-time" {
+					typ = "tcclient.Time"
+					typeCategory = "struct"
+					extraPackages["tcclient \"github.com/taskcluster/taskcluster/v119/clients/client-go\""] = true
+				}
 			}
 		}
 	}
@@ -498,10 +508,14 @@ func (p Properties) String() string {
 func (p *Properties) prepare(job *Job) error {
 	log.Printf("In PREPARE (properties): %v", p.SourceURL)
 	for _, j := range p.SortedPropertyNames {
-		if p.Properties[j].TargetSchema().Properties != nil {
+		target := p.Properties[j].TargetSchema()
+		if target.Properties != nil {
 			if job.DisableNestedStructs {
-				job.add(p.Properties[j].TargetSchema())
+				job.add(target)
 			}
+		}
+		if job.EnableOneOf && isOneOfUnion(target) {
+			job.add(target)
 		}
 	}
 	return nil
@@ -718,6 +732,14 @@ func (subSchema *JsonSubSchema) prepare(job *Job) (err error) {
 		}
 		// If this subschema is a map of strings to objects, then add the object type to the top level types
 		if subSchema.AdditionalProperties != nil && subSchema.AdditionalProperties.Properties != nil && subSchema.AdditionalProperties.Properties.TargetSchema().Properties != nil {
+			job.add(subSchema.AdditionalProperties.Properties.TargetSchema())
+		}
+	}
+	if job.EnableOneOf {
+		if subSchema.Items != nil && isOneOfUnion(subSchema.Items) {
+			job.add(subSchema.Items.TargetSchema())
+		}
+		if subSchema.AdditionalProperties != nil && subSchema.AdditionalProperties.Properties != nil && isOneOfUnion(subSchema.AdditionalProperties.Properties) {
 			job.add(subSchema.AdditionalProperties.Properties.TargetSchema())
 		}
 	}
@@ -952,7 +974,7 @@ func (job *Job) cacheJsonSchema(url string) (*JsonSubSchema, error) {
 // Returns the generated code content, and a map of keys of extra packages to import, e.g.
 // a generated type might use time.Time, so if not imported, this would have to be added.
 // using a map of strings -> bool to simulate a set - true => include
-func generateGoTypes(disableNested bool, enableDefaults bool, schemaSet *SchemaSet) (string, StringSet, StringSet) {
+func generateGoTypes(disableNested bool, enableDefaults bool, enableOneOf bool, schemaSet *SchemaSet) (string, StringSet, StringSet) {
 	extraPackages := make(StringSet)
 	rawMessageTypes := make(StringSet)
 	var content strings.Builder
@@ -963,7 +985,7 @@ func generateGoTypes(disableNested bool, enableDefaults bool, schemaSet *SchemaS
 	for _, i := range schemaSet.used {
 		log.Printf("Type name: '%v' - %v", i.getTypeName(), i.SourceURL)
 		var newComment, newType string
-		newComment, newType, _ = i.typeDefinition(disableNested, enableDefaults, true, extraPackages, rawMessageTypes)
+		newComment, newType, _ = i.typeDefinition(disableNested, enableDefaults, enableOneOf, true, extraPackages, rawMessageTypes)
 		typeDefinitions[i.TypeName] = text.Indent(newComment+i.TypeName+" "+newType, "\t")
 		typeNames = append(typeNames, i.getTypeName())
 	}
@@ -1021,17 +1043,26 @@ func (job *Job) Execute() (*Result, error) {
 	if job.SkipCodeGen {
 		return job.result, err
 	}
-	types, extraPackages, rawMessageTypes := generateGoTypes(job.DisableNestedStructs, job.EnableDefaults, job.result.SchemaSet)
+	types, extraPackages, rawMessageTypes := generateGoTypes(job.DisableNestedStructs, job.EnableDefaults, job.EnableOneOf, job.result.SchemaSet)
+	oneOfCode := ""
+	if job.EnableOneOf {
+		oneOfCode = oneOfImplementors(job.result.SchemaSet, extraPackages)
+	}
 	content := `// This source code file is AUTO-GENERATED by github.com/taskcluster/jsonschema2go
 
 package ` + job.Package + `
 
 `
 	var extraPackagesBuilder strings.Builder
+	sortedPackages := make([]string, 0, len(extraPackages))
 	for j, k := range extraPackages {
 		if k {
-			extraPackagesBuilder.WriteString(text.Indent(""+j+"\n", "\t"))
+			sortedPackages = append(sortedPackages, j)
 		}
+	}
+	sort.Strings(sortedPackages)
+	for _, j := range sortedPackages {
+		extraPackagesBuilder.WriteString(text.Indent(""+j+"\n", "\t"))
 	}
 	extraPackagesContent := extraPackagesBuilder.String()
 
@@ -1043,6 +1074,7 @@ package ` + job.Package + `
 	}
 	content += types
 	content += jsonRawMessageImplementors(rawMessageTypes)
+	content += oneOfCode
 	// format it
 	job.result.SourceCode, err = format.Source([]byte(content))
 	if err != nil {
@@ -1087,19 +1119,19 @@ func jsonRawMessageImplementors(rawMessageTypes StringSet) string {
 	return content.String()
 }
 
-func (s *Properties) AsStruct(disableNested bool, enableDefaults bool, extraPackages StringSet, rawMessageTypes StringSet) (typ string) {
+func (s *Properties) AsStruct(disableNested bool, enableDefaults bool, enableOneOf bool, extraPackages StringSet, rawMessageTypes StringSet) (typ string) {
 	typ = "struct {\n"
 	if s != nil {
 		for _, j := range s.SortedPropertyNames {
 			// recursive call to build structs inside structs
 			subMember := s.MemberNames[j]
-			subComment, subType, subTypeCategory := s.Properties[j].typeDefinition(disableNested, enableDefaults, false, extraPackages, rawMessageTypes)
+			subComment, subType, subTypeCategory := s.Properties[j].typeDefinition(disableNested, enableDefaults, enableOneOf, false, extraPackages, rawMessageTypes)
 			jsonStructTagOptions := ""
 			if !s.Properties[j].IsRequired {
 				switch subTypeCategory {
 				case "struct":
 					jsonStructTagOptions = ",omitzero"
-				case "slice", "map", "raw", "primitive":
+				case "slice", "map", "raw", "primitive", "interface":
 					jsonStructTagOptions = ",omitempty"
 				}
 			}

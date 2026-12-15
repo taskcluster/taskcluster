@@ -63,6 +63,7 @@ func generateTypes(input, output, constraint string) []byte {
 		SkipCodeGen:          false,
 		DisableNestedStructs: true,
 		EnableDefaults:       true,
+		EnableOneOf:          true,
 	}
 	result, err := job.Execute()
 	if err != nil {

@@ -218,7 +218,7 @@ func submitAndAssert[P GenericWorkerPayload | dockerworker.DockerWorkerPayload](
 	return taskID
 }
 
-func toMountArray(t *testing.T, x any) []json.RawMessage {
+func toMountArray(t *testing.T, x any) []Mount {
 	t.Helper()
 	b, err := json.Marshal(x)
 	if err != nil {
@@ -230,7 +230,15 @@ func toMountArray(t *testing.T, x any) []json.RawMessage {
 	if err != nil {
 		t.Fatalf("Could not convert json bytes to []json.RawMessage")
 	}
-	return rawMessageArray
+	mounts := make([]Mount, len(rawMessageArray))
+	for i, raw := range rawMessageArray {
+		m, err := UnmarshalMount(raw)
+		if err != nil {
+			t.Fatalf("Could not unmarshal mount %d: %v", i, err)
+		}
+		mounts[i] = m
+	}
+	return mounts
 }
 
 // CreateArtifactFromFile returns a taskID for a task with an artifact with the
@@ -742,25 +750,15 @@ func indexArtifact(t *testing.T, namespace string, taskID string, rank int64) {
 // the taskID of the mount task.
 func mountIndexedArtifact(t *testing.T, namespace string, destFile string) string {
 	t.Helper()
-	ic := &IndexedContent{
-		Artifact:  "public/indexed-artifact",
-		Namespace: namespace,
-	}
-	rawMessageContent, err := json.Marshal(ic)
-	if err != nil {
-		t.Fatal(err)
-	}
-	fileMount := &FileMount{
-		File:    destFile,
-		Content: rawMessageContent,
-	}
-	rawMessageMount, err := json.Marshal(fileMount)
-	if err != nil {
-		t.Fatal(err)
-	}
 	payload := GenericWorkerPayload{
-		Mounts: []json.RawMessage{
-			rawMessageMount,
+		Mounts: []Mount{
+			&FileMount{
+				File: destFile,
+				Content: &IndexedContent{
+					Artifact:  "public/indexed-artifact",
+					Namespace: namespace,
+				},
+			},
 		},
 		Artifacts: []Artifact{
 			{

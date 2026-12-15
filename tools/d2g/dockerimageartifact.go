@@ -1,26 +1,18 @@
 package d2g
 
 import (
-	"encoding/json"
-	"fmt"
-
 	"slices"
 
 	"github.com/taskcluster/taskcluster/v119/tools/d2g/genericworker"
 )
 
 func (dia *DockerImageArtifact) FileMounts() ([]genericworker.FileMount, error) {
-	artifactContent := genericworker.ArtifactContent{
-		Artifact: dia.Path,
-		SHA256:   "", // We could add this as an optional property to docker worker schema
-		TaskID:   dia.TaskID,
-	}
-	raw, err := json.MarshalIndent(&artifactContent, "", "  ")
-	if err != nil {
-		return nil, fmt.Errorf("cannot marshal artifact content %#v into json: %w", artifactContent, err)
-	}
 	fm := genericworker.FileMount{
-		Content: json.RawMessage(raw),
+		Content: &genericworker.ArtifactContent{
+			Artifact: dia.Path,
+			SHA256:   "", // We could add this as an optional property to docker worker schema
+			TaskID:   dia.TaskID,
+		},
 		// Instead of trying to preserve the artifact filename, we use a
 		// hardcoded name to prevent filename collisions.
 		// This _may_ cause issues once concurrent tasks are supported

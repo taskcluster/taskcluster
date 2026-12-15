@@ -5,7 +5,11 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
+	"fmt"
+	"slices"
 
 	tcclient "github.com/taskcluster/taskcluster/v119/clients/client-go"
 )
@@ -143,6 +147,16 @@ type (
 		// Syntax:     ^[A-Za-z0-9/+]+[=]{0,2}$
 		// Max length: 65536
 		Base64 string `json:"base64"`
+	}
+
+	// One of:
+	//   * ArtifactContent
+	//   * IndexedContent
+	//   * URLContent
+	//   * RawContent
+	//   * Base64Content
+	Content interface {
+		isContent()
 	}
 
 	// By default tasks will be resolved with `state/reasonResolved`: `completed/completed`
@@ -313,7 +327,7 @@ type (
 		//   * URLContent
 		//   * RawContent
 		//   * Base64Content
-		Content json.RawMessage `json:"content"`
+		Content Content `json:"content"`
 
 		// The filesystem location to mount the file.
 		// Must be a path relative to the task directory that stays
@@ -422,13 +436,7 @@ type (
 		// Directories and/or files to be mounted.
 		//
 		// Since: generic-worker 5.4.0
-		//
-		// Array items:
-		// One of:
-		//   * FileMount
-		//   * WritableDirectoryCache
-		//   * ReadOnlyDirectory
-		Mounts []json.RawMessage `json:"mounts,omitempty"`
+		Mounts []Mount `json:"mounts,omitempty"`
 
 		// By default tasks will be resolved with `state/reasonResolved`: `completed/completed`
 		// if all task commands have a zero exit code, or `failed/failed` if any command has a
@@ -526,6 +534,14 @@ type (
 		Live string `json:"live" default:"public/logs/live.log"`
 	}
 
+	// One of:
+	//   * FileMount
+	//   * WritableDirectoryCache
+	//   * ReadOnlyDirectory
+	Mount interface {
+		isMount()
+	}
+
 	// Byte-for-byte literal inline content of file/archive, up to 64KB in size.
 	//
 	// Since: generic-worker 11.1.0
@@ -547,7 +563,7 @@ type (
 		//   * URLContent
 		//   * RawContent
 		//   * Base64Content
-		Content json.RawMessage `json:"content"`
+		Content Content `json:"content"`
 
 		// The filesystem location to mount the directory volume.
 		// Must be a path relative to the task directory that stays
@@ -614,7 +630,7 @@ type (
 		//   * URLContent
 		//   * RawContent
 		//   * Base64Content
-		Content json.RawMessage `json:"content,omitempty"`
+		Content Content `json:"content,omitempty"`
 
 		// The filesystem location to mount the directory volume.
 		// Must be a path relative to the task directory that stays
@@ -648,6 +664,269 @@ type (
 		Format string `json:"format,omitempty"`
 	}
 )
+
+func matchOneOfObject(raw map[string]json.RawMessage, required []string, allowed []string, constStrings map[string]string) bool {
+	for _, k := range required {
+		if _, exists := raw[k]; !exists {
+			return false
+		}
+	}
+	for k, want := range constStrings {
+		v, exists := raw[k]
+		if !exists {
+			return false
+		}
+		var got string
+		if err := json.Unmarshal(v, &got); err != nil || got != want {
+			return false
+		}
+	}
+	if allowed != nil {
+		for k := range raw {
+			if !slices.Contains(allowed, k) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+func (*ArtifactContent) isContent() {}
+
+func (*IndexedContent) isContent() {}
+
+func (*URLContent) isContent() {}
+
+func (*RawContent) isContent() {}
+
+func (*Base64Content) isContent() {}
+
+// UnmarshalContent decodes JSON into the matching concrete Content variant.
+func UnmarshalContent(data []byte) (Content, error) {
+	trimmed := bytes.TrimSpace(data)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		return nil, nil
+	}
+	if trimmed[0] != '{' {
+		return nil, fmt.Errorf("cannot unmarshal %s into Content", string(trimmed))
+	}
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(trimmed, &raw); err != nil {
+		return nil, err
+	}
+	matched := ""
+	matchCount := 0
+	if matchOneOfObject(raw, []string{"artifact", "taskId"}, []string{"artifact", "sha256", "taskId"}, nil) {
+		matched = "ArtifactContent"
+		matchCount++
+	}
+	if matchOneOfObject(raw, []string{"artifact", "namespace"}, []string{"artifact", "namespace"}, nil) {
+		matched = "IndexedContent"
+		matchCount++
+	}
+	if matchOneOfObject(raw, []string{"url"}, []string{"sha256", "url"}, nil) {
+		matched = "URLContent"
+		matchCount++
+	}
+	if matchOneOfObject(raw, []string{"raw"}, []string{"raw"}, nil) {
+		matched = "RawContent"
+		matchCount++
+	}
+	if matchOneOfObject(raw, []string{"base64"}, []string{"base64"}, nil) {
+		matched = "Base64Content"
+		matchCount++
+	}
+	switch matchCount {
+	case 0:
+		return nil, errors.New("cannot unmarshal Content: no oneOf variant matched")
+	case 1:
+		switch matched {
+		case "ArtifactContent":
+			var v ArtifactContent
+			if err := json.Unmarshal(trimmed, &v); err != nil {
+				return nil, err
+			}
+			return &v, nil
+		case "IndexedContent":
+			var v IndexedContent
+			if err := json.Unmarshal(trimmed, &v); err != nil {
+				return nil, err
+			}
+			return &v, nil
+		case "URLContent":
+			var v URLContent
+			if err := json.Unmarshal(trimmed, &v); err != nil {
+				return nil, err
+			}
+			return &v, nil
+		case "RawContent":
+			var v RawContent
+			if err := json.Unmarshal(trimmed, &v); err != nil {
+				return nil, err
+			}
+			return &v, nil
+		case "Base64Content":
+			var v Base64Content
+			if err := json.Unmarshal(trimmed, &v); err != nil {
+				return nil, err
+			}
+			return &v, nil
+		}
+	default:
+		return nil, errors.New("cannot unmarshal Content: JSON matched multiple oneOf variants")
+	}
+	return nil, errors.New("cannot unmarshal Content: no oneOf variant matched")
+}
+
+func (*FileMount) isMount() {}
+
+func (*WritableDirectoryCache) isMount() {}
+
+func (*ReadOnlyDirectory) isMount() {}
+
+// UnmarshalMount decodes JSON into the matching concrete Mount variant.
+func UnmarshalMount(data []byte) (Mount, error) {
+	trimmed := bytes.TrimSpace(data)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		return nil, nil
+	}
+	if trimmed[0] != '{' {
+		return nil, fmt.Errorf("cannot unmarshal %s into Mount", string(trimmed))
+	}
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(trimmed, &raw); err != nil {
+		return nil, err
+	}
+	matched := ""
+	matchCount := 0
+	if matchOneOfObject(raw, []string{"content", "file"}, []string{"content", "file", "format"}, nil) {
+		matched = "FileMount"
+		matchCount++
+	}
+	if matchOneOfObject(raw, []string{"cacheName", "directory"}, []string{"cacheName", "content", "directory", "format"}, nil) {
+		matched = "WritableDirectoryCache"
+		matchCount++
+	}
+	if matchOneOfObject(raw, []string{"content", "directory", "format"}, []string{"content", "directory", "format"}, nil) {
+		matched = "ReadOnlyDirectory"
+		matchCount++
+	}
+	switch matchCount {
+	case 0:
+		return nil, errors.New("cannot unmarshal Mount: no oneOf variant matched")
+	case 1:
+		switch matched {
+		case "FileMount":
+			var v FileMount
+			if err := json.Unmarshal(trimmed, &v); err != nil {
+				return nil, err
+			}
+			return &v, nil
+		case "WritableDirectoryCache":
+			var v WritableDirectoryCache
+			if err := json.Unmarshal(trimmed, &v); err != nil {
+				return nil, err
+			}
+			return &v, nil
+		case "ReadOnlyDirectory":
+			var v ReadOnlyDirectory
+			if err := json.Unmarshal(trimmed, &v); err != nil {
+				return nil, err
+			}
+			return &v, nil
+		}
+	default:
+		return nil, errors.New("cannot unmarshal Mount: JSON matched multiple oneOf variants")
+	}
+	return nil, errors.New("cannot unmarshal Mount: no oneOf variant matched")
+}
+
+func (x *FileMount) UnmarshalJSON(data []byte) error {
+	type Alias FileMount
+	aux := &struct {
+		Content json.RawMessage `json:"content"`
+		*Alias
+	}{
+		Alias: (*Alias)(x),
+	}
+	if err := json.Unmarshal(data, aux); err != nil {
+		return err
+	}
+	if len(aux.Content) > 0 && !bytes.Equal(bytes.TrimSpace(aux.Content), []byte("null")) {
+		v, err := UnmarshalContent(aux.Content)
+		if err != nil {
+			return err
+		}
+		x.Content = v
+	}
+	return nil
+}
+
+func (x *GenericWorkerPayload) UnmarshalJSON(data []byte) error {
+	type Alias GenericWorkerPayload
+	aux := &struct {
+		Mounts []json.RawMessage `json:"mounts"`
+		*Alias
+	}{
+		Alias: (*Alias)(x),
+	}
+	if err := json.Unmarshal(data, aux); err != nil {
+		return err
+	}
+	if aux.Mounts != nil {
+		x.Mounts = make([]Mount, len(aux.Mounts))
+		for i, raw := range aux.Mounts {
+			v, err := UnmarshalMount(raw)
+			if err != nil {
+				return err
+			}
+			x.Mounts[i] = v
+		}
+	}
+	return nil
+}
+
+func (x *ReadOnlyDirectory) UnmarshalJSON(data []byte) error {
+	type Alias ReadOnlyDirectory
+	aux := &struct {
+		Content json.RawMessage `json:"content"`
+		*Alias
+	}{
+		Alias: (*Alias)(x),
+	}
+	if err := json.Unmarshal(data, aux); err != nil {
+		return err
+	}
+	if len(aux.Content) > 0 && !bytes.Equal(bytes.TrimSpace(aux.Content), []byte("null")) {
+		v, err := UnmarshalContent(aux.Content)
+		if err != nil {
+			return err
+		}
+		x.Content = v
+	}
+	return nil
+}
+
+func (x *WritableDirectoryCache) UnmarshalJSON(data []byte) error {
+	type Alias WritableDirectoryCache
+	aux := &struct {
+		Content json.RawMessage `json:"content"`
+		*Alias
+	}{
+		Alias: (*Alias)(x),
+	}
+	if err := json.Unmarshal(data, aux); err != nil {
+		return err
+	}
+	if len(aux.Content) > 0 && !bytes.Equal(bytes.TrimSpace(aux.Content), []byte("null")) {
+		v, err := UnmarshalContent(aux.Content)
+		if err != nil {
+			return err
+		}
+		x.Content = v
+	}
+	return nil
+}
 
 // Returns json schema for the payload part of the task definition. Please
 // note we use a go string and do not load an external file, since we want this
