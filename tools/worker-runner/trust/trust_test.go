@@ -117,3 +117,21 @@ func TestDisabled(t *testing.T) {
 	require.NoError(t, trust.CheckPrivateFile(f))
 	require.NoError(t, trust.CheckProgram(f))
 }
+
+func TestCheckPathList(t *testing.T) {
+	d := trusttest.Dir(t)
+	sep := string(os.PathListSeparator)
+	require.NoError(t, trust.CheckPathList(d+sep+filepath.Join(d, "missing")))
+
+	sub := filepath.Join(d, "sub")
+	require.NoError(t, os.Mkdir(sub, 0o700))
+	trusttest.Restrict(t, sub)
+	trusttest.LetOthersWrite(t, sub)
+	requireUntrusted(t, trust.CheckPathList(d+sep+sub), sub)
+	requireUntrusted(t, trust.CheckPathList(d+sep+filepath.Join(sub, "missing")), sub)
+	require.Error(t, trust.CheckPathList(d+sep+"relative"))
+}
+
+func TestCheckPathListDisabled(t *testing.T) {
+	require.NoError(t, trust.CheckPathList("relative"))
+}

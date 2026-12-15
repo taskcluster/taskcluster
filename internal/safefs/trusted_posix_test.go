@@ -131,3 +131,9 @@ func TestTrustedHardLinkAllowed(t *testing.T) {
 		t.Fatalf("a second name was refused: %v", err)
 	}
 }
+
+// letOthersCreate lets any user create entries in dir.
+func letOthersCreate(t *testing.T, dir string) {
+	t.Helper()
+	chmodT(t, dir, 0o777)
+}

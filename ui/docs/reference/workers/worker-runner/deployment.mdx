@@ -22,6 +22,7 @@ When `start-worker` runs as root (or SYSTEM on Windows), it checks the files it 
 * the `cacheOverRestarts` file, if set, which no other account may read either
 * the generic-worker binary given by `worker.path`, or the program of the service given by `worker.service` (and, for an [NSSM](http://nssm.cc/) service, the program NSSM runs)
 * the directory of `worker.configPath`
+* every directory on its `PATH`, which a worker started by `worker.path` inherits; each entry must be an absolute path without `..`, and an entry that doesn't exist yet must be in a directory no other account can create entries in
 
 If `worker.path` is a wrapper script, only the script is checked, so it must run only programs that pass the same checks. Symlinks are followed only through directories that pass the same checks. On Windows, directories above the one holding a file may let other accounts create entries (as `C:\` does); on posix they may not.
 
