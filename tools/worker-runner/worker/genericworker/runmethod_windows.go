@@ -137,7 +137,7 @@ func (m *serviceRunMethod) connectPipeToProtocol(protocolPipe string, inputChan 
 }
 
 func (m *serviceRunMethod) wait() error {
-	defer m.mgr.Disconnect()
+	defer func() { _ = m.mgr.Disconnect() }()
 
 	// poll until the service stops
 	for {
