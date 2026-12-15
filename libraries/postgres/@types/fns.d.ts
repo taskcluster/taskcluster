@@ -5822,7 +5822,8 @@ type WorkerManagerGetWorkerPoolErrorsForWorkerPool2Fn = {
   page_offset_in?: number | null;
  }): Promise<Array<{error_id: string, worker_pool_id: string, reported: Date, kind: string, title: string, description: string, extra: JsonB, launch_config_id: string}>>;
 };
-type WorkerManagerGetWorkerPoolLaunchConfigFn = {
+/** @deprecated */
+type WorkerManagerGetWorkerPoolLaunchConfigDeprecatedFn = {
  (
    worker_pool_id_in: string,
    launch_config_id_in: string
@@ -6631,7 +6632,6 @@ export interface DbFunctions {
   get_worker_pool_error_titles: WorkerManagerGetWorkerPoolErrorTitlesFn;
   get_worker_pool_error_worker_pools: WorkerManagerGetWorkerPoolErrorWorkerPoolsFn;
   get_worker_pool_errors_for_worker_pool2: WorkerManagerGetWorkerPoolErrorsForWorkerPool2Fn;
-  get_worker_pool_launch_config: WorkerManagerGetWorkerPoolLaunchConfigFn;
   get_worker_pool_launch_config_stats: WorkerManagerGetWorkerPoolLaunchConfigStatsFn;
   get_worker_pool_launch_configs: WorkerManagerGetWorkerPoolLaunchConfigsFn;
   get_worker_pool_with_launch_configs: WorkerManagerGetWorkerPoolWithLaunchConfigsFn;
@@ -6898,6 +6898,7 @@ export interface DeprecatedDbFunctions {
   get_worker_pool_error: WorkerManagerGetWorkerPoolErrorDeprecatedFn;
   get_worker_pool_errors: WorkerManagerGetWorkerPoolErrorsDeprecatedFn;
   get_worker_pool_errors_for_worker_pool: WorkerManagerGetWorkerPoolErrorsForWorkerPoolDeprecatedFn;
+  get_worker_pool_launch_config: WorkerManagerGetWorkerPoolLaunchConfigDeprecatedFn;
   get_worker_pool_with_capacity: WorkerManagerGetWorkerPoolWithCapacityDeprecatedFn;
   get_worker_pool_with_capacity_and_counts_by_state: WorkerManagerGetWorkerPoolWithCapacityAndCountsByStateDeprecatedFn;
   get_worker_pools: WorkerManagerGetWorkerPoolsDeprecatedFn;
