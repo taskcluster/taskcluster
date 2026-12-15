@@ -947,27 +947,36 @@ builder.declare(
     };
 
     const branch = fakeEventData?.branch || 'main';
-    const fakePayload = getEventPayload(
-      fakeEventType,
-      fakeEventAction,
-      organization,
-      repository,
-      branch,
-      fakeEventData
-    );
+    let payload;
+    try {
+      const fakePayload = getEventPayload(
+        fakeEventType,
+        fakeEventAction,
+        organization,
+        repository,
+        branch,
+        fakeEventData
+      );
 
-    const payload = {
-      organization,
-      repository,
-      installationId: Math.floor(Math.random() * 100000),
-      eventId: `evt-${organization}-${repository}-${fakeEventType}-${fakeEventAction}`,
-      branch,
-      tasks_for: fakeEventType,
-      fakeEventAction,
-      body: fakePayload,
-      details: fakeEventToFnMap[fakeEventType](fakePayload),
-      ...fakeEventData,
-    };
+      payload = {
+        organization,
+        repository,
+        installationId: Math.floor(Math.random() * 100000),
+        eventId: `evt-${organization}-${repository}-${fakeEventType}-${fakeEventAction}`,
+        branch,
+        tasks_for: fakeEventType,
+        fakeEventAction,
+        body: fakePayload,
+        details: fakeEventToFnMap[fakeEventType](fakePayload),
+        ...fakeEventData,
+      };
+    } catch (e) {
+      return res.reportError(
+        'InputError',
+        `Unable to build a ${fakeEventType} event from the given fakeEvent: ${e.message}. Check the "overrides".`,
+        {}
+      );
+    }
 
     // simulate what handlers/job.js:219 would do with injecting extra variable
     if (fakeEventType === 'github-issue-comment') {
