@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -263,6 +264,9 @@ func TestTrustedPathsSymlinkedExecutable(t *testing.T) {
 // A relative symlink target is resolved from the real directory holding the
 // link, as the kernel resolves it, not from the path the link was reached by.
 func TestTrustedPathsSymlinkRelativeToRealDir(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("safefs refuses directory links and junctions on Windows")
+	}
 	wt := newWorkerTree(t)
 	realBin := filepath.Join(wt.root, "real", "bin")
 	realLib := filepath.Join(wt.root, "real", "lib")
