@@ -25,9 +25,12 @@ const (
 	// kauthFilesecNoACL is the entry count of a kauth_filesec with no ACL.
 	kauthFilesecNoACL = 0xffffffff
 	// kauth_ace flags (sys/kauth.h)
-	kauthACEKindMask    = 0xf
-	kauthACEPermit      = 1
-	kauthACEOnlyInherit = 1 << 8
+	kauthACEKindMask         = 0xf
+	kauthACEPermit           = 1
+	kauthACEFileInherit      = 1 << 5
+	kauthACEDirectoryInherit = 1 << 6
+	kauthACEOnlyInherit      = 1 << 8
+	kauthFilesecMagic        = 0x012cc16d
 	// Sizes in a kauth_filesec: magic, owner and group GUIDs, then the
 	// ACL's entry count and flags, then entries of a GUID, flags and rights.
 	kauthFilesecHeader = 4 + 16 + 16 + 4 + 4
@@ -37,10 +40,14 @@ const (
 // checkNoExtendedACL refuses a path whose ACL has an allow entry that applies
 // to it, since that can grant access the mode bits don't show (e.g. chmod +a).
 // Deny entries, such as the "group:everyone deny delete" macOS puts on home
-// directories, and inherit-only entries are fine. It reads the
-// ACL with getattrlist(2): neither golang.org/x/sys nor the standard library
-// wraps acl_get_link_np, and the ACL isn't visible as an extended attribute.
-func checkNoExtendedACL(fd int, path string) error {
+// directories, are fine. Inherit-only entries don't apply to the path itself,
+// so they are fine on directories further up; but on leafDir, the directory
+// being checked or holding the checked file, they would be copied onto any
+// file created in it, such as a new signing key, so they are refused there.
+// It reads the ACL with getattrlist(2): neither golang.org/x/sys nor the
+// standard library wraps acl_get_link_np, and the ACL isn't visible as an
+// extended attribute.
+func checkNoExtendedACL(fd int, path string, leafDir bool) error {
 	attrs := unix.Attrlist{
 		Bitmapcount: unix.ATTR_BIT_MAP_COUNT,
 		Commonattr:  unix.ATTR_CMN_EXTENDED_SECURITY,
@@ -63,7 +70,7 @@ func checkNoExtendedACL(fd int, path string) error {
 	// relative to itself, length) pointing at a kauth_filesec.
 	le := binary.LittleEndian
 	if le.Uint32(buf) < 12 {
-		return nil
+		return untrusted(path, "could not read its ACL: getattrlist returned no ACL reference")
 	}
 	offset, length := int32(le.Uint32(buf[4:])), int(le.Uint32(buf[8:]))
 	if length == 0 {
@@ -74,6 +81,9 @@ func checkNoExtendedACL(fd int, path string) error {
 		return untrusted(path, "could not parse its ACL")
 	}
 	fsec := buf[start : start+length]
+	if le.Uint32(fsec) != kauthFilesecMagic {
+		return untrusted(path, "could not parse its ACL")
+	}
 	count := le.Uint32(fsec[kauthFilesecHeader-8:])
 	if count == kauthFilesecNoACL {
 		return nil
@@ -84,8 +94,14 @@ func checkNoExtendedACL(fd int, path string) error {
 	for i := range int(count) {
 		ace := fsec[kauthFilesecHeader+i*kauthACESize:]
 		flags := le.Uint32(ace[16:])
-		if flags&kauthACEKindMask == kauthACEPermit && flags&kauthACEOnlyInherit == 0 {
+		if flags&kauthACEKindMask != kauthACEPermit {
+			continue
+		}
+		if flags&kauthACEOnlyInherit == 0 {
 			return untrusted(path, "has an ACL that allows access the mode doesn't show")
+		}
+		if leafDir && flags&(kauthACEFileInherit|kauthACEDirectoryInherit) != 0 {
+			return untrusted(path, "has an inheritable ACL entry that would give files created in it access the mode doesn't show")
 		}
 	}
 	return nil

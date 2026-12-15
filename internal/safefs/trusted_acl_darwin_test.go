@@ -29,16 +29,54 @@ func TestTrustedExtendedACLRefused(t *testing.T) {
 	wantInsecure(t, CheckPrivateFile(f), f)
 }
 
-func TestTrustedInheritOnlyACLAllowed(t *testing.T) {
+// An inheritable entry on the directory a key is written into would be copied
+// onto the new key, so it is refused there, but allowed further up.
+func TestTrustedInheritableACLRefusedOnLeafDir(t *testing.T) {
 	d := trustedTempDir(t)
 	sub := filepath.Join(d, "keys")
 	if err := os.Mkdir(sub, 0o700); err != nil {
 		t.Fatal(err)
 	}
 	chmodACL(t, sub, "everyone allow read,file_inherit,only_inherit")
-	if err := CheckDir(sub); err != nil {
-		t.Fatalf("an inherit-only ACL entry was refused: %v", err)
+	wantInsecure(t, CheckDir(sub), sub)
+	wantInsecure(t, CheckPrivateFile(filepath.Join(sub, "key")), sub)
+
+	// Further up it doesn't reach files in a directory that already exists.
+	child := filepath.Join(sub, "child")
+	if err := os.Mkdir(child, 0o700); err != nil {
+		t.Fatal(err)
 	}
+	// Drop the entry child inherited when it was created.
+	if out, err := exec.Command("/bin/chmod", "-N", child).CombinedOutput(); err != nil {
+		t.Fatalf("chmod -N %v: %v\n%s", child, err, out)
+	}
+	if err := CheckDir(child); err != nil {
+		t.Fatalf("an inheritable entry on an ancestor was refused: %v", err)
+	}
+}
+
+func TestTrustedDenyACLAllowed(t *testing.T) {
+	d := trustedTempDir(t)
+	sub := filepath.Join(d, "keys")
+	if err := os.Mkdir(sub, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	chmodACL(t, sub, "everyone deny delete")
+	if err := CheckDir(sub); err != nil {
+		t.Fatalf("a deny-only ACL on a directory was refused: %v", err)
+	}
+}
+
+func TestTrustedAncestorACLRefused(t *testing.T) {
+	d := trustedTempDir(t)
+	sub := filepath.Join(d, "keys")
+	if err := os.Mkdir(sub, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	f := filepath.Join(sub, "key")
+	writeSecret(t, f)
+	chmodACL(t, d, "everyone allow list")
+	wantInsecure(t, CheckPrivateFile(f), d)
 }
 
 func TestTrustedDirExtendedACLRefused(t *testing.T) {
