@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"path/filepath"
 	"strings"
 
 	"github.com/taskcluster/taskcluster/v120/tools/worker-runner/cfg"
@@ -166,6 +167,9 @@ func New(runnercfg *cfg.RunnerConfig) (worker.Worker, error) {
 	if rv.wicfg.ConfigPath == "" {
 		return nil, fmt.Errorf("worker.configPath must not be empty")
 	}
+	if rv.wicfg.Path != "" && !filepath.IsAbs(rv.wicfg.Path) {
+		return nil, fmt.Errorf("worker.path must be an absolute path, but is %q", rv.wicfg.Path)
+	}
 	return &rv, nil
 }
 
@@ -179,7 +183,7 @@ values in the 'worker' section of the runner configuration:
 `+"```yaml"+`
 worker:
 	implementation: generic-worker
-	# path to the root of the generic-worker executable
+	# absolute path of the generic-worker executable
 	# can also be a wrapper script to which args will be passed
 	path: /usr/local/bin/generic-worker
 	# (Windows only) service name to start
