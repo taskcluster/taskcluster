@@ -16,11 +16,11 @@ import (
 	"maps"
 
 	"github.com/taskcluster/shell"
+	"github.com/taskcluster/taskcluster/v118/internal/safefs"
 	"github.com/taskcluster/taskcluster/v118/tools/d2g"
 	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/host"
 	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/process"
 	gwruntime "github.com/taskcluster/taskcluster/v118/workers/generic-worker/runtime"
-	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/safefs"
 )
 
 func (task *TaskRun) formatCommand(index int) string {

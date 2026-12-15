@@ -21,10 +21,10 @@ import (
 	tcclient "github.com/taskcluster/taskcluster/v118/clients/client-go"
 	"github.com/taskcluster/taskcluster/v118/clients/client-go/tcqueue"
 	"github.com/taskcluster/taskcluster/v118/internal/mocktc/tc"
+	"github.com/taskcluster/taskcluster/v118/internal/safefs"
 	"github.com/taskcluster/taskcluster/v118/internal/scopes"
 	"github.com/taskcluster/taskcluster/v118/internal/slugid"
 	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/fileutil"
-	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/safefs"
 	"golang.org/x/sync/errgroup"
 	"golang.org/x/sync/singleflight"
 )

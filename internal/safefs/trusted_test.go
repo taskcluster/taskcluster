@@ -13,7 +13,7 @@ import (
 
 func init() {
 	// Lets the tests run as an ordinary user, e.g. on a laptop.
-	trustCurrentUser = true
+	TrustCurrentUserForTests()
 }
 
 // trustedTempDir returns a new directory that passes CheckDir. In CI the tests
