@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path/filepath"
+	"testing"
 )
 
 // trustCurrentUser also trusts the account the current process runs as. Only
@@ -26,8 +27,11 @@ var trustCurrentUser = false
 // TrustCurrentUserForTests makes the checks also trust the account the current
 // process runs as, so that tests of packages using safefs can run as an
 // ordinary user. Only call it from TestMain, before any check runs; it can't
-// be undone. Never call it outside tests.
+// be undone. It panics outside a test binary.
 func TrustCurrentUserForTests() {
+	if !testing.Testing() {
+		panic("safefs.TrustCurrentUserForTests called outside a test binary")
+	}
 	trustCurrentUser = true
 }
 

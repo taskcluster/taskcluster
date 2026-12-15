@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 )
@@ -131,4 +133,18 @@ func resolveDir(path string) string {
 		return path
 	}
 	return filepath.Join(dir, filepath.Base(path))
+}
+
+func TestTrustCurrentUserForTestsPanicsOutsideTests(t *testing.T) {
+	gotool, err := exec.LookPath("go")
+	if err != nil {
+		t.Skipf("go not found: %v", err)
+	}
+	out, err := exec.Command(gotool, "run", "./testdata/trustoutsidetests").CombinedOutput()
+	if err == nil {
+		t.Fatalf("TrustCurrentUserForTests didn't panic outside a test binary:\n%s", out)
+	}
+	if !strings.Contains(string(out), "called outside a test binary") {
+		t.Fatalf("unexpected failure:\n%s", out)
+	}
 }
