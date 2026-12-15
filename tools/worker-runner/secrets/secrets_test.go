@@ -108,6 +108,20 @@ func TestGetSecretFiles(t *testing.T) {
 	}}, state.Files)
 }
 
+func TestGetSecretFilesIgnoredInLegacyFormat(t *testing.T) {
+	runnercfg, state := setup(t)
+
+	// an unknown property means this is treated as a legacy secret, so its
+	// "files" are configuration, not files to write
+	tc.FakeSecretsCreateSecret("worker-pool:pp/wt", &tcsecrets.Secret{
+		Secret: []byte(`{"config": {}, "files": [{"description": "a file", "path": "/a/file", "content": "aGk=", "encoding": "base64", "format": "file", "mode": "0755"}]}`),
+	})
+
+	err := configureRun(runnercfg, state, tc.FakeSecretsClientFactory)
+	assert.NoError(t, err, "expected great success")
+	assert.Empty(t, state.Files)
+}
+
 func TestGetSecretNotFound(t *testing.T) {
 	runnercfg, state := setup(t)
 
