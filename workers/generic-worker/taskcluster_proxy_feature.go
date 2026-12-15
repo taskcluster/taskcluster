@@ -9,10 +9,10 @@ import (
 	"net/http"
 	"strings"
 
-	tcclient "github.com/taskcluster/taskcluster/v118/clients/client-go"
-	"github.com/taskcluster/taskcluster/v118/internal/scopes"
-	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/host"
-	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/tcproxy"
+	tcclient "github.com/taskcluster/taskcluster/v119/clients/client-go"
+	"github.com/taskcluster/taskcluster/v119/internal/scopes"
+	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/host"
+	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/tcproxy"
 )
 
 type TaskclusterProxyFeature struct {

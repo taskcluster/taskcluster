@@ -9,9 +9,9 @@ import (
 	"strconv"
 
 	docopt "github.com/docopt/docopt-go"
-	tcclient "github.com/taskcluster/taskcluster/v118/clients/client-go"
-	"github.com/taskcluster/taskcluster/v118/clients/client-go/tcqueue"
-	"github.com/taskcluster/taskcluster/v118/internal"
+	tcclient "github.com/taskcluster/taskcluster/v119/clients/client-go"
+	"github.com/taskcluster/taskcluster/v119/clients/client-go/tcqueue"
+	"github.com/taskcluster/taskcluster/v119/internal"
 )
 
 var (

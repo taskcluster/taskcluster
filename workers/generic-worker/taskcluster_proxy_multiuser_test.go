@@ -6,8 +6,8 @@ import (
 	"os/user"
 	"testing"
 
-	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/gwconfig"
-	gwruntime "github.com/taskcluster/taskcluster/v118/workers/generic-worker/runtime"
+	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/gwconfig"
+	gwruntime "github.com/taskcluster/taskcluster/v119/workers/generic-worker/runtime"
 )
 
 // TestTaskclusterProxyRunTaskAsCurrentUser checks that a task running as the

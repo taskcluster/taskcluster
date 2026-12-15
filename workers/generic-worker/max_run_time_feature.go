@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/taskcluster/taskcluster/v118/internal/scopes"
+	"github.com/taskcluster/taskcluster/v119/internal/scopes"
 )
 
 type (

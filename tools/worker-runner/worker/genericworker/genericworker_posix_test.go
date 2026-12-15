@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"github.com/taskcluster/taskcluster/v118/tools/worker-runner/perms"
+	"github.com/taskcluster/taskcluster/v119/tools/worker-runner/perms"
 )
 
 func assertConfigPrivate(t *testing.T, configPath string) {

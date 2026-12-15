@@ -5,7 +5,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/taskcluster/taskcluster/v118/internal/slugid"
+	"github.com/taskcluster/taskcluster/v119/internal/slugid"
 )
 
 // WritePrivateFile writes data to filename so that it is only accessible to

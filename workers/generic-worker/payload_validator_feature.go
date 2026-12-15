@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/url"
 
-	"github.com/taskcluster/taskcluster/v118/internal/scopes"
+	"github.com/taskcluster/taskcluster/v119/internal/scopes"
 )
 
 type (

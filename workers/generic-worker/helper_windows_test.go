@@ -9,9 +9,9 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/taskcluster/taskcluster/v118/internal/safefs"
-	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/host"
-	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/win32"
+	"github.com/taskcluster/taskcluster/v119/internal/safefs"
+	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/host"
+	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/win32"
 	"golang.org/x/sys/windows"
 )
 

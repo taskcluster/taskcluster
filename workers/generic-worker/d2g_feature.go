@@ -16,11 +16,11 @@ import (
 	"golang.org/x/sync/errgroup"
 	"golang.org/x/sync/singleflight"
 
-	"github.com/taskcluster/taskcluster/v118/internal/safefs"
-	"github.com/taskcluster/taskcluster/v118/internal/scopes"
-	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/fileutil"
-	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/host"
-	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/process"
+	"github.com/taskcluster/taskcluster/v119/internal/safefs"
+	"github.com/taskcluster/taskcluster/v119/internal/scopes"
+	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/fileutil"
+	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/host"
+	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/process"
 )
 
 // Concurrency model (capacity > 1):

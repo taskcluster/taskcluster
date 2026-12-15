@@ -9,7 +9,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/taskcluster/taskcluster/v118/internal/safefs"
+	"github.com/taskcluster/taskcluster/v119/internal/safefs"
 	"golang.org/x/sys/windows"
 )
 

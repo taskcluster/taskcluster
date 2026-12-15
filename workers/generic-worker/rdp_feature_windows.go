@@ -7,10 +7,10 @@ import (
 	"path/filepath"
 	"time"
 
-	tcclient "github.com/taskcluster/taskcluster/v118/clients/client-go"
-	"github.com/taskcluster/taskcluster/v118/internal/safefs"
-	"github.com/taskcluster/taskcluster/v118/internal/scopes"
-	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/artifacts"
+	tcclient "github.com/taskcluster/taskcluster/v119/clients/client-go"
+	"github.com/taskcluster/taskcluster/v119/internal/safefs"
+	"github.com/taskcluster/taskcluster/v119/internal/scopes"
+	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/artifacts"
 )
 
 var (

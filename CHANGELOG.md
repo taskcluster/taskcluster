@@ -3,6 +3,69 @@
 <!-- `yarn release` will insert the existing changelog snippets here: -->
 <!-- NEXT RELEASE HERE -->
 
+## v119.0.0
+
+### GENERAL
+
+▶ [MAJOR]
+FreeBSD is no longer supported. Releases no longer include FreeBSD builds of generic-worker (`generic-worker-{multiuser,insecure}-freebsd-*`), `start-worker`, `livelog`, `taskcluster-proxy`, or the `taskcluster` CLI (`taskcluster-freebsd-*.tar.gz`). FreeBSD was a Tier-2 platform: built in CI but not tested.
+
+▶ [patch]
+The UI's `Content-Security-Policy` no longer allows inline scripts or scripts from arbitrary `https:` origins (`script-src` is now `'self' 'unsafe-eval'`), and `Referrer-Policy` is now `strict-origin` instead of `origin`, so no referrer is sent from HTTPS pages to HTTP URLs.
+
+### DEPLOYERS
+
+▶ [patch] [#9667](https://github.com/taskcluster/taskcluster/issues/9667)
+Queue metrics no longer keep reporting the last pending/claimed/worker counts for task queues that have disappeared.
+Worker Manager provisioning and scan gauges now drop stale series after each collection pass. The workers-seen gauge reports the total across worker groups in each pool for each provider.
+
+▶ [patch] [bug 2102783](http://bugzil.la/2102783)
+Generic Worker (multiuser engine) now creates `next-task-user.json` and `current-task-user.json` readable only by itself from the start: with mode 0600 on posix, and with an Administrators-only security descriptor set at creation on Windows.
+
+Worker Runner now writes Generic Worker's config file and its own state cache file to a new file that is private from creation (mode 0600 on posix, an owner-only DACL on Windows), which then replaces the old file. On Windows, Generic Worker's config file also grants access to Local System and Administrators, so the Generic Worker service can read it when it runs as a different account from Worker Runner. Worker Runner therefore needs write access to the directories holding these files, not just the files. An empty `worker.configPath` is now a configuration error.
+
+### WORKER-DEPLOYERS
+
+▶ [MAJOR]
+Generic Worker can now also sign Chain of Trust artifacts with ML-DSA-65, a post-quantum signature scheme, as well as ed25519. If config setting `signingKeysDir` contains `mldsa65.key`, the worker uploads `public/chain-of-trust.json.mldsa65.sig` alongside `public/chain-of-trust.json.sig`. Without that key, behaviour is unchanged.
+
+The new `generic-worker new-keypairs --dir DIR` command creates any missing keys in `DIR` (`ed25519.key`, `mldsa65.key`, and matching `.pub` files) without overwriting existing ones. `signingKeysDir` can replace `ed25519SigningKeyLocation`, which still works and takes precedence for the ed25519 key.
+
+**Upgrading:** the multiuser engine now refuses to start (exit code 87) if a Chain of Trust private key, or any directory above it, could be read, created or replaced by anyone other than root (posix) or SYSTEM and Administrators (Windows). It no longer takes ownership of the key and fixes its permissions at startup. `new-keypairs` and `new-ed25519-keypair` now create keys that only root (or SYSTEM and Administrators) can read, and refuse to write them to directories that fail the same check, so run them as root or as an Administrator.
+
+▶ [minor] [#9449](https://github.com/taskcluster/taskcluster/issues/9449)
+Reregister worker no longer refuses workers whose launch config was archived, so pool updates let them drain via `shouldWorkerTerminate`. It is now refused only when the worker pool has been deleted.
+
+▶ [minor]
+Releases now include darwin/amd64 binaries for macOS 10.15 Catalina: `generic-worker-multiuser-darwin-amd64-catalina`, `generic-worker-insecure-darwin-amd64-catalina`, `livelog-darwin-amd64-catalina`, `start-worker-darwin-amd64-catalina` and `taskcluster-proxy-darwin-amd64-catalina`. Go 1.25 and later no longer run on macOS 10.15, so these are built with a Go toolchain patched to use the certificate chain API that Go 1.24 used.
+
+▶ [patch] [bug 2071933](http://bugzil.la/2071933)
+Generic Worker: task user and task directory names are now random instead of derived from the taskId, so two concurrent tasks can no longer collide on them.
+
+▶ [patch]
+Generic worker no longer initialises disabled features. For example, with `enableChainOfTrust: false` it no longer needs signing keys, `ed25519SigningKeyLocation` or `signingKeysDir`, and with `enableMounts: false` its garbage collector no longer deletes the contents of `cachesDir`.
+
+### USERS
+
+▶ [patch]
+Fix private task logs showing a 401 error in the log viewer when the stored credentials had expired
+
+▶ [patch]
+Fix the "Raw Log" button linking to an invalid URL if credentials expired while being on the log page
+
+▶ [patch]
+Fix the secret editor not taking all of the available horizontal space
+
+▶ [patch]
+Make the warning on the CLI login flow clearer when scopes get narrowed down
+
+▶ [patch] [bug 2102818](http://bugzil.la/2102818)
+Taskcluster Proxy (macOS): the connection verifier now runs `/usr/sbin/lsof` by absolute path instead of looking up `lsof` on `PATH`.
+
+### OTHER
+
+▶ Additional change not described here: [bug 2102789](http://bugzil.la/2102789).
+
 ## v118.1.0
 
 ### GENERAL

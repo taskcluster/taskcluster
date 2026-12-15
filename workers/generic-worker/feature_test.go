@@ -8,7 +8,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/taskcluster/taskcluster/v118/workers/generic-worker/gwconfig"
+	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/gwconfig"
 )
 
 // fakeFeature is a Feature that records calls to Initialise and

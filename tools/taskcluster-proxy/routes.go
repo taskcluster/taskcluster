@@ -19,8 +19,8 @@ import (
 
 	"github.com/taskcluster/httpbackoff/v3"
 	tcUrls "github.com/taskcluster/taskcluster-lib-urls"
-	tcclient "github.com/taskcluster/taskcluster/v118/clients/client-go"
-	tc "github.com/taskcluster/taskcluster/v118/tools/taskcluster-proxy/taskcluster"
+	tcclient "github.com/taskcluster/taskcluster/v119/clients/client-go"
+	tc "github.com/taskcluster/taskcluster/v119/tools/taskcluster-proxy/taskcluster"
 )
 
 // Routes represents the context of the running service

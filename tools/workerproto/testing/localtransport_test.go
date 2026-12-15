@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"github.com/taskcluster/taskcluster/v118/tools/workerproto"
+	"github.com/taskcluster/taskcluster/v119/tools/workerproto"
 )
 
 func TestLocalTransport(t *testing.T) {
