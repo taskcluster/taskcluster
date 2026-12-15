@@ -25,14 +25,10 @@ tasks:
     run:
       command: >-
         corepack yarn --immutable &> /dev/null &&
-        ./db/test-setup.sh &&
-        cd db && corepack yarn test
+        corepack yarn workspace @taskcluster/db test
   upgrade:
     description: yarn db:upgrade tests
     run:
       command: >-
         corepack yarn --immutable &> /dev/null &&
-        ./db/test-setup.sh --users &&
-        export ADMIN_DB_URL="$TEST_DB_URL" &&
-        export USERNAME_PREFIX="test" &&
-        corepack yarn db:upgrade
+        corepack yarn workspace @taskcluster/db test:upgrade

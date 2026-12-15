@@ -9,6 +9,15 @@ import { URL } from 'node:url';
 const __dirname = new URL('.', import.meta.url).pathname;
 const testDbUrl = process.env.TEST_DB_URL;
 
+// error message for when TEST_DB_URL is missing, shared by everything that needs a test database
+export const TEST_DB_URL_MISSING = [
+  'TEST_DB_URL is not set; these tests need a Postgres 15 server. For example:',
+  '  docker compose up -d postgres',
+  '  export TEST_DB_URL=postgresql://postgres@localhost:5432/taskcluster-test',
+  'The tests drop and recreate the public schema: never point TEST_DB_URL at a database with useful data.',
+  'See dev-docs/development-process.md#postgres for details.',
+].join('\n');
+
 // useful for tests
 export const resetDb = async () => {
   const client = new Client({ connectionString: testDbUrl });
@@ -62,10 +71,7 @@ export const resetTables = async ({ tableNames }) => {
  * It's up to the caller to set up and clear any data between test cases.
  */
 export const withDb = (_mock, skipping, helper, serviceName) => {
-  assert(
-    testDbUrl,
-    'TEST_DB_URL must be set to run these tests - see dev-docs/development-process.md for more information'
-  );
+  assert(testDbUrl, TEST_DB_URL_MISSING);
 
   suiteSetup('withDb', async () => {
     if (skipping()) {

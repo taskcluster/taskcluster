@@ -25,25 +25,4 @@ export const tasks = [
       }
     },
   },
-  {
-    title: 'Users in db/test-setup.sh',
-    requires: ['db-schema-serializable'],
-    provides: [],
-    run: async (requirements, _utils) => {
-      const schema = Schema.fromSerializable(requirements['db-schema-serializable']);
-      const services = schema.access.serviceNames().sort();
-
-      const setupFile = path.join('db', 'test-setup.sh');
-      const content = await readRepoFile(setupFile);
-      const serviceCreates = services.map(s => `CREATE USER test_${s};`).join('\n');
-      const newContent = content.replace(
-        /(-- BEGIN CREATE USERS --)(?:.|\n)*(-- END CREATE USERS --)/m,
-        `$1\n${serviceCreates}\n$2`
-      );
-
-      if (content !== newContent) {
-        await writeRepoFile(setupFile, newContent);
-      }
-    },
-  },
 ];

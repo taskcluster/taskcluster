@@ -297,7 +297,7 @@ withDb
 
 This function is intended for use with [usual configuration](../../db) for Postgres databases.
 It sets up a "real" database using `$TEST_DB_URL`, accessed with a user corresponding to the given serviceName.
-If `$TEST_DB_URL` is not set, it will exit during test setup.
+If `$TEST_DB_URL` is not set, it fails with instructions for starting a Postgres server.
 The database is upgraded to the latest version at the beginning of the suite.
 The resulting database is injected into the @taskcluster/lib-loader as `db` and also available as `helper.db`.
 

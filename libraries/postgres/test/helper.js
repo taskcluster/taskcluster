@@ -1,5 +1,5 @@
 import pg from 'pg';
-import { withMonitor } from '@taskcluster/lib-testing';
+import { withMonitor, TEST_DB_URL_MISSING } from '@taskcluster/lib-testing';
 import { MonitorManager } from '@taskcluster/lib-monitor';
 const testDbUrl = process.env.TEST_DB_URL;
 
@@ -13,8 +13,8 @@ const monitor = MonitorManager.setup({
 });
 
 /**
- * dbSuite(..) is a replacement for suite(..) that sets this.dbUrl when
- * a dbUrl exists, or skips when none is available.
+ * dbSuite(..) is a replacement for suite(..) that sets this.dbUrl and clears
+ * the database before each test.
  */
 const helper = {
   dbSuite: undefined,
@@ -22,28 +22,20 @@ const helper = {
   monitor,
 };
 
-if (testDbUrl) {
-  helper.dbSuite = (...args) => {
-    suite(...args.slice(0, -1), function () {
-      suiteSetup('setup database', () => {
-        helper.dbUrl = testDbUrl;
-      });
-      setup('clear database', async () => {
-        await clearDb(testDbUrl);
-      });
-      args[args.length - 1].call(this);
+helper.dbSuite = (...args) => {
+  suite(...args.slice(0, -1), function () {
+    if (!testDbUrl) {
+      throw new Error(TEST_DB_URL_MISSING);
+    }
+    suiteSetup('setup database', () => {
+      helper.dbUrl = testDbUrl;
     });
-  };
-} else {
-  helper.dbSuite = (...args) => {
-    suite(...args.slice(0, -1), () => {
-      if (process.env.NO_TEST_SKIP && process.env.TASKCLUSTER_UNTRUSTED_PR !== 'true') {
-        throw new Error(`TEST_DB_URL not set and NO_TEST_SKIP is set`);
-      }
-      test.skip('(TEST_DB_URL is not set)', () => {});
+    setup('clear database', async () => {
+      await clearDb(testDbUrl);
     });
-  };
-}
+    args[args.length - 1].call(this);
+  });
+};
 
 const clearDb = async dbUrl => {
   const client = new pg.Client({ connectionString: dbUrl });

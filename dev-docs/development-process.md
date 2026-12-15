@@ -48,13 +48,25 @@ and that you might unknowingly be using features not available yet.
 `pg_dump` is being used to detect schema changes. If it is not present on your system,
 `yarn generate` might attempt to run this inside the `postgres` docker container, which is one of the `docker-compose.yml` services.
 
-To start the server using Docker:
+The tests of every service and library that uses the database, the `db/` tests (`yarn workspace @taskcluster/db test` and `yarn workspace @taskcluster/db test:upgrade`), and `yarn generate` all need a Postgres server, found through `TEST_DB_URL`.
+They fail with instructions if `TEST_DB_URL` is not set.
+They create the per-service `test_*` users they need, so an empty server is enough.
+In CI, the `ci` docker image starts its own Postgres server and sets `TEST_DB_URL`, so CI tasks run the same yarn commands as you do locally.
+
+The simplest way to start a server is the `postgres` service in `docker-compose.yml`:
+
+```shell
+docker compose up -d postgres
+export TEST_DB_URL=postgresql://postgres@localhost:5432/taskcluster-test
+```
+
+Alternatively, run a throwaway container in the foreground:
 
 ```shell
 docker run -ti -p 127.0.0.1:5432:5432 -e POSTGRES_HOST_AUTH_METHOD=trust -e LC_COLLATE=en_US.UTF8 -e LC_CTYPE=en_US.UTF8 --rm postgres:15
 ```
 
-This will run Docker in the foreground in that terminal (so you'll need to use another terminal for your work, or add the `-d` flag to daemonize the container) and make that available on TCP port 5432, the "normal" Postgres port.
+This makes the server available on TCP port 5432, the "normal" Postgres port (use another terminal for your work, or add the `-d` flag to daemonize the container).
 
 It can be helpful to log all queries run by the test suite:
 
@@ -63,8 +75,7 @@ docker run -ti -p 127.0.0.1:5432:5432 -e POSTGRES_HOST_AUTH_METHOD=trust -e LC_C
 ```
 
 However you decide to run Postgres, you will need a DB URL, as defined by [node-postgres](https://node-postgres.com/features/connecting).
-For the docker container described above, this is `postgresql://postgres@localhost/postgres`.
-For tests, set:
+For the `docker run` container described above, this is `postgresql://postgres@localhost/postgres`, so set:
 
 ```shell
 export TEST_DB_URL=postgresql://postgres@localhost/postgres
@@ -188,8 +199,7 @@ To be sure, follow the TDD practice of writing your tests first, ensuring that t
 If your new test is skipped, then consult with one of the Taskcluster team members to see how you can get some credentials.
 Otherwise, all tests will run when you make a pull request, and we can address any issues at that time.
 
-If you have a running Postgres server, you can set `TEST_DB_URL` to the DB URL determined above.
-But for most changes, the mock tests are sufficient to detect errors, and a Postgres server is not necessary.
+Most service and library tests need a Postgres server: set `TEST_DB_URL` as described in [Postgres](#postgres).
 
 To run a specific test file, you can use `mocha` directly:
 
