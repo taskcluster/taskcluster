@@ -235,6 +235,22 @@ suite(testing.suiteName(), () => {
     assert.strictEqual(defaultMetrics.find(({ name }) => name === 'default_gauge').values[0].value, 7);
   });
 
+  test('resets gauges selected by metric id', async () => {
+    const monitor = MonitorManager.setup({
+      serviceName: 'taskcluster-testing-service',
+      fake: true,
+      prometheusConfig: {},
+    });
+    monitor.metric.sharedGauge(5, { label1: 'value' });
+    monitor.metric.defaultGauge(7);
+
+    monitor.resetGauges({ names: ['sharedGauge'] });
+
+    const metrics = await monitor.manager._prometheus.metricsJson();
+    assert.deepStrictEqual(metrics.find(({ name }) => name === 'shared_gauge').values, []);
+    assert.strictEqual(metrics.find(({ name }) => name === 'default_gauge').values[0].value, 7);
+  });
+
   test('throws error when invalid metric names are used', async () => {
     const monitor = MonitorManager.setup({
       serviceName: 'taskcluster-testing-service',

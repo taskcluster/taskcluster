@@ -350,7 +350,6 @@ export class AwsProvider extends Provider {
 
   async checkWorker({ worker, abortSignal }) {
     this.seen[worker.workerPoolId] = this.seen[worker.workerPoolId] || 0;
-    this.seenByWorkerGroup[worker.workerPoolId] = this.seenByWorkerGroup[worker.workerPoolId] || {};
     const monitor = this.workerMonitor({ worker });
 
     let state;
@@ -375,8 +374,6 @@ export class AwsProvider extends Provider {
           case 'shutting-down': //so that we don't turn on new instances until they're entirely gone
           case 'stopping':
             this.seen[worker.workerPoolId] += worker.capacity || 1;
-            this.seenByWorkerGroup[worker.workerPoolId][worker.workerGroup] =
-              (this.seenByWorkerGroup[worker.workerPoolId][worker.workerGroup] || 0) + (worker.capacity || 1);
             break;
 
           case 'terminated':
@@ -540,10 +537,9 @@ export class AwsProvider extends Provider {
 
   async scanPrepare() {
     this.seen = {};
-    this.seenByWorkerGroup = {};
   }
 
-  async scanCleanup() {
+  async scanCleanup({ metric = this.monitor.metric } = {}) {
     this.monitor.log.scanSeen({
       providerId: this.providerId,
       seen: this.seen,
@@ -552,15 +548,9 @@ export class AwsProvider extends Provider {
 
     this.cloudApi?.logAndResetMetrics();
 
-    Object.entries(this.seenByWorkerGroup).forEach(([workerPoolId, seenByGroup]) => {
-      Object.entries(seenByGroup).forEach(([workerGroup, seen]) => {
-        this.monitor.metric.scanSeen(seen, {
-          providerId: this.providerId,
-          workerPoolId,
-          workerGroup,
-        });
-      });
-    });
+    for (const [workerPoolId, seen] of Object.entries(this.seen)) {
+      metric.scanSeen(seen, { providerId: this.providerId, workerPoolId });
+    }
   }
 
   /**

@@ -1536,7 +1536,6 @@ export class AzureProvider extends Provider {
 
   async scanPrepare() {
     this.seen = {};
-    this.seenByWorkerGroup = {};
     this.errors = {};
   }
 
@@ -2079,7 +2078,6 @@ export class AzureProvider extends Provider {
     const states = Worker.states;
     const initialState = worker.state;
     this.seen[worker.workerPoolId] = this.seen[worker.workerPoolId] || 0;
-    this.seenByWorkerGroup[worker.workerPoolId] = this.seenByWorkerGroup[worker.workerPoolId] || {};
     this.errors[worker.workerPoolId] = this.errors[worker.workerPoolId] || [];
 
     // always update when the worker was last checked
@@ -2136,8 +2134,6 @@ export class AzureProvider extends Provider {
       case InstanceStates.OK: {
         // count this worker as having been seen for later logging
         this.seen[worker.workerPoolId] += worker.capacity || 1;
-        this.seenByWorkerGroup[worker.workerPoolId][worker.workerGroup] =
-          (this.seenByWorkerGroup[worker.workerPoolId][worker.workerGroup] || 0) + (worker.capacity || 1);
 
         // If the worker has not checked in recently enough, we consider it failed regardless of the Azure lifecycle
         if (worker.providerData.terminateAfter && worker.providerData.terminateAfter < Date.now()) {
@@ -2439,7 +2435,7 @@ export class AzureProvider extends Provider {
   /*
    * Called after an iteration of the worker scanner
    */
-  async scanCleanup() {
+  async scanCleanup({ metric = this.monitor.metric } = {}) {
     this.monitor.log.scanSeen({
       providerId: this.providerId,
       seen: this.seen,
@@ -2459,22 +2455,16 @@ export class AzureProvider extends Provider {
           }
 
           await Promise.all(errors.map(error => this.reportError({ workerPool, ...error })));
-          this.monitor.metric.scanErrors(errors.length, {
+          metric.scanErrors(errors.length, {
             providerId: this.providerId,
             workerPoolId,
           });
         })
     );
 
-    Object.entries(this.seenByWorkerGroup).forEach(([workerPoolId, seenByGroup]) => {
-      Object.entries(seenByGroup).forEach(([workerGroup, seen]) => {
-        this.monitor.metric.scanSeen(seen, {
-          providerId: this.providerId,
-          workerPoolId,
-          workerGroup,
-        });
-      });
-    });
+    for (const [workerPoolId, seen] of Object.entries(this.seen)) {
+      metric.scanSeen(seen, { providerId: this.providerId, workerPoolId });
+    }
   }
 
   /**

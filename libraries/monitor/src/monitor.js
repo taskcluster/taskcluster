@@ -163,19 +163,20 @@ class Monitor {
   }
 
   /**
-   * Reset gauges explicitly registered in the given registry.
+   * Reset gauges explicitly registered in the given registry, or the gauges
+   * with the given metric ids.
    * Gauges registered in multiple registries share state across them.
    *
-   * @param {{ registry: string }} options
+   * @param {{ registry: string } | { names: string[] }} options
    */
-  resetGauges({ registry }) {
+  resetGauges({ registry, names }) {
     const prometheus = this.manager._prometheus;
     if (!prometheus) {
       return;
     }
 
-    for (const { name, type, registers } of Object.values(this.manager.metrics)) {
-      if (type === 'gauge' && registers.includes(registry)) {
+    for (const [id, { name, type, registers }] of Object.entries(this.manager.metrics)) {
+      if (type === 'gauge' && (names ? names.includes(id) : registers.includes(registry))) {
         prometheus.reset(name);
       }
     }

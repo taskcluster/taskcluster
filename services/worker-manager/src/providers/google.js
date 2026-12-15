@@ -397,7 +397,6 @@ export class GoogleProvider extends Provider {
    */
   async scanPrepare() {
     this.seen = {};
-    this.seenByWorkerGroup = {};
     this.errors = {};
   }
 
@@ -408,7 +407,6 @@ export class GoogleProvider extends Provider {
   async checkWorker({ worker, abortSignal }) {
     const states = Worker.states;
     this.seen[worker.workerPoolId] = this.seen[worker.workerPoolId] || 0;
-    this.seenByWorkerGroup[worker.workerPoolId] = this.seenByWorkerGroup[worker.workerPoolId] || {};
     this.errors[worker.workerPoolId] = this.errors[worker.workerPoolId] || [];
 
     const monitor = this.workerMonitor({ worker });
@@ -430,8 +428,6 @@ export class GoogleProvider extends Provider {
       monitor.debug(`instance status is ${status}`);
       if (['PROVISIONING', 'STAGING', 'RUNNING'].includes(status)) {
         this.seen[worker.workerPoolId] += worker.capacity || 1;
-        this.seenByWorkerGroup[worker.workerPoolId][worker.workerGroup] =
-          (this.seenByWorkerGroup[worker.workerPoolId][worker.workerGroup] || 0) + (worker.capacity || 1);
 
         if (worker.providerData.terminateAfter && worker.providerData.terminateAfter < Date.now()) {
           // reload the worker to make sure we have the latest data
@@ -581,7 +577,7 @@ export class GoogleProvider extends Provider {
   /**
    * Called after an iteration of the worker scanner
    */
-  async scanCleanup() {
+  async scanCleanup({ metric = this.monitor.metric } = {}) {
     this.monitor.log.scanSeen({
       providerId: this.providerId,
       seen: this.seen,
@@ -589,26 +585,19 @@ export class GoogleProvider extends Provider {
     });
     this.cloudApi?.logAndResetMetrics();
     await Promise.all(
-      Object.entries(this.seen).map(async ([workerPoolId, _seen]) => {
+      Object.entries(this.seen).map(async ([workerPoolId, seen]) => {
         const workerPool = await WorkerPool.get(this.db, workerPoolId);
         if (!workerPool) {
           return; // In this case, the workertype has been deleted so we can just move on
         }
 
-        const seenByGroup = this.seenByWorkerGroup[workerPoolId] || {};
-        Object.entries(seenByGroup).forEach(([workerGroup, groupSeen]) => {
-          this.monitor.metric.scanSeen(groupSeen, {
-            providerId: this.providerId,
-            workerPoolId,
-            workerGroup,
-          });
-        });
+        metric.scanSeen(seen, { providerId: this.providerId, workerPoolId });
 
         if (this.errors[workerPoolId].length) {
           await Promise.all(this.errors[workerPoolId].map(error => this.reportError({ workerPool, ...error })));
         }
 
-        this.monitor.metric.scanErrors(this.errors[workerPoolId].length, {
+        metric.scanErrors(this.errors[workerPoolId].length, {
           providerId: this.providerId,
           workerPoolId,
         });
