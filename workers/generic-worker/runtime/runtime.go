@@ -2,9 +2,11 @@ package runtime
 
 import (
 	"crypto/rand"
+	"log"
 	"os"
 	"path/filepath"
 	"runtime"
+	"sync"
 	"testing"
 )
 
@@ -20,19 +22,28 @@ func GeneratePassword() string {
 	return "pWd0_" + rand.Text()
 }
 
+// GenericWorkerBinary returns the absolute path of the generic-worker
+// executable.
 func GenericWorkerBinary() string {
-	// We want to run generic-worker, which is os.Args[0] if we are running generic-worker, but if
-	// we are running tests, os.Args[0] will be the test executable, so then we use relative path to
-	// installed binary. This hack will go if we can impersonate the logged on user.
-	var exe string
+	// When running tests, the current executable is the test binary, so use
+	// the installed generic-worker instead. This hack will go if we can
+	// impersonate the logged on user.
 	if testing.Testing() {
-		exe = filepath.Join(os.Getenv("GOPATH"), "bin", "generic-worker")
+		exe := filepath.Join(os.Getenv("GOPATH"), "bin", "generic-worker")
 		if runtime.GOOS == "windows" {
 			exe += ".exe"
 		}
-	} else {
-		exe = os.Args[0]
+		return exe
 	}
-
-	return exe
+	return genericWorkerExecutable()
 }
+
+// genericWorkerExecutable is the absolute path of the running executable,
+// rather than os.Args[0], which may be a bare name or relative path.
+var genericWorkerExecutable = sync.OnceValue(func() string {
+	exe, err := os.Executable()
+	if err != nil {
+		log.Fatalf("cannot determine path of generic-worker executable: %v", err)
+	}
+	return exe
+})
