@@ -118,10 +118,15 @@ export class WorkerScanner {
       await Promise.all(inFlight);
     }
 
-    await this.providers.forAll(p => p.scanCleanup({ metric: snapshot.metric }));
+    // a failing provider must not keep the other providers' gauges from publishing
+    const errors = [];
+    await this.providers.forAll(p => p.scanCleanup({ metric: snapshot.metric }).catch(err => errors.push(err)));
 
     await this.#computeTerminationDecisions(snapshot.metric);
     snapshot.publish();
+    if (errors.length) {
+      throw errors[0];
+    }
   }
 
   /** @param {Worker} worker */
