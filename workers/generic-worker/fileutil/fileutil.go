@@ -20,9 +20,26 @@ import (
 )
 
 func WriteToFileAsJSON(obj any, filename string) error {
-	jsonBytes, err := json.MarshalIndent(obj, "", "  ")
+	jsonBytes, err := marshalForFile(obj, filename)
 	if err != nil {
 		return err
+	}
+	tempFilename := filename + "-" + slugid.Nice()
+	if err := os.WriteFile(tempFilename, jsonBytes, 0644); err != nil {
+		return fmt.Errorf("failed to write to temp file: %w", err)
+	}
+	if err := os.Rename(tempFilename, filename); err != nil {
+		return fmt.Errorf("failed to rename temp file: %w", err)
+	}
+	return nil
+}
+
+// marshalForFile returns obj as indented JSON with a trailing newline, logging
+// that it is about to be saved to filename.
+func marshalForFile(obj any, filename string) ([]byte, error) {
+	jsonBytes, err := json.MarshalIndent(obj, "", "  ")
+	if err != nil {
+		return nil, err
 	}
 	if !filepath.IsAbs(filename) {
 		absPath, err := filepath.Abs(filename)
@@ -34,14 +51,7 @@ func WriteToFileAsJSON(obj any, filename string) error {
 	} else {
 		log.Printf("Saving file %v", filename)
 	}
-	tempFilename := filename + "-" + slugid.Nice()
-	if err := os.WriteFile(tempFilename, append(jsonBytes, '\n'), 0644); err != nil {
-		return fmt.Errorf("failed to write to temp file: %w", err)
-	}
-	if err := os.Rename(tempFilename, filename); err != nil {
-		return fmt.Errorf("failed to rename temp file: %w", err)
-	}
-	return nil
+	return append(jsonBytes, '\n'), nil
 }
 
 func CalculateSHA256(file string) (hash string, err error) {

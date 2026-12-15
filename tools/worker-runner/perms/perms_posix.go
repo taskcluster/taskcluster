@@ -16,13 +16,8 @@ func WritePrivateFile(filename string, content []byte) error {
 		panic("empty filename passed to WritePrivateFile")
 	}
 
-	// remove any existing file if it already exists, ignoring errors
-	_ = os.Remove(filename)
-
-	// 0600 permissions actually mean what they say on POSIX (unlike Windows)
-	err := os.WriteFile(filename, content, 0600)
-	if err != nil {
-		return fmt.Errorf("could not write to %s: %w", filename, err)
+	if err := replaceWithPrivateFile(filename, content, false); err != nil {
+		return err
 	}
 
 	return verifyPrivateToOwner(filename)
