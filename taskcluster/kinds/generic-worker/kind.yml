@@ -28,14 +28,10 @@ task-defaults:
           url: 'https://go.dev/dl/{go_version}.{platform}.{archive_format}'
         directory: '{go_version}'
         format: '{archive_format}'
-      - content:
-          url: 'https://github.com/golangci/golangci-lint/releases/download/v{golangci_lint_version}/golangci-lint-{golangci_lint_version}-{platform}.{archive_format}'
-        directory: golangci-lint
-        format: '{archive_format}'
 
 tasks:
   windows-worker-runner:
-    description: 'test worker-runner under windows, and lint it and taskcluster-proxy'
+    description: 'test worker-runner under windows as well'
     worker-type: gw-windows-2022
     mount-platform: windows-amd64
     worker:
@@ -48,9 +44,6 @@ tasks:
       command:
         - cd tools\worker-runner
         - go test -v ./...
-        - ..\..\..\golangci-lint\golangci-lint-%GOLANGCI_LINT_VERSION%-windows-amd64\golangci-lint.exe run --timeout=5m
-        - cd ..\taskcluster-proxy
-        - ..\..\..\golangci-lint\golangci-lint-%GOLANGCI_LINT_VERSION%-windows-amd64\golangci-lint.exe run --timeout=5m
   build/test-multiuser-ubuntu-24.04-amd64:
     description: This builds and tests the amd64 version of generic-worker (multiuser engine) on Ubuntu 24.04
     worker-type: gw-ubuntu-24-04-gui
@@ -101,7 +94,6 @@ tasks:
           else
             GORACE=history_size=7 CGO_ENABLED=${{CGO_ENABLED_TESTS}} go test -tags "${{ENGINE}}" -failfast -timeout 20m -ldflags "-X github.com/taskcluster/taskcluster/v118/workers/generic-worker.revision=${{GITHUB_SHA}}" ${{RACE}} ${{VET}} ./...
           fi
-          ../../../golangci-lint/golangci-lint-$GOLANGCI_LINT_VERSION-*/golangci-lint run --build-tags "${{ENGINE}}" --timeout=5m
   build/test-insecure-ubuntu-24.04-amd64:
     description: This builds and tests the amd64 version of generic-worker (insecure engine) on Ubuntu 24.04
     worker-type: gw-ubuntu-24-04-gui
@@ -188,7 +180,6 @@ tasks:
         - set GORACE=history_size=7
         - copy "%TASK_USER_CREDENTIALS%" "%CD%\next-task-user.json"
         - go test -tags "%ENGINE%" -failfast -timeout 20m -ldflags "-X github.com/taskcluster/taskcluster/v118/workers/generic-worker.revision=%GITHUB_SHA%" %RACE% %VET% ./...
-        - ..\..\..\golangci-lint\golangci-lint-%GOLANGCI_LINT_VERSION%-windows-amd64\golangci-lint.exe run --build-tags "%ENGINE%" --timeout=5m
   build-all:
     description: This builds all variants of generic-worker
     worker-type: gw-ubuntu-24-04

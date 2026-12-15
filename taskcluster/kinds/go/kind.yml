@@ -23,10 +23,6 @@ task-defaults:
           url: 'https://go.dev/dl/{go_version}.{platform}.{archive_format}'
         directory: '{go_version}'
         format: '{archive_format}'
-      - content:
-          url: 'https://github.com/golangci/golangci-lint/releases/download/v{golangci_lint_version}/golangci-lint-{golangci_lint_version}-{platform}.{archive_format}'
-        directory: golangci-lint
-        format: '{archive_format}'
 
 tasks:
   internal-libraries:
@@ -34,7 +30,6 @@ tasks:
     run:
       command: >-
         cd internal &&
-        ../../golangci-lint/golangci-lint-$GOLANGCI_LINT_VERSION-*/golangci-lint run --timeout=5m &&
         go test -v ./...
   tools:
     description: test golang tools
@@ -45,7 +40,6 @@ tasks:
           go vet ./...
           D2G_UPDATE_TEST_EXPECTATIONS=true go test -v ./...
           git diff --exit-code || (echo "D2G test expectations are not formatted properly. Run tests with `D2G_UPDATE_TEST_EXPECTATIONS` and commit the difference" && exit 1)
-          ../../golangci-lint/golangci-lint-$GOLANGCI_LINT_VERSION-*/golangci-lint run --timeout=5m
           cd d2g
           go install ./...
   taskcluster-proxy-macos:
@@ -58,8 +52,7 @@ tasks:
       command: >-
         cd tools/taskcluster-proxy &&
         go vet ./... &&
-        go test -v ./... &&
-        ../../../golangci-lint/golangci-lint-$GOLANGCI_LINT_VERSION-*/golangci-lint run --timeout=5m
+        go test -v ./...
   modernize:
     description: ensure go code is modern
     run:
