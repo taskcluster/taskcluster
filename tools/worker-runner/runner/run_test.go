@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 
@@ -194,11 +195,20 @@ worker:
 	return
 }
 
+// setPath sets PATH, which Run also checks, to dirs, since the test's own
+// PATH may include directories the checks would reject. Call it just before
+// Run: on Windows, trusttest needs PATH to find icacls.
+func setPath(t *testing.T, dirs ...string) {
+	t.Helper()
+	t.Setenv("PATH", strings.Join(dirs, string(os.PathListSeparator)))
+}
+
 func TestFakeGenericWorkerTrusted(t *testing.T) {
-	_, configPath, workerPath := writeTrustedFakeSetup(t)
+	dir, configPath, workerPath := writeTrustedFakeSetup(t)
 	// the fake generic-worker binary stands in for worker-runner's own
 	trusttest.SetExecutable(t, workerPath)
 
+	setPath(t, dir, filepath.Join(dir, "missing"))
 	_, err := Run(configPath)
 	require.NoError(t, err)
 	if runtime.GOOS == "windows" {
@@ -215,8 +225,24 @@ func TestRunRefusesExecutableOthersCanChange(t *testing.T) {
 	trusttest.LetOthersWrite(t, runnerPath)
 	trusttest.SetExecutable(t, runnerPath)
 
+	setPath(t, dir)
 	_, err := Run(configPath)
 	require.ErrorContains(t, err, runnerPath)
+	_, statErr := os.Stat(filepath.Join(dir, "worker.yaml"))
+	require.True(t, os.IsNotExist(statErr), "generic-worker config should not be written")
+}
+
+func TestRunRefusesPathOthersCanChange(t *testing.T) {
+	dir, configPath, workerPath := writeTrustedFakeSetup(t)
+	trusttest.SetExecutable(t, workerPath)
+	bin := filepath.Join(dir, "bin")
+	require.NoError(t, os.Mkdir(bin, 0o700))
+	trusttest.Restrict(t, bin)
+	trusttest.LetOthersWrite(t, bin)
+
+	setPath(t, dir, bin)
+	_, err := Run(configPath)
+	require.ErrorContains(t, err, bin)
 	_, statErr := os.Stat(filepath.Join(dir, "worker.yaml"))
 	require.True(t, os.IsNotExist(statErr), "generic-worker config should not be written")
 }
@@ -233,6 +259,7 @@ func TestRunChecksWorkerBeforeRegistering(t *testing.T) {
 	trusttest.SetExecutable(t, runnerPath)
 	trusttest.LetOthersWrite(t, workerPath)
 
+	setPath(t, dir)
 	_, err := Run(configPath)
 	require.ErrorContains(t, err, workerPath)
 	_, statErr := os.Stat(filepath.Join(dir, "cache.json"))

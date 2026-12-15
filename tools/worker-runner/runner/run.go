@@ -3,6 +3,7 @@ package runner
 import (
 	"fmt"
 	"log"
+	"os"
 
 	"github.com/taskcluster/taskcluster/v119/tools/worker-runner/cfg"
 	"github.com/taskcluster/taskcluster/v119/tools/worker-runner/errorreport"
@@ -32,6 +33,11 @@ func Run(configFile string) (state run.State, err error) {
 	}
 	if err = trust.CheckExecutable(); err != nil {
 		err = fmt.Errorf("worker-runner must be changeable only by root or administrators: %w", err)
+		return
+	}
+	// worker-runner, and a worker it starts directly, find programs through PATH
+	if err = trust.CheckPathList(os.Getenv("PATH")); err != nil {
+		err = fmt.Errorf("only root or administrators may add programs to the directories on PATH: %w", err)
 		return
 	}
 

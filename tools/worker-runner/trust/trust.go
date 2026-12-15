@@ -95,6 +95,16 @@ func CheckProgram(path string) error {
 	return fmt.Errorf("%v: too many levels of symbolic links", path)
 }
 
+// CheckPathList checks that nobody else can add programs to the directories
+// in list, a PATH-style list, or create any of them that don't exist. Every
+// entry must be an absolute path.
+func CheckPathList(list string) error {
+	if Disabled {
+		return nil
+	}
+	return safefs.CheckPathList(list)
+}
+
 // CheckExecutable checks the running worker-runner binary with CheckProgram.
 func CheckExecutable() error {
 	if Disabled {
