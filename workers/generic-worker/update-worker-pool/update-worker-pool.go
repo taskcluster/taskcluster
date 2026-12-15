@@ -13,7 +13,7 @@ import (
 )
 
 func gitRevision(dir string) string {
-	command := exec.Command("git", "rev-parse", "HEAD")
+	command := exec.Command("git", "rev-parse", "HEAD") //nolint:forbidigo // developer tool, not run by the worker
 	command.Dir = dir
 	output, err := command.Output()
 	if err != nil {
