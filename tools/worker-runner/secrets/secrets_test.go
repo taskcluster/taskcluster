@@ -7,6 +7,7 @@ import (
 	tcclient "github.com/taskcluster/taskcluster/v120/clients/client-go"
 	"github.com/taskcluster/taskcluster/v120/clients/client-go/tcsecrets"
 	"github.com/taskcluster/taskcluster/v120/tools/worker-runner/cfg"
+	"github.com/taskcluster/taskcluster/v120/tools/worker-runner/files"
 	"github.com/taskcluster/taskcluster/v120/tools/worker-runner/run"
 	"github.com/taskcluster/taskcluster/v120/tools/worker-runner/tc"
 )
@@ -86,6 +87,25 @@ func TestGetSecretConfigFilesFormat(t *testing.T) {
 	assert.NoError(t, err, "expected great success")
 	assert.Equal(t, true, state.WorkerConfig.MustGet("from-runner-cfg"), "value for from-runner-cfg")
 	assert.Equal(t, true, state.WorkerConfig.MustGet("from-secret"), "value for from-secret")
+}
+
+func TestGetSecretFiles(t *testing.T) {
+	runnercfg, state := setup(t)
+
+	tc.FakeSecretsCreateSecret("worker-pool:pp/wt", &tcsecrets.Secret{
+		Secret: []byte(`{"config": {"from-secret": true}, "files": [{"description": "a file", "path": "/a/file", "content": "aGk=", "encoding": "base64", "format": "file"}]}`),
+	})
+
+	err := configureRun(runnercfg, state, tc.FakeSecretsClientFactory)
+	assert.NoError(t, err, "expected great success")
+	assert.Equal(t, true, state.WorkerConfig.MustGet("from-secret"), "value for from-secret")
+	assert.Equal(t, []files.File{{
+		Description: "a file",
+		Path:        "/a/file",
+		Content:     "aGk=",
+		Encoding:    "base64",
+		Format:      "file",
+	}}, state.Files)
 }
 
 func TestGetSecretNotFound(t *testing.T) {

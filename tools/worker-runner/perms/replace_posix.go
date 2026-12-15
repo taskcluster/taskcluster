@@ -13,6 +13,12 @@ func WritePrivateFileForService(filename string, content []byte) error {
 	return WritePrivateFile(filename, content)
 }
 
+// MkdirPrivateForService creates a new directory with mode 0700, failing if
+// anything already exists at path.
+func MkdirPrivateForService(path string) error {
+	return os.Mkdir(path, 0700)
+}
+
 // createPrivate creates a new file with mode 0600, failing if anything already
 // exists at filename.
 func createPrivate(filename string, _ bool) (*os.File, error) {
