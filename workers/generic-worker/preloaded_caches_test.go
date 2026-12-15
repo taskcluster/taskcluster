@@ -9,8 +9,8 @@ import (
 	"github.com/mcuadros/go-defaults"
 
 	"github.com/stretchr/testify/require"
-	"github.com/taskcluster/taskcluster/v110/workers/generic-worker/fileutil"
-	"github.com/taskcluster/taskcluster/v110/workers/generic-worker/gwconfig"
+	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/fileutil"
+	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/gwconfig"
 )
 
 func TestPreloadedDirectoryCaches(t *testing.T) {
