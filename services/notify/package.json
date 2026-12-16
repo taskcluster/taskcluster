@@ -13,8 +13,8 @@
     "format": "biome format --write"
   },
   "devDependencies": {
-    "@aws-sdk/client-sns": "^3.1176.0",
-    "@aws-sdk/client-sqs": "^3.1176.0",
+    "@aws-sdk/client-sns": "^3.1188.0",
+    "@aws-sdk/client-sqs": "^3.1188.0",
     "@biomejs/biome": "catalog:",
     "mocha": "catalog:"
   }
