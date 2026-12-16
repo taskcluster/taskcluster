@@ -78,7 +78,7 @@ function SpeedDialAction(props) {
           ...(fabProps.disabled
             ? {
                 ...opaqueDisabledBackground(theme),
-                color: theme.palette.action.disabled,
+                color: theme.palette.text.secondary,
               }
             : {
                 backgroundColor: theme.palette[color].main,
