@@ -4,8 +4,11 @@ package main
 
 import (
 	"errors"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -18,7 +21,7 @@ func TestLookUpProgramAsTaskUserTimesOut(t *testing.T) {
 	timeout := lookUpProgramTimeout
 	lookUpProgramTimeout = time.Nanosecond
 	t.Cleanup(func() { lookUpProgramTimeout = timeout })
-	_, err := lookUpProgramAsTaskUser("ls", []string{"PATH=/bin"}, t.TempDir(), nil)
+	_, err := lookUpProgramAsTaskUser("ls", []string{"PATH=/bin"}, t.TempDir(), nil, nil)
 	if err == nil || !strings.Contains(err.Error(), "timed out") {
 		t.Fatalf("expected the lookup to time out, got error %v", err)
 	}
@@ -77,5 +80,68 @@ func TestAbortedCommandIsNotStarted(t *testing.T) {
 	}
 	if out, err := exec.Command("/bin/ls", marker).CombinedOutput(); err == nil {
 		t.Fatalf("expected %v not to exist, but it does: %s", marker, out)
+	}
+}
+
+// stopLookupWhenStarted makes the lookup stall, by stopping the lookup
+// process as soon as it starts, and then calls f.
+func stopLookupWhenStarted(t *testing.T, f func()) {
+	t.Helper()
+	timeout, started := lookUpProgramTimeout, lookUpProgramStarted
+	lookUpProgramTimeout = time.Hour
+	lookUpProgramStarted = func(p *os.Process) {
+		if err := p.Signal(syscall.SIGSTOP); err != nil {
+			t.Errorf("could not stop lookup process: %v", err)
+		}
+		go f()
+	}
+	t.Cleanup(func() { lookUpProgramTimeout, lookUpProgramStarted = timeout, started })
+}
+
+// A lookup that is aborted before it starts is not run.
+func TestLookUpProgramAsTaskUserAbortedBeforeStart(t *testing.T) {
+	abort := make(chan struct{})
+	close(abort)
+	started := false
+	orig := lookUpProgramStarted
+	lookUpProgramStarted = func(*os.Process) { started = true }
+	t.Cleanup(func() { lookUpProgramStarted = orig })
+	_, err := lookUpProgramAsTaskUser("ls", []string{"PATH=/bin"}, t.TempDir(), nil, abort)
+	if err == nil || !strings.Contains(err.Error(), "aborted") {
+		t.Fatalf("expected the lookup to be aborted, got error %v", err)
+	}
+	if started {
+		t.Fatal("expected the lookup process not to be started")
+	}
+}
+
+// A task command whose task is aborted while its program is being looked up
+// is reported as aborted straight away, and is not started.
+func TestCommandAbortedDuringLookupIsNotStarted(t *testing.T) {
+	marker := filepath.Join(t.TempDir(), "started")
+	cmd, err := process.NewCommand([]string{"touch", marker}, t.TempDir(), []string{"PATH=/usr/bin:/bin"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stopLookupWhenStarted(t, func() {
+		if _, err := cmd.Kill(); err != nil {
+			t.Errorf("could not kill command: %v", err)
+		}
+	})
+	task := &TaskRun{Commands: []*process.Command{cmd}}
+	start := time.Now()
+	task.resolveCommandProgram(0)
+	if d := time.Since(start); d > 30*time.Second {
+		t.Fatalf("expected the lookup to stop when the task was aborted, but it took %v", d)
+	}
+	if cmd.Err == nil || !strings.Contains(cmd.Err.Error(), "aborted") {
+		t.Fatalf("expected the lookup to report that it was aborted, got %v", cmd.Err)
+	}
+	result := cmd.Execute()
+	if !result.Aborted || cmd.Process != nil {
+		t.Fatalf("expected the command to be aborted and not started, got %v (process %v)", result, cmd.Process)
+	}
+	if _, err := os.Stat(marker); err == nil {
+		t.Fatalf("expected %v not to exist, but it does", marker)
 	}
 }
