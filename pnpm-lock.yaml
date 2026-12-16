@@ -589,8 +589,8 @@ importers:
         specifier: ^1.7.2
         version: 1.7.2
       cronstrue:
-        specifier: ^2.61.0
-        version: 2.61.0
+        specifier: ^3.66.0
+        version: 3.66.0
       ejs:
         specifier: ^7.0.2
         version: 7.0.2
@@ -1985,9 +1985,8 @@ packages:
     resolution: {integrity: sha512-kpoxgQyveO1l29nw+FWdvmotyV7eOSzGHQpxiXOEZIDOjqO1iR6kfgJ0PVHTuV26uBemKq3ppzma7dHFAG7viw==}
     engines: {node: '>=18'}
 
-  cronstrue@2.61.0:
-    resolution: {integrity: sha512-ootN5bvXbIQI9rW94+QsXN5eROtXWwew6NkdGxIRpS/UFWRggL0G5Al7a9GTBFEsuvVhJ2K3CntIIVt7L2ILhA==}
-    deprecated: Non-backwards compatible Breaking changes
+  cronstrue@3.66.0:
+    resolution: {integrity: sha512-p/Vtxv04dpdayMBRhsUy8cMI5dQrDvqlRDybH8UQYORQl5Oi4nKrH1WNmLDlREEdo1FOcHBooZRmdi560G8afA==}
     hasBin: true
 
   cross-env@10.1.0:
@@ -5054,7 +5053,7 @@ snapshots:
     dependencies:
       luxon: 3.7.2
 
-  cronstrue@2.61.0: {}
+  cronstrue@3.66.0: {}
 
   cross-env@10.1.0:
     dependencies:
