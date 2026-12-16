@@ -2,6 +2,7 @@ package jsonschema2go
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -292,15 +293,11 @@ func branchesSeparated(a, b *oneOfBranchProfile) (separated bool, needsPropKind 
 	if a.Kind != "object" {
 		return false, false
 	}
-	for _, k := range a.Required {
-		if b.forbidsKey(k) {
-			return true, false
-		}
+	if slices.ContainsFunc(a.Required, b.forbidsKey) {
+		return true, false
 	}
-	for _, k := range b.Required {
-		if a.forbidsKey(k) {
-			return true, false
-		}
+	if slices.ContainsFunc(b.Required, a.forbidsKey) {
+		return true, false
 	}
 	for _, k := range a.Required {
 		if !b.RequiredSet[k] {
