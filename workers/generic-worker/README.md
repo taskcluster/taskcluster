@@ -526,22 +526,6 @@ Only used in a single __Windows-specific__ test - if you don't have a Z: drive
 setup on your computer, or you do but you also run tests from the Z: drive, you
 can set this env var to a non-empty string to skip this test.
 
-### `GW_TESTS_RUN_AS_CURRENT_USER`
-
-This environment variable applies only to the __multiuser__ engine.
-
-If `GW_TESTS_RUN_AS_CURRENT_USER` is not set, generic-worker will be tested
-running in its normal operational mode, i.e. running tasks as task users
-(config setting `runTasksAsCurrentUser` will be `false`).
-
-If `GW_TESTS_RUN_AS_CURRENT_USER` is a non-empty string, generic-worker will be
-tested running tasks as the same user that runs `go test` (config setting
-`runTasksAsCurrentUser` will be `true`). This is how the CI multiuser workers
-are configured, in order that the generic-worker under test has the required
-privileges to function correctly. Set this environment variable to ensure that
-the generic-worker under test will function correctly as a generic-worker CI
-worker.
-
 ## Older Releases
 
 Before version 25, this project was released from a dedicated GitHub repository.
