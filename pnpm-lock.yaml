@@ -583,11 +583,7 @@ importers:
         specifier: ^5.9.2
         version: 5.9.2
 
-  db:
-    devDependencies:
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  db: {}
 
   infrastructure/tooling:
     dependencies:
@@ -716,143 +712,51 @@ importers:
         specifier: 'catalog:'
         version: 15.0.7(supports-color@8.1.1)
 
-  libraries/api:
-    devDependencies:
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  libraries/api: {}
 
-  libraries/app:
-    devDependencies:
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  libraries/app: {}
 
-  libraries/config:
-    devDependencies:
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  libraries/config: {}
 
-  libraries/iterate:
-    devDependencies:
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  libraries/iterate: {}
 
-  libraries/loader:
-    devDependencies:
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  libraries/loader: {}
 
-  libraries/monitor:
-    devDependencies:
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  libraries/monitor: {}
 
-  libraries/postgres:
-    devDependencies:
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  libraries/postgres: {}
 
-  libraries/pulse:
-    devDependencies:
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  libraries/pulse: {}
 
-  libraries/references:
-    devDependencies:
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  libraries/references: {}
 
-  libraries/testing:
-    devDependencies:
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  libraries/testing: {}
 
-  libraries/validate:
-    devDependencies:
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  libraries/validate: {}
 
-  services/auth:
-    devDependencies:
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  services/auth: {}
 
-  services/built-in-workers:
-    devDependencies:
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  services/built-in-workers: {}
 
-  services/github:
-    devDependencies:
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  services/github: {}
 
-  services/hooks:
-    devDependencies:
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  services/hooks: {}
 
-  services/index:
-    devDependencies:
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  services/index: {}
 
-  services/notify:
-    devDependencies:
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  services/notify: {}
 
-  services/object:
-    devDependencies:
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  services/object: {}
 
-  services/purge-cache:
-    devDependencies:
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  services/purge-cache: {}
 
-  services/queue:
-    devDependencies:
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  services/queue: {}
 
-  services/secrets:
-    devDependencies:
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  services/secrets: {}
 
-  services/web-server:
-    devDependencies:
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  services/web-server: {}
 
-  services/worker-manager:
-    devDependencies:
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  services/worker-manager: {}
 
 packages:
 
