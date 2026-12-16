@@ -8,6 +8,11 @@ failIfNoMatch: true
 
 trustPolicy: no-downgrade
 
+minimumReleaseAgeExclude:
+  - '@taskcluster/*'
+  - taskcluster-lib-scopes
+  - taskcluster-lib-urls
+
 catalog:
   '@biomejs/biome': ^2.6.6
   mocha: ^12.0.3

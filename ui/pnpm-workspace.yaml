@@ -9,3 +9,8 @@ overrides:
   '@mui/utils>react-is': ^18.3.1
 
 trustPolicy: no-downgrade
+
+minimumReleaseAgeExclude:
+  - '@taskcluster/*'
+  - taskcluster-lib-scopes
+  - taskcluster-lib-urls
