@@ -6,4 +6,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     sudo \
     && rm -rf /var/lib/apt/lists/*
 
+# Give test users uids/gids that can't collide with the host ids that own the
+# bind-mounted checkout: a collision gives a test user the owner's or group's
+# permissions instead of the "other" ones.
+RUN sed -i 's/^UID_MIN.*/UID_MIN 200000/; s/^UID_MAX.*/UID_MAX 299999/; \
+    s/^GID_MIN.*/GID_MIN 200000/; s/^GID_MAX.*/GID_MAX 299999/' /etc/login.defs
+
 WORKDIR /src

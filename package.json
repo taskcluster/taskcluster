@@ -156,6 +156,7 @@
     "dev:ensure:rabbit": "node infrastructure/tooling/src/main.js dev:ensure:rabbit",
     "smoketest": "node infrastructure/tooling/src/main.js smoketest",
     "test:meta": "node infrastructure/tooling/src/main.js test:meta",
+    "test:generic-worker:docker": "cd workers/generic-worker && GW_TESTS_DOCKER=1 CGO_ENABLED=1 GORACE=history_size=7 go test -tags multiuser -race -count=1 -timeout 30m .",
     "test:tooling": "pnpm --filter @taskcluster/tooling test",
     "db:upgrade": "node db/src/main.js upgrade",
     "db:downgrade": "node db/src/main.js downgrade",
