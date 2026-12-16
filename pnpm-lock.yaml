@@ -754,12 +754,6 @@ importers:
 
   services/notify:
     devDependencies:
-      '@aws-sdk/client-sns':
-        specifier: ^3.1188.0
-        version: 3.1188.0
-      '@aws-sdk/client-sqs':
-        specifier: ^3.1188.0
-        version: 3.1188.0
       mocha:
         specifier: 'catalog:'
         version: 12.0.3
@@ -790,9 +784,6 @@ importers:
 
   services/web-server:
     devDependencies:
-      cross-env:
-        specifier: ^10.1.0
-        version: 10.1.0
       mocha:
         specifier: 'catalog:'
         version: 12.0.3
