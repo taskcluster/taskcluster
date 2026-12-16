@@ -912,7 +912,7 @@ tasks: []
         fakeEvent: { type: 'github-issue-comment', action: 'created', overrides: { body: 'x' } },
       },
     ];
-    brokenFakeEvents.forEach(({ name, fakeEvent }) =>
+    brokenFakeEvents.forEach(({ name, fakeEvent }) => {
       test(`incomplete fake event (${name}) returns a 400`, async () => {
         await assert.rejects(
           () =>
@@ -929,8 +929,8 @@ tasks: []
             return true;
           }
         );
-      })
-    );
+      });
+    });
     test('invalid template returns a 400', async () => {
       const tcYaml = `version: 1
 reporting: checks-v1
