@@ -611,7 +611,7 @@ exports[`TaskGroup page > should render TaskGroup page 1`] = `
           role="menu"
         >
           <span
-            class="MuiSpeedDialAction-staticTooltip MuiSpeedDialAction-tooltipPlacementLeft MuiSpeedDialAction-staticTooltipClosed css-1o2imjr-MuiSpeedDialAction-staticTooltip"
+            class="MuiSpeedDialAction-staticTooltip MuiSpeedDialAction-tooltipPlacementLeft MuiSpeedDialAction-staticTooltipClosed css-1alh2ug-MuiSpeedDialAction-staticTooltip"
             id="speed-dial-action-0"
           >
             <span
@@ -643,7 +643,7 @@ exports[`TaskGroup page > should render TaskGroup page 1`] = `
             </button>
           </span>
           <span
-            class="MuiSpeedDialAction-staticTooltip MuiSpeedDialAction-tooltipPlacementLeft MuiSpeedDialAction-staticTooltipClosed css-ksdkrs-MuiSpeedDialAction-staticTooltip"
+            class="MuiSpeedDialAction-staticTooltip MuiSpeedDialAction-tooltipPlacementLeft MuiSpeedDialAction-staticTooltipClosed css-19t8rpa-MuiSpeedDialAction-staticTooltip"
             component="span"
             id="speed-dial-action-1"
           >
@@ -677,7 +677,7 @@ exports[`TaskGroup page > should render TaskGroup page 1`] = `
             </button>
           </span>
           <span
-            class="MuiSpeedDialAction-staticTooltip MuiSpeedDialAction-tooltipPlacementLeft MuiSpeedDialAction-staticTooltipClosed css-ksdkrs-MuiSpeedDialAction-staticTooltip"
+            class="MuiSpeedDialAction-staticTooltip MuiSpeedDialAction-tooltipPlacementLeft MuiSpeedDialAction-staticTooltipClosed css-19t8rpa-MuiSpeedDialAction-staticTooltip"
             component="span"
             id="speed-dial-action-2"
           >
