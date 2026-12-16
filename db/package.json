@@ -13,7 +13,6 @@
   },
   "exports": "./src/index.js",
   "devDependencies": {
-    "@biomejs/biome": "catalog:",
     "mocha": "catalog:"
   }
 }

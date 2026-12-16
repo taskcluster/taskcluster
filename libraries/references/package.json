@@ -13,7 +13,6 @@
   "author": "Dustin J. Mitchell <dustin@mozilla.com>",
   "license": "MPL-2.0",
   "devDependencies": {
-    "@biomejs/biome": "catalog:",
     "mocha": "catalog:"
   }
 }

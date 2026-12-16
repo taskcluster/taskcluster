@@ -108,7 +108,7 @@
   "devDependencies": {
     "@aws-sdk/client-sns": "^3.1188.0",
     "@aws-sdk/client-sqs": "^3.1188.0",
-    "@biomejs/biome": "catalog:",
+    "@biomejs/biome": "^2.6.10",
     "@taskcluster/lib-testing": "workspace:*",
     "@types/pg": "^8.23.1",
     "assume": "^2.1.0",

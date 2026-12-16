@@ -15,11 +15,11 @@
     "test:update-snapshots": "cross-env TZ=Europe/Berlin vitest run -u",
     "test:watch": "cross-env TZ=Europe/Berlin vitest",
     "smoke": "playwright test --config playwright.config.mjs",
-    "lint": "biome check --error-on-warnings src",
+    "lint": "pnpm --dir .. exec biome check --error-on-warnings ui/src",
     "typecheck": "tsc",
-    "lint:fix": "biome check --write src",
-    "format": "biome format --write src",
-    "format:check": "biome format src"
+    "lint:fix": "pnpm --dir .. exec biome check --write ui/src",
+    "format": "pnpm --dir .. exec biome format --write ui/src",
+    "format:check": "pnpm --dir .. exec biome format ui/src"
   },
   "dependencies": {
     "@codemirror/lang-json": "^6.0.2",
@@ -78,7 +78,6 @@
     "tss-react": "^4.9.21"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.10",
     "@mdx-js/mdx": "^3.1.1",
     "@mdx-js/rollup": "^3.1.1",
     "@playwright/test": "1.65.1",

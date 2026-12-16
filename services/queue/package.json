@@ -10,7 +10,6 @@
     "format": "biome format --write"
   },
   "devDependencies": {
-    "@biomejs/biome": "catalog:",
     "mocha": "catalog:"
   }
 }

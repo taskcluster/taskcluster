@@ -183,9 +183,6 @@ settings:
 
 catalogs:
   default:
-    '@biomejs/biome':
-      specifier: ^2.6.10
-      version: 2.6.10
     mocha:
       specifier: ^12.0.3
       version: 12.0.3
@@ -487,7 +484,7 @@ importers:
         specifier: ^3.1188.0
         version: 3.1188.0
       '@biomejs/biome':
-        specifier: 'catalog:'
+        specifier: ^2.6.10
         version: 2.6.10
       '@taskcluster/lib-testing':
         specifier: workspace:*
@@ -528,9 +525,6 @@ importers:
 
   db:
     devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
       mocha:
         specifier: 'catalog:'
         version: 12.0.3
@@ -664,144 +658,96 @@ importers:
 
   libraries/api:
     devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
       mocha:
         specifier: 'catalog:'
         version: 12.0.3
 
   libraries/app:
     devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
       mocha:
         specifier: 'catalog:'
         version: 12.0.3
 
   libraries/config:
     devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
       mocha:
         specifier: 'catalog:'
         version: 12.0.3
 
   libraries/iterate:
     devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
       mocha:
         specifier: 'catalog:'
         version: 12.0.3
 
   libraries/loader:
     devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
       mocha:
         specifier: 'catalog:'
         version: 12.0.3
 
   libraries/monitor:
     devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
       mocha:
         specifier: 'catalog:'
         version: 12.0.3
 
   libraries/postgres:
     devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
       mocha:
         specifier: 'catalog:'
         version: 12.0.3
 
   libraries/pulse:
     devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
       mocha:
         specifier: 'catalog:'
         version: 12.0.3
 
   libraries/references:
     devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
       mocha:
         specifier: 'catalog:'
         version: 12.0.3
 
   libraries/testing:
     devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
       mocha:
         specifier: 'catalog:'
         version: 12.0.3
 
   libraries/validate:
     devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
       mocha:
         specifier: 'catalog:'
         version: 12.0.3
 
   services/auth:
     devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
       mocha:
         specifier: 'catalog:'
         version: 12.0.3
 
   services/built-in-workers:
     devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
       mocha:
         specifier: 'catalog:'
         version: 12.0.3
 
   services/github:
     devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
       mocha:
         specifier: 'catalog:'
         version: 12.0.3
 
   services/hooks:
     devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
       mocha:
         specifier: 'catalog:'
         version: 12.0.3
 
   services/index:
     devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
       mocha:
         specifier: 'catalog:'
         version: 12.0.3
@@ -814,54 +760,36 @@ importers:
       '@aws-sdk/client-sqs':
         specifier: ^3.1188.0
         version: 3.1188.0
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
       mocha:
         specifier: 'catalog:'
         version: 12.0.3
 
   services/object:
     devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
       mocha:
         specifier: 'catalog:'
         version: 12.0.3
 
   services/purge-cache:
     devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
       mocha:
         specifier: 'catalog:'
         version: 12.0.3
 
   services/queue:
     devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
       mocha:
         specifier: 'catalog:'
         version: 12.0.3
 
   services/secrets:
     devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
       mocha:
         specifier: 'catalog:'
         version: 12.0.3
 
   services/web-server:
     devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
       cross-env:
         specifier: ^10.1.0
         version: 10.1.0
@@ -871,9 +799,6 @@ importers:
 
   services/worker-manager:
     devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
       mocha:
         specifier: 'catalog:'
         version: 12.0.3
