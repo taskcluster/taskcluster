@@ -1,1 +1,6 @@
 trustPolicy: no-downgrade
+
+minimumReleaseAgeExclude:
+  - '@taskcluster/*'
+  - taskcluster-lib-scopes
+  - taskcluster-lib-urls
