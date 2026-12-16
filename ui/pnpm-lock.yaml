@@ -238,8 +238,8 @@ importers:
         specifier: ^10.71.0
         version: 10.71.0
       '@taskcluster/client-web':
-        specifier: ^117.2.0
-        version: 117.2.0
+        specifier: ^119.0.0
+        version: 119.0.0
       '@uiw/codemirror-themes':
         specifier: ^4.25.12
         version: 4.25.12(@codemirror/language@6.13.1)(@codemirror/state@6.7.6)(@codemirror/view@6.43.15)
@@ -927,8 +927,8 @@ packages:
     resolution: {integrity: sha512-ytEgVg7isvavQL6hgsgYeuSCkcA3EyOKm9lMLQOZTLkiUCtFT/ItWwGNhzS46vQ6wsTv3Uc0Y1JlcJHSFKe/Kg==}
     engines: {node: '>=18'}
 
-  '@taskcluster/client-web@117.2.0':
-    resolution: {integrity: sha512-5DrASdV+/z2+Zt+a85Qc2jWb5FW8o/ChLPg49bPEzXmmk7lqX+XEeJBuE1NaCULRCNJL9YZR/AwbKec3ZdJkyA==}
+  '@taskcluster/client-web@119.0.0':
+    resolution: {integrity: sha512-KhXF3dOrc+cm0Vtvs+GT7PnEmUbe1OCiKSCb2WdrfB9w7tIPTWUcoI6jh1dd6IFG1Piz/MCCfLfNi/9S9eO8CA==}
 
   '@testing-library/dom@10.4.2':
     resolution: {integrity: sha512-yzr2S9HyAIdhz2/6qHgbs665Q7PKVcDF05vsOlHPxG1mo36gKVesdYVeDLnXgfjJ03CrKRk08knc6+E/9m8v2Q==}
@@ -3409,7 +3409,7 @@ snapshots:
       '@sentry/browser-utils': 10.71.0
       '@sentry/core': 10.71.0
 
-  '@taskcluster/client-web@117.2.0':
+  '@taskcluster/client-web@119.0.0':
     dependencies:
       crypto-js: 4.2.0
       hawk: 9.0.2
