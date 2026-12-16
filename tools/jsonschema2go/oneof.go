@@ -6,6 +6,20 @@ import (
 	"strings"
 )
 
+// jsonValueKindForSchemaType maps a JSON Schema type name to its disjoint
+// JSON value kind. "integer" and "number" map to the same kind ("number")
+// because every JSON integer is also a valid JSON number.
+func jsonValueKindForSchemaType(schemaType string) (string, bool) {
+	switch schemaType {
+	case "string", "boolean", "object", "array", "null":
+		return schemaType, true
+	case "integer", "number":
+		return "number", true
+	default:
+		return "", false
+	}
+}
+
 // isOneOfUnion reports whether s resolves to a oneOf schema whose variants can
 // be generated as a Go interface with deterministic JSON unmarshaling.
 func isOneOfUnion(s *JsonSubSchema) bool {
@@ -22,9 +36,15 @@ func isOneOfUnion(s *JsonSubSchema) bool {
 		if b == nil || b.Type == nil {
 			return false
 		}
+		if b.OneOf != nil || b.AnyOf != nil || b.AllOf != nil {
+			return false
+		}
+		if b.PatternProperties != nil && len(b.PatternProperties.Properties) > 0 {
+			return false
+		}
 		switch *b.Type {
 		case "object":
-			if b.Properties == nil || b.OneOf != nil || b.AnyOf != nil || b.AllOf != nil {
+			if b.Properties == nil {
 				return false
 			}
 		case "string", "boolean":
@@ -103,24 +123,255 @@ func oneOfFieldsForStruct(s *JsonSubSchema) []oneOfField {
 	return fields
 }
 
-// singleStringConst returns the required constant string value if prop defines
-// a string const or a single-element string enum.
-func singleStringConst(prop *JsonSubSchema) (string, bool) {
+// allowedStringValues returns the sorted unique set of allowed string values
+// when prop constrains its value with a string const or an all-string enum.
+func allowedStringValues(prop *JsonSubSchema) []string {
 	t := prop.TargetSchema()
 	if t == nil {
-		return "", false
+		return nil
 	}
 	if t.Const != nil {
 		if s, ok := (*t.Const).(string); ok {
-			return s, true
+			return []string{s}
+		}
+		return nil
+	}
+	if len(t.Enum) > 0 {
+		seen := make(map[string]bool, len(t.Enum))
+		vals := make([]string, 0, len(t.Enum))
+		for _, elem := range t.Enum {
+			s, ok := elem.(string)
+			if !ok {
+				return nil
+			}
+			if !seen[s] {
+				seen[s] = true
+				vals = append(vals, s)
+			}
+		}
+		sort.Strings(vals)
+		return vals
+	}
+	return nil
+}
+
+func disjointStringSlices(a, b []string) bool {
+	if len(a) == 0 || len(b) == 0 {
+		return false
+	}
+	set := make(map[string]bool, len(a))
+	for _, s := range a {
+		set[s] = true
+	}
+	for _, s := range b {
+		if set[s] {
+			return false
 		}
 	}
-	if len(t.Enum) == 1 {
-		if s, ok := t.Enum[0].(string); ok {
-			return s, true
+	return true
+}
+
+func schemaLabel(s *JsonSubSchema) string {
+	if s == nil {
+		return "<nil>"
+	}
+	if s.TypeName != "" {
+		return s.TypeName
+	}
+	if s.Title != nil && *s.Title != "" {
+		return *s.Title
+	}
+	if s.SourceURL != "" {
+		return s.SourceURL
+	}
+	return "<unnamed>"
+}
+
+type oneOfBranchProfile struct {
+	Schema      *JsonSubSchema
+	Label       string
+	Kind        string // "string", "boolean", "number", "object"
+	Required    []string
+	RequiredSet map[string]bool
+	ClosedKeys  bool
+	Allowed     []string
+	AllowedSet  map[string]bool
+	EnumStrings map[string][]string
+	PropKinds   map[string]string
+}
+
+func buildOneOfBranchProfile(unionLabel string, item *JsonSubSchema) (*oneOfBranchProfile, error) {
+	b := item.TargetSchema()
+	if b == nil {
+		return nil, fmt.Errorf("oneOf union %s: nil branch schema", unionLabel)
+	}
+	label := schemaLabel(b)
+	if b.OneOf != nil || b.AnyOf != nil || b.AllOf != nil {
+		return nil, fmt.Errorf("oneOf union %s: branch %s uses unsupported composite keyword (oneOf/anyOf/allOf)", unionLabel, label)
+	}
+	if b.PatternProperties != nil && len(b.PatternProperties.Properties) > 0 {
+		return nil, fmt.Errorf("oneOf union %s: branch %s uses unsupported keyword \"patternProperties\"", unionLabel, label)
+	}
+	if b.Type == nil {
+		return nil, fmt.Errorf("oneOf union %s: branch %s has no \"type\"", unionLabel, label)
+	}
+
+	kind, ok := jsonValueKindForSchemaType(*b.Type)
+	if !ok || (kind != "string" && kind != "boolean" && kind != "number" && kind != "object") {
+		return nil, fmt.Errorf("oneOf union %s: branch %s has unsupported type %q", unionLabel, label, *b.Type)
+	}
+
+	p := &oneOfBranchProfile{
+		Schema:      b,
+		Label:       label,
+		Kind:        kind,
+		RequiredSet: make(map[string]bool),
+		AllowedSet:  make(map[string]bool),
+		EnumStrings: make(map[string][]string),
+		PropKinds:   make(map[string]string),
+	}
+	if kind != "object" {
+		return p, nil
+	}
+	if b.Properties == nil {
+		return nil, fmt.Errorf("oneOf union %s: object branch %s has no \"properties\"", unionLabel, label)
+	}
+
+	seenReq := make(map[string]bool, len(b.Required))
+	for _, k := range b.Required {
+		if !seenReq[k] {
+			seenReq[k] = true
+			p.Required = append(p.Required, k)
+			p.RequiredSet[k] = true
 		}
 	}
-	return "", false
+	sort.Strings(p.Required)
+
+	p.ClosedKeys = b.AdditionalProperties != nil && b.AdditionalProperties.Boolean != nil && !*b.AdditionalProperties.Boolean
+	if p.ClosedKeys {
+		p.Allowed = append([]string(nil), b.Properties.SortedPropertyNames...)
+		for _, k := range p.Allowed {
+			p.AllowedSet[k] = true
+		}
+	}
+
+	for _, k := range p.Required {
+		prop, hasProp := b.Properties.Properties[k]
+		if !hasProp {
+			continue
+		}
+		pt := prop.TargetSchema()
+		if pt == nil {
+			continue
+		}
+		if vals := allowedStringValues(pt); len(vals) > 0 {
+			p.EnumStrings[k] = vals
+		}
+		if pt.Type != nil {
+			if pk, ok := jsonValueKindForSchemaType(*pt.Type); ok {
+				p.PropKinds[k] = pk
+			}
+		} else if len(p.EnumStrings[k]) > 0 {
+			p.PropKinds[k] = "string"
+		}
+	}
+	return p, nil
+}
+
+func (p *oneOfBranchProfile) forbidsKey(k string) bool {
+	return p.ClosedKeys && !p.AllowedSet[k]
+}
+
+// branchesSeparated reports whether two branch profiles are provably disjoint
+// under sound necessary conditions and whether separating them requires
+// runtime property-kind checking.
+func branchesSeparated(a, b *oneOfBranchProfile) (separated bool, needsPropKind bool) {
+	if a.Kind != b.Kind {
+		return true, false
+	}
+	if a.Kind != "object" {
+		return false, false
+	}
+	for _, k := range a.Required {
+		if b.forbidsKey(k) {
+			return true, false
+		}
+	}
+	for _, k := range b.Required {
+		if a.forbidsKey(k) {
+			return true, false
+		}
+	}
+	for _, k := range a.Required {
+		if !b.RequiredSet[k] {
+			continue
+		}
+		if disjointStringSlices(a.EnumStrings[k], b.EnumStrings[k]) {
+			return true, false
+		}
+	}
+	for _, k := range a.Required {
+		if !b.RequiredSet[k] {
+			continue
+		}
+		ka, oka := a.PropKinds[k]
+		kb, okb := b.PropKinds[k]
+		if oka && okb && ka != kb {
+			return true, true
+		}
+	}
+	return false, false
+}
+
+// validateOneOfUnion verifies that every branch of u uses only sound necessary
+// conditions and that every pair of branches is provably disjoint at
+// generation time. It also returns whether any pair relies on property-kind
+// separation.
+func validateOneOfUnion(u *JsonSubSchema) ([]*oneOfBranchProfile, bool, error) {
+	uLabel := schemaLabel(u)
+	profiles := make([]*oneOfBranchProfile, 0, len(u.OneOf.Items))
+	for _, item := range u.OneOf.Items {
+		p, err := buildOneOfBranchProfile(uLabel, item)
+		if err != nil {
+			return nil, false, err
+		}
+		profiles = append(profiles, p)
+	}
+	needsPropKind := false
+	for i := 0; i < len(profiles); i++ {
+		for j := i + 1; j < len(profiles); j++ {
+			sep, pk := branchesSeparated(profiles[i], profiles[j])
+			if !sep {
+				return nil, false, fmt.Errorf(
+					"oneOf union %s: cannot prove branches %s and %s are disjoint (need different JSON kinds, a key required by one and forbidden by the other, or a shared required key with disjoint string const/enum values or different JSON kinds)",
+					uLabel, profiles[i].Label, profiles[j].Label,
+				)
+			}
+			if pk {
+				needsPropKind = true
+			}
+		}
+	}
+	return profiles, needsPropKind, nil
+}
+
+// validateOneOfUnions proves every oneOf schema in the schema set is supported
+// and pairwise disjoint before generating Go code.
+func validateOneOfUnions(schemaSet *SchemaSet) error {
+	urls := make([]string, 0, len(schemaSet.all))
+	for u, s := range schemaSet.all {
+		if s != nil && s.OneOf != nil && len(s.OneOf.Items) > 0 {
+			urls = append(urls, u)
+		}
+	}
+	sort.Strings(urls)
+	for _, u := range urls {
+		s := schemaSet.all[u]
+		if _, _, err := validateOneOfUnion(s); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func formatStringSliceLiteral(ss []string) string {
@@ -132,6 +383,38 @@ func formatStringSliceLiteral(ss []string) string {
 		quoted[i] = fmt.Sprintf("%q", s)
 	}
 	return "[]string{" + strings.Join(quoted, ", ") + "}"
+}
+
+func formatStringSliceMapLiteral(m map[string][]string) string {
+	if len(m) == 0 {
+		return "nil"
+	}
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	pairs := make([]string, 0, len(keys))
+	for _, k := range keys {
+		pairs = append(pairs, fmt.Sprintf("%q: %s", k, formatStringSliceLiteral(m[k])))
+	}
+	return "map[string][]string{" + strings.Join(pairs, ", ") + "}"
+}
+
+func formatStringMapLiteral(m map[string]string) string {
+	if len(m) == 0 {
+		return "nil"
+	}
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	pairs := make([]string, 0, len(keys))
+	for _, k := range keys {
+		pairs = append(pairs, fmt.Sprintf("%q: %q", k, m[k]))
+	}
+	return "map[string]string{" + strings.Join(pairs, ", ") + "}"
 }
 
 func oneOfImplementors(schemaSet *SchemaSet, extraPackages StringSet) string {
@@ -164,31 +447,73 @@ func oneOfImplementors(schemaSet *SchemaSet, extraPackages StringSet) string {
 
 	var b strings.Builder
 	needsObjectHelper := false
+	needsPropKindHelper := false
+	unionProfiles := make(map[*JsonSubSchema][]*oneOfBranchProfile, len(unions))
+	unionNeedsPropKind := make(map[*JsonSubSchema]bool, len(unions))
+
 	for _, u := range unions {
-		for _, item := range u.OneOf.Items {
-			if *item.TargetSchema().Type == "object" {
+		profiles, pk, err := validateOneOfUnion(u)
+		if err != nil {
+			continue
+		}
+		unionProfiles[u] = profiles
+		unionNeedsPropKind[u] = pk
+		if pk {
+			needsPropKindHelper = true
+		}
+		for _, p := range profiles {
+			if p.Kind == "object" {
 				needsObjectHelper = true
-				break
 			}
 		}
 	}
 
 	if needsObjectHelper {
 		extraPackages["\"slices\""] = true
-		b.WriteString(`
-func matchOneOfObject(raw map[string]json.RawMessage, required []string, allowed []string, constStrings map[string]string) bool {
+		if needsPropKindHelper {
+			b.WriteString(`
+func jsonValueKind(raw json.RawMessage) string {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 {
+		return ""
+	}
+	switch trimmed[0] {
+	case '"':
+		return "string"
+	case 't', 'f':
+		return "boolean"
+	case '-', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':
+		return "number"
+	case '{':
+		return "object"
+	case '[':
+		return "array"
+	case 'n':
+		return "null"
+	default:
+		return ""
+	}
+}
+
+func matchOneOfObject(raw map[string]json.RawMessage, required []string, allowed []string, enumStrings map[string][]string, propKinds map[string]string) bool {
 	for _, k := range required {
 		if _, exists := raw[k]; !exists {
 			return false
 		}
 	}
-	for k, want := range constStrings {
+	for k, wantVals := range enumStrings {
 		v, exists := raw[k]
 		if !exists {
 			return false
 		}
 		var got string
-		if err := json.Unmarshal(v, &got); err != nil || got != want {
+		if err := json.Unmarshal(v, &got); err != nil || !slices.Contains(wantVals, got) {
+			return false
+		}
+	}
+	for k, wantKind := range propKinds {
+		v, exists := raw[k]
+		if !exists || jsonValueKind(v) != wantKind {
 			return false
 		}
 	}
@@ -202,34 +527,62 @@ func matchOneOfObject(raw map[string]json.RawMessage, required []string, allowed
 	return true
 }
 `)
+		} else {
+			b.WriteString(`
+func matchOneOfObject(raw map[string]json.RawMessage, required []string, allowed []string, enumStrings map[string][]string) bool {
+	for _, k := range required {
+		if _, exists := raw[k]; !exists {
+			return false
+		}
+	}
+	for k, wantVals := range enumStrings {
+		v, exists := raw[k]
+		if !exists {
+			return false
+		}
+		var got string
+		if err := json.Unmarshal(v, &got); err != nil || !slices.Contains(wantVals, got) {
+			return false
+		}
+	}
+	if allowed != nil {
+		for k := range raw {
+			if !slices.Contains(allowed, k) {
+				return false
+			}
+		}
+	}
+	return true
+}
+`)
+		}
 	}
 
 	for _, u := range unions {
 		unionName := u.TypeName
 		markerMethod := "is" + unionName
+		profiles := unionProfiles[u]
 
-		for _, item := range u.OneOf.Items {
-			bt := item.TargetSchema()
-			if *bt.Type == "object" {
-				fmt.Fprintf(&b, "\nfunc (*%s) %s() {}\n", bt.TypeName, markerMethod)
+		for _, p := range profiles {
+			if p.Kind == "object" {
+				fmt.Fprintf(&b, "\nfunc (*%s) %s() {}\n", p.Schema.TypeName, markerMethod)
 			} else {
-				fmt.Fprintf(&b, "\nfunc (%s) %s() {}\n", bt.TypeName, markerMethod)
+				fmt.Fprintf(&b, "\nfunc (%s) %s() {}\n", p.Schema.TypeName, markerMethod)
 			}
 		}
 
 		var stringBranch, boolBranch, numberBranch *JsonSubSchema
-		var objectBranches []*JsonSubSchema
-		for _, item := range u.OneOf.Items {
-			bt := item.TargetSchema()
-			switch *bt.Type {
+		var objectProfiles []*oneOfBranchProfile
+		for _, p := range profiles {
+			switch p.Kind {
 			case "string":
-				stringBranch = bt
+				stringBranch = p.Schema
 			case "boolean":
-				boolBranch = bt
-			case "integer", "number":
-				numberBranch = bt
+				boolBranch = p.Schema
+			case "number":
+				numberBranch = p.Schema
 			case "object":
-				objectBranches = append(objectBranches, bt)
+				objectProfiles = append(objectProfiles, p)
 			}
 		}
 
@@ -268,7 +621,7 @@ func matchOneOfObject(raw map[string]json.RawMessage, required []string, allowed
 			b.WriteString("\t}\n")
 		}
 
-		if len(objectBranches) > 0 {
+		if len(objectProfiles) > 0 {
 			b.WriteString("\tif trimmed[0] != '{' {\n")
 			fmt.Fprintf(&b, "\t\treturn nil, fmt.Errorf(\"cannot unmarshal %%s into %s\", string(trimmed))\n", unionName)
 			b.WriteString("\t}\n")
@@ -279,33 +632,28 @@ func matchOneOfObject(raw map[string]json.RawMessage, required []string, allowed
 			b.WriteString("\tmatched := \"\"\n")
 			b.WriteString("\tmatchCount := 0\n")
 
-			for _, ob := range objectBranches {
-				req := append([]string(nil), ob.Required...)
-				sort.Strings(req)
-				noExtra := ob.AdditionalProperties != nil && ob.AdditionalProperties.Boolean != nil && !*ob.AdditionalProperties.Boolean
+			for _, op := range objectProfiles {
 				allowedLit := "nil"
-				if noExtra && ob.Properties != nil {
-					if len(ob.Properties.SortedPropertyNames) == 0 {
+				if op.ClosedKeys {
+					if len(op.Allowed) == 0 {
 						allowedLit = "[]string{}"
 					} else {
-						allowedLit = formatStringSliceLiteral(ob.Properties.SortedPropertyNames)
+						allowedLit = formatStringSliceLiteral(op.Allowed)
 					}
 				}
-				var constPairs []string
-				for _, k := range req {
-					if prop, hasProp := ob.Properties.Properties[k]; hasProp {
-						if want, isConst := singleStringConst(prop); isConst {
-							constPairs = append(constPairs, fmt.Sprintf("%q: %q", k, want))
-						}
+				enumLit := formatStringSliceMapLiteral(op.EnumStrings)
+				if needsPropKindHelper {
+					var pkMap map[string]string
+					if unionNeedsPropKind[u] {
+						pkMap = op.PropKinds
 					}
+					fmt.Fprintf(&b, "\tif matchOneOfObject(raw, %s, %s, %s, %s) {\n",
+						formatStringSliceLiteral(op.Required), allowedLit, enumLit, formatStringMapLiteral(pkMap))
+				} else {
+					fmt.Fprintf(&b, "\tif matchOneOfObject(raw, %s, %s, %s) {\n",
+						formatStringSliceLiteral(op.Required), allowedLit, enumLit)
 				}
-				constLit := "nil"
-				if len(constPairs) > 0 {
-					constLit = "map[string]string{" + strings.Join(constPairs, ", ") + "}"
-				}
-
-				fmt.Fprintf(&b, "\tif matchOneOfObject(raw, %s, %s, %s) {\n", formatStringSliceLiteral(req), allowedLit, constLit)
-				fmt.Fprintf(&b, "\t\tmatched = %q\n", ob.TypeName)
+				fmt.Fprintf(&b, "\t\tmatched = %q\n", op.Schema.TypeName)
 				b.WriteString("\t\tmatchCount++\n")
 				b.WriteString("\t}\n")
 			}
@@ -315,9 +663,9 @@ func matchOneOfObject(raw map[string]json.RawMessage, required []string, allowed
 			fmt.Fprintf(&b, "\t\treturn nil, errors.New(\"cannot unmarshal %s: no oneOf variant matched\")\n", unionName)
 			b.WriteString("\tcase 1:\n")
 			b.WriteString("\t\tswitch matched {\n")
-			for _, ob := range objectBranches {
-				fmt.Fprintf(&b, "\t\tcase %q:\n", ob.TypeName)
-				fmt.Fprintf(&b, "\t\t\tvar v %s\n", ob.TypeName)
+			for _, op := range objectProfiles {
+				fmt.Fprintf(&b, "\t\tcase %q:\n", op.Schema.TypeName)
+				fmt.Fprintf(&b, "\t\t\tvar v %s\n", op.Schema.TypeName)
 				b.WriteString("\t\t\tif err := json.Unmarshal(trimmed, &v); err != nil {\n")
 				b.WriteString("\t\t\t\treturn nil, err\n")
 				b.WriteString("\t\t\t}\n")

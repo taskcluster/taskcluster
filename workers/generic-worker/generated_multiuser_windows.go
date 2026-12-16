@@ -665,19 +665,19 @@ type (
 	}
 )
 
-func matchOneOfObject(raw map[string]json.RawMessage, required []string, allowed []string, constStrings map[string]string) bool {
+func matchOneOfObject(raw map[string]json.RawMessage, required []string, allowed []string, enumStrings map[string][]string) bool {
 	for _, k := range required {
 		if _, exists := raw[k]; !exists {
 			return false
 		}
 	}
-	for k, want := range constStrings {
+	for k, wantVals := range enumStrings {
 		v, exists := raw[k]
 		if !exists {
 			return false
 		}
 		var got string
-		if err := json.Unmarshal(v, &got); err != nil || got != want {
+		if err := json.Unmarshal(v, &got); err != nil || !slices.Contains(wantVals, got) {
 			return false
 		}
 	}
@@ -807,7 +807,7 @@ func UnmarshalMount(data []byte) (Mount, error) {
 		matched = "WritableDirectoryCache"
 		matchCount++
 	}
-	if matchOneOfObject(raw, []string{"content", "directory", "format"}, []string{"content", "directory", "format"}, nil) {
+	if matchOneOfObject(raw, []string{"content", "directory", "format"}, []string{"content", "directory", "format"}, map[string][]string{"format": []string{"7z", "rar", "tar", "tar.br", "tar.bz2", "tar.gz", "tar.lz", "tar.lz4", "tar.mz", "tar.sz", "tar.xz", "tar.zst", "tar.zz", "zip"}}) {
 		matched = "ReadOnlyDirectory"
 		matchCount++
 	}

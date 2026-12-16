@@ -227,19 +227,19 @@ type (
 	}
 )
 
-func matchOneOfObject(raw map[string]json.RawMessage, required []string, allowed []string, constStrings map[string]string) bool {
+func matchOneOfObject(raw map[string]json.RawMessage, required []string, allowed []string, enumStrings map[string][]string) bool {
 	for _, k := range required {
 		if _, exists := raw[k]; !exists {
 			return false
 		}
 	}
-	for k, want := range constStrings {
+	for k, wantVals := range enumStrings {
 		v, exists := raw[k]
 		if !exists {
 			return false
 		}
 		var got string
-		if err := json.Unmarshal(v, &got); err != nil || got != want {
+		if err := json.Unmarshal(v, &got); err != nil || !slices.Contains(wantVals, got) {
 			return false
 		}
 	}
@@ -283,15 +283,15 @@ func UnmarshalDockerImage(data []byte) (DockerImage, error) {
 	}
 	matched := ""
 	matchCount := 0
-	if matchOneOfObject(raw, []string{"name", "type"}, []string{"name", "type"}, map[string]string{"type": "docker-image"}) {
+	if matchOneOfObject(raw, []string{"name", "type"}, []string{"name", "type"}, map[string][]string{"type": []string{"docker-image"}}) {
 		matched = "NamedDockerImage"
 		matchCount++
 	}
-	if matchOneOfObject(raw, []string{"namespace", "path", "type"}, []string{"namespace", "path", "type"}, map[string]string{"type": "indexed-image"}) {
+	if matchOneOfObject(raw, []string{"namespace", "path", "type"}, []string{"namespace", "path", "type"}, map[string][]string{"type": []string{"indexed-image"}}) {
 		matched = "IndexedDockerImage"
 		matchCount++
 	}
-	if matchOneOfObject(raw, []string{"path", "taskId", "type"}, []string{"path", "taskId", "type"}, map[string]string{"type": "task-image"}) {
+	if matchOneOfObject(raw, []string{"path", "taskId", "type"}, []string{"path", "taskId", "type"}, map[string][]string{"type": []string{"task-image"}}) {
 		matched = "DockerImageArtifact"
 		matchCount++
 	}

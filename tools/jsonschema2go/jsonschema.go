@@ -1043,6 +1043,11 @@ func (job *Job) Execute() (*Result, error) {
 	if job.SkipCodeGen {
 		return job.result, err
 	}
+	if job.EnableOneOf {
+		if err := validateOneOfUnions(job.result.SchemaSet); err != nil {
+			return nil, err
+		}
+	}
 	types, extraPackages, rawMessageTypes := generateGoTypes(job.DisableNestedStructs, job.EnableDefaults, job.EnableOneOf, job.result.SchemaSet)
 	oneOfCode := ""
 	if job.EnableOneOf {
