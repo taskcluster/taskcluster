@@ -165,21 +165,29 @@ if configure_task not in task_transforms._transforms:
 
 
 def add_pnpm_cache_env(config, tasks):
-    """Keep the pnpm store and corepack's pnpm download in the checkout cache,
-    so tasks reuse them rather than downloading every package. Both sit outside
-    the repository clone, so `git clean` and `git status` ignore them."""
+    """Reuse the pnpm store in Taskgraph's level-scoped checkout caches."""
+    # Untrusted PRs can write any taskcluster-level-1-* cache. Trusted PRs
+    # and approved comments also run at level 1, so use task-local defaults
+    # for them even if the cache name could include the event type.
+    protected = config.params["level"] == "3"
+    if not protected and config.params["tasks_for"] != UNTRUSTED_PULL_REQUEST:
+        yield from tasks
+        return
+
     for task in tasks:
         worker = task.get("worker") or {}
         caches = worker.get("caches", [])
         if any(cache.get("mount-point") == CHECKOUT_CACHE_DIR for cache in caches):
             env = worker.setdefault("env", {})
             env["PNPM_CONFIG_STORE_DIR"] = f"{CHECKOUT_CACHE_DIR}/.pnpm-store"
-            env["COREPACK_HOME"] = f"{CHECKOUT_CACHE_DIR}/corepack"
+            # Never reuse downloaded executables across untrusted forks.
+            if protected:
+                env["COREPACK_HOME"] = f"{CHECKOUT_CACHE_DIR}/corepack"
         yield task
 
 
-# Like configure_task, apply this to every kind, so a kind that mounts the
-# checkout cache gets the pnpm cache without listing a transform.
+# Like configure_task, apply this to every kind, so eligible tasks
+# get the pnpm cache without listing a transform.
 if add_pnpm_cache_env not in task_transforms._transforms:
     task_transforms._transforms.insert(0, add_pnpm_cache_env)
 

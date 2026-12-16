@@ -6,6 +6,8 @@ steps:
       - -c
       - docker pull ${_DEPLOY_IMAGE_NAME}:latest || exit 0
   - name: gcr.io/cloud-builders/docker
+    env:
+      - DOCKER_BUILDKIT=1
     args:
       - build
       - --build-arg

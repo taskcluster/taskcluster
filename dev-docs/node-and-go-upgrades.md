@@ -103,9 +103,8 @@ additional steps are needed.
 To update the node version:
 
 * Install the new node version, such as `nvm install --lts`
-* Install [corepack](https://github.com/nodejs/corepack), which Node.js no
-  longer bundles: `npm install -g corepack@$(cat .corepack-version)`. To bump
-  corepack too, edit `.corepack-version` first.
+* If you are also upgrading Corepack, edit `.corepack-version` first.
+* [Install Corepack and enable pnpm](development-process.md#node) for the new Node.js version.
 * Update `package.json`
 * Run `pnpm generate`
 * Run `pnpm install`

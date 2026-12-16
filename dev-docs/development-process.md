@@ -13,13 +13,17 @@ You will probably be working on only one of these pieces, so read carefully belo
 You will need Node version 26.15.0 installed.
 We recommend using https://github.com/nvm-sh/nvm to support installing multiple Node versions.
 
-We use `pnpm` to run most development commands. The repository pins its pnpm
-version, and [corepack](https://github.com/nodejs/corepack) runs that version.
-Node.js no longer bundles corepack, so install the version in `.corepack-version`:
+We use [pnpm](https://pnpm.io/) to install dependencies and run development commands.
+From the repository root, install the pinned version of [Corepack](https://github.com/nodejs/corepack) and enable pnpm.
 
 ```sh
 npm install -g corepack@$(cat .corepack-version)
+corepack enable pnpm
+pnpm --version
 ```
+
+On first use, Corepack downloads the pnpm version pinned in the `packageManager` field of `package.json`.
+Check that `pnpm --version` prints that version, then [install the repository dependencies](#node-dependency-installation).
 
 ### Go
 
