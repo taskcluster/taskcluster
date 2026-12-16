@@ -88,7 +88,9 @@ func TestAbortedCommandIsNotStarted(t *testing.T) {
 func stopLookupWhenStarted(t *testing.T, f func()) {
 	t.Helper()
 	timeout, started := lookUpProgramTimeout, lookUpProgramStarted
-	lookUpProgramTimeout = time.Hour
+	// Long enough that the abort, not the timeout, stops the lookup, but
+	// short enough that a regression fails rather than hangs.
+	lookUpProgramTimeout = time.Minute
 	lookUpProgramStarted = func(p *os.Process) {
 		if err := p.Signal(syscall.SIGSTOP); err != nil {
 			t.Errorf("could not stop lookup process: %v", err)
@@ -131,7 +133,7 @@ func TestCommandAbortedDuringLookupIsNotStarted(t *testing.T) {
 	task := &TaskRun{Commands: []*process.Command{cmd}}
 	start := time.Now()
 	task.resolveCommandProgram(0)
-	if d := time.Since(start); d > 30*time.Second {
+	if d := time.Since(start); d > 30*time.Second || (cmd.Err != nil && strings.Contains(cmd.Err.Error(), "timed out")) {
 		t.Fatalf("expected the lookup to stop when the task was aborted, but it took %v", d)
 	}
 	if cmd.Err == nil || !strings.Contains(cmd.Err.Error(), "aborted") {
