@@ -699,13 +699,13 @@ builder.declare(
 
     if (fromStr) {
       from = new Date(fromStr);
-      if (isNaN(from.getTime())) {
+      if (Number.isNaN(from.getTime())) {
         return res.reportError('InputError', 'Invalid `from` datetime', {});
       }
     }
     if (toStr) {
       to = new Date(toStr);
-      if (isNaN(to.getTime())) {
+      if (Number.isNaN(to.getTime())) {
         return res.reportError('InputError', 'Invalid `to` datetime', {});
       }
     }
