@@ -13,6 +13,7 @@ import (
 	"github.com/taskcluster/taskcluster/v119/clients/client-go/tcqueue"
 	"github.com/taskcluster/taskcluster/v119/internal/safefs"
 	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/gwconfig"
+	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/process"
 	gwruntime "github.com/taskcluster/taskcluster/v119/workers/generic-worker/runtime"
 )
 
@@ -147,4 +148,9 @@ func copyTestKey(t *testing.T, src, dir string) string {
 func keysTestDir(t *testing.T) string {
 	t.Helper()
 	return trustedKeysDir(t)
+}
+
+// newCommandAsTaskUser creates a command that runs as the task user.
+func newCommandAsTaskUser(commandLine []string, workingDirectory string, env []string, pd *process.PlatformData) (*process.Command, error) {
+	return process.NewCommand(commandLine, workingDirectory, env, pd)
 }
