@@ -166,20 +166,19 @@ if configure_task not in task_transforms._transforms:
 
 def add_pnpm_cache_env(config, tasks):
     """Reuse the pnpm store in Taskgraph's level-scoped checkout caches."""
-    # Untrusted PRs can write any taskcluster-level-1-* cache. Trusted PRs
-    # and approved comments also run at level 1, so use task-local defaults
-    # for them even if the cache name could include the event type.
+    # Untrusted PRs can write any level-1 cache. On a separate checkout
+    # filesystem pnpm defaults to a store at the mount root, so trusted PRs
+    # and approved comments must explicitly select a task-local store.
     protected = config.params["level"] == "3"
-    if not protected and config.params["tasks_for"] != UNTRUSTED_PULL_REQUEST:
-        yield from tasks
-        return
+    share_store = protected or config.params["tasks_for"] == UNTRUSTED_PULL_REQUEST
+    store_root = CHECKOUT_CACHE_DIR if share_store else "/builds/worker"
 
     for task in tasks:
         worker = task.get("worker") or {}
         caches = worker.get("caches", [])
         if any(cache.get("mount-point") == CHECKOUT_CACHE_DIR for cache in caches):
             env = worker.setdefault("env", {})
-            env["PNPM_CONFIG_STORE_DIR"] = f"{CHECKOUT_CACHE_DIR}/.pnpm-store"
+            env["PNPM_CONFIG_STORE_DIR"] = f"{store_root}/.pnpm-store"
             # Never reuse downloaded executables across untrusted forks.
             if protected:
                 env["COREPACK_HOME"] = f"{CHECKOUT_CACHE_DIR}/corepack"

@@ -485,10 +485,17 @@ def check_package_manager_caches(tasks, graph_name, level, trusted):
             checked += 1
             if not name.startswith(f"taskcluster-level-{level}-"):
                 raise RuntimeError(f"{graph_name} task {label} uses the wrong cache: {name}")
-            expected_store = level == 3 or not trusted
-            for key, shared in (("PNPM_CONFIG_STORE_DIR", expected_store), ("COREPACK_HOME", level == 3)):
-                if Path(env.get(key, "")).is_relative_to(checkout) != shared:
-                    raise RuntimeError(f"{graph_name} task {label} has unexpected {key}: {env.get(key)}")
+            expected_env = {
+                "PNPM_CONFIG_STORE_DIR": (
+                    "/builds/worker/.pnpm-store" if level == 1 and trusted else f"{checkout}/.pnpm-store"
+                ),
+                "COREPACK_HOME": f"{checkout}/corepack" if level == 3 else None,
+            }
+            for key, expected in expected_env.items():
+                if env.get(key) != expected:
+                    raise RuntimeError(
+                        f"{graph_name} task {label} has {key}={env.get(key)!r}, expected {expected!r}"
+                    )
     if not checked:
         raise RuntimeError(f"{graph_name} has no checkout caches")
 
