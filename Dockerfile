@@ -1,40 +1,29 @@
+# syntax=docker/dockerfile:1.20
+
 ##
 # Build /app
 
 FROM node:26.15.0 AS build
 
-RUN mkdir -p /base/cache
-ENV YARN_CACHE_FOLDER=/base/cache
+RUN npm install -g pnpm@12.29.0
 
-# prepare top level dependencies
-RUN mkdir -p /base/yarn
-COPY /yarn.lock /.yarnrc.yml /package.json /base/yarn/
-COPY /.yarn /base/yarn/.yarn/
-# prepare ui dependencies
-RUN mkdir -p /base/yarn-ui
-COPY /ui/yarn.lock /.yarnrc.yml /ui/package.json /base/yarn-ui/
-COPY /.yarn /base/yarn-ui/.yarn/
-# prepare clients/client dependencies
-RUN mkdir -p /base/yarn-client
-COPY /clients/client/yarn.lock /.yarnrc.yml /clients/client/package.json /base/yarn-client/
-COPY /.yarn /base/yarn-client/.yarn/
-
-# install all dependencies
-WORKDIR /base/yarn-client
-RUN npm install -g corepack@0.37.0 && \
-    yarn workspaces focus --all --production
-WORKDIR /base/yarn
-RUN yarn workspaces focus --all --production
-WORKDIR /base/yarn-ui
-RUN yarn install --immutable && \
-    mkdir -p /base/app/ui /base/app/clients/client && \
-    cp -r /base/yarn/node_modules /base/app/ && \
-    cp -r /base/yarn-ui/node_modules /base/app/ui/ && \
-    cp -r /base/yarn-client/node_modules /base/app/clients/client/
+# install dependencies before copying the source, so source changes reuse this
+# layer; clients/client is installed here rather than by the root preinstall
+# script, and the services do not need the infrastructure/tooling dependencies
+WORKDIR /base/app
+COPY --parents \
+    package.json pnpm-lock.yaml pnpm-workspace.yaml \
+    db/package.json libraries/*/package.json services/*/package.json \
+    infrastructure/tooling/package.json \
+    ui/package.json ui/pnpm-lock.yaml ui/pnpm-workspace.yaml \
+    clients/client/package.json clients/client/pnpm-lock.yaml clients/client/pnpm-workspace.yaml \
+    ./
+RUN cd /base/app/clients/client && pnpm install --frozen-lockfile --prod && \
+    cd /base/app && pnpm install --frozen-lockfile --prod --ignore-scripts --filter '!@taskcluster/tooling' && \
+    cd /base/app/ui && pnpm install --frozen-lockfile
 
 # copy the repository into the image, including the entrypoint
-WORKDIR /base/app
-COPY . /base/app
+COPY --exclude=.git . /base/app
 RUN chmod +x entrypoint
 
 # Write out the DockerFlow-compatible version.json file
@@ -47,12 +36,11 @@ fi
 
 # Build the UI and discard everything else in that directory
 WORKDIR /base/app/ui
-RUN yarn build
+RUN pnpm build
 WORKDIR /base/app
 
 # clean up some unnecessary and potentially large stuff
 RUN /bin/bash -c "\
-    rm -rf .git; \
     rm -rf clients/client-{go,py,web,test}; \
     rm -rf {services,libraries}/*/test; \
     rm -rf db/test db/versions; \
@@ -64,9 +52,10 @@ RUN /bin/bash -c "\
 
 FROM node:26.15.0-alpine AS image
 RUN apk --no-cache add --update bash nginx nginx-mod-http-brotli
-# node:26 images no longer ship yarn; yarn classic defers to the vendored
-# release in .yarnrc.yml's yarnPath
-RUN npm install -g yarn@1.22.22 && npm cache clean --force
+# the entrypoint runs package.json scripts with pnpm. node_modules holds only
+# production dependencies, so stop pnpm from reinstalling before each script
+RUN npm install -g pnpm@12.29.0 && npm cache clean --force
+ENV PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false
 COPY --from=build --chown=1000:1000 /base/app /app
 ENV HOME=/app
 WORKDIR /app

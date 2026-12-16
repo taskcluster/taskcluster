@@ -122,7 +122,7 @@ func formatSourceAndSave(sourceCode []byte, sourceFile string) error {
 
 	// goimports often gets confused about versions based on whatever it finds
 	// in GOPATH, so reset the TC version to the appropriate value.  The version
-	// in the string below will be updated during `yarn release`
+	// in the string below will be updated during `pnpm release`
 	var fixedFixedImports []byte
 	if err == nil {
 		importFixer := regexp.MustCompile(`github\.com/taskcluster/taskcluster/v[0-9]+/`)

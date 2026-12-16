@@ -5,7 +5,7 @@ import { REPO_ROOT } from '../../utils/index.js';
 
 export const tasks = [
   {
-    title: 'Node versions match',
+    title: 'Node and pnpm versions match',
     requires: [],
     provides: [],
     run: async () => {
@@ -14,8 +14,13 @@ export const tasks = [
       const packageJson = JSON.parse(fs.readFileSync(packageJsonFile, 'utf8'));
       const uiPackageJson = JSON.parse(fs.readFileSync(uiPackageJsonFile, 'utf8'));
 
-      // Node version for UI matches the rest of the repo
       assert.equal(packageJson.engines.node, uiPackageJson.engines.node);
+      assert.equal(packageJson.packageManager, uiPackageJson.packageManager);
+
+      // Both Docker stages install pnpm without the Corepack integrity hash.
+      const [pnpm] = packageJson.packageManager.split('+');
+      const dockerfile = fs.readFileSync(path.join(REPO_ROOT, 'Dockerfile'), 'utf8');
+      assert.deepStrictEqual(dockerfile.match(/pnpm@[^\s]+/g), [pnpm, pnpm]);
     },
   },
 ];

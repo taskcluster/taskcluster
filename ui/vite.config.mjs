@@ -166,6 +166,9 @@ export default defineConfig(() => ({
   server: {
     port,
     allowedHosts: true,
+    // ui/pnpm-workspace.yaml makes vite treat ui/ as the workspace root, but
+    // the UI imports files from the repository root, such as CHANGELOG.md
+    fs: { allow: [resolve(dir, '..')] },
     proxy: {
       '/login': proxy(proxyTarget),
       '/schemas': proxy(proxyTarget),

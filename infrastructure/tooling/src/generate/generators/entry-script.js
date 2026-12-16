@@ -21,9 +21,9 @@ export const tasks = [
         });
       }
 
-      // Export all yarn scripts to be callable via a container
+      // Export all package.json scripts to be callable via a container
       for (const script of Object.keys(packageJson.scripts)) {
-        procs[`script/${script}`] = `shift; exec yarn run ${script} "\${@}"`;
+        procs[`script/${script}`] = `shift; exec pnpm run ${script} "\${@}"`;
       }
 
       // this script:

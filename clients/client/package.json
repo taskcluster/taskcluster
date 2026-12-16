@@ -18,8 +18,10 @@
     "taskcluster-lib-urls": "^13.0.0"
   },
   "devDependencies": {
+    "error-stack-parser": "^2.0.2",
     "mocha": "^12.0.3",
-    "nock": "^15.0.5"
+    "nock": "^15.0.5",
+    "superagent": "^10.4.2"
   },
   "engines": {
     "node": "^26"

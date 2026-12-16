@@ -35,7 +35,7 @@ go test -tags insecure -count 1 -ldflags "-X github.com/taskcluster/taskcluster/
 go build -tags insecure -ldflags "-X main.revision=$(git rev-parse HEAD)" .
 
 # Full build (both engines, current platform, includes go vet + test compilation)
-bash build.sh -s          # -s skips code generation (use if you already ran yarn generate)
+bash build.sh -s          # -s skips code generation (use if you already ran pnpm generate)
 
 # Full build + tests
 bash build.sh -st         # -s skips codegen, -t runs tests
@@ -67,10 +67,10 @@ golangci-lint run --build-tags multiuser --timeout=5m workers/generic-worker/...
 
 The golangci-lint config is at the repo root (`.golangci.yml`). Required version is in `.golangci-lint-version`.
 
-### yarn generate
+### pnpm generate
 
 Required when changing generic-worker schemas, exit codes, or payload definitions (generates `generated_*.go` files).
-See the root [CLAUDE.md](/CLAUDE.md) for Postgres setup and `yarn generate` instructions.
+See the root [CLAUDE.md](/CLAUDE.md) for Postgres setup and `pnpm generate` instructions.
 
 ## Architecture Notes
 

@@ -8,7 +8,7 @@ Each library should have its own `package.json`, with its `name` property set to
 Dependencies should be listed in this `package.json`, with dev dependencies listed in the `package.json` in the repository root.
 
 The `README.md` file should document the library's API completely, without relying on reference to the source.
-This file will automatically be linked from the `README.md` in the root of the repository, via `yarn generate`.
+This file will automatically be linked from the `README.md` in the root of the repository, via `pnpm generate`.
 
 Library source code should be in a `src` subdirectory.
 No transpilation should be used: write JS that can be interpreted directly by the Node version in use in the repository.
