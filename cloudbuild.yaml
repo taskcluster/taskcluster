@@ -16,7 +16,7 @@ steps:
       - ${_IMAGE_NAME}:${_IMAGE_VERSION}
       - -t
       - ${_IMAGE_NAME}:latest
-      - .
+      - '.'
     id: Build
   - name: gcr.io/cloud-builders/docker
     args:
