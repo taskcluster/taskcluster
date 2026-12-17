@@ -134,6 +134,12 @@ func (c *Command) Execute() *Result {
 	return c.result
 }
 
+// Aborted returns a channel that is closed when Kill is called, even if the
+// process hasn't started.
+func (c *Command) Aborted() <-chan struct{} {
+	return c.abort
+}
+
 func (c *Command) String() string {
 	return fmt.Sprintf("%q", c.Args)
 }

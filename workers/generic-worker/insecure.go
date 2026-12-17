@@ -87,7 +87,7 @@ func (task *TaskRun) newCommandForInteractive(cmd []string, env []string, ctx co
 	if err != nil {
 		return nil, err
 	}
-	resolveProgramAsTaskUser(processCmd.Cmd, task.pd)
+	resolveProgramAsTaskUser(processCmd.Cmd, task.pd, nil)
 	return processCmd.Cmd, nil
 }
 

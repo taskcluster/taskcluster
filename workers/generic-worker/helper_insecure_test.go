@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/gwconfig"
+	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/process"
 	gwruntime "github.com/taskcluster/taskcluster/v119/workers/generic-worker/runtime"
 )
 
@@ -39,4 +40,10 @@ func printEnvVar(varName string) [][]string {
 func keysTestDir(t *testing.T) string {
 	t.Helper()
 	return t.TempDir()
+}
+
+// newCommandAsTaskUser creates a command that runs as the task user. On the
+// insecure engine that is the current user, so pd is not needed.
+func newCommandAsTaskUser(commandLine []string, workingDirectory string, env []string, _ *process.PlatformData) (*process.Command, error) {
+	return process.NewCommand(commandLine, workingDirectory, env)
 }
