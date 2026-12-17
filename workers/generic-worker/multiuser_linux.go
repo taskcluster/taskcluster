@@ -3,9 +3,14 @@
 package main
 
 import (
+	"bytes"
+	"fmt"
 	"log"
+	"os"
+	"strings"
 	"time"
 
+	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/process"
 	gwruntime "github.com/taskcluster/taskcluster/v119/workers/generic-worker/runtime"
 )
 
@@ -37,10 +42,36 @@ func PreRebootSetup(nextTaskUser *gwruntime.OSUser) {
 }
 
 func waitForTaskUserSession(ctx *TaskContext) error {
-	return gwruntime.WaitForLoginCompletion(5*time.Minute, ctx.User.Name)
+	if os.Getenv("GW_SESSION_AGENT") != "1" {
+		return gwruntime.WaitForLoginCompletion(5*time.Minute, ctx.User.Name)
+	}
+	pd, err := process.TaskUserPlatformData(ctx.User, false)
+	if err != nil {
+		return err
+	}
+	deadline := time.Now().Add(5 * time.Minute)
+	for time.Now().Before(deadline) {
+		cmd, err := process.NewCommand([]string{"/usr/bin/id", "-un"}, ctx.TaskDir, []string{}, pd)
+		if err == nil {
+			var out bytes.Buffer
+			cmd.Stdout = &out
+			if cmd.Execute().Succeeded() && strings.TrimSpace(out.String()) == ctx.User.Name {
+				return nil
+			}
+		}
+		time.Sleep(2 * time.Second)
+	}
+	return fmt.Errorf("session agent for %s not ready", ctx.User.Name)
 }
 
 func platformTargets(arguments map[string]any) ExitCode {
+	if arguments["launch-agent"] == true {
+		if err := launchAgent(); err != nil {
+			log.Printf("Cannot launch session agent: %v", err)
+			return 83
+		}
+		return 0
+	}
 	log.Print("Internal error - no target found to run, yet command line parsing successful")
 	return INTERNAL_ERROR
 }
