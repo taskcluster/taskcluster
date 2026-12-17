@@ -1,21 +1,96 @@
 package genericworker
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"log"
+	"os"
 	"os/user"
+	"path/filepath"
 	"time"
 
 	"github.com/Microsoft/go-winio"
 	"github.com/taskcluster/taskcluster/v119/tools/worker-runner/run"
 	"github.com/taskcluster/taskcluster/v119/tools/workerproto"
+	"golang.org/x/sys/windows/registry"
 	"golang.org/x/sys/windows/svc"
 	"golang.org/x/sys/windows/svc/mgr"
 )
 
 func newServiceRunMethod() (runMethod, error) {
 	return &serviceRunMethod{}, nil
+}
+
+// servicePrograms returns the programs the named service runs: the program
+// of its command line and, for an NSSM service (one with an NSSM
+// Application setting, whatever its program is called), the program NSSM
+// runs, since NSSM starts it with the service's account.
+func servicePrograms(name string) ([]string, error) {
+	m, err := mgr.Connect()
+	if err != nil {
+		return nil, fmt.Errorf("error opening service manager: %s", err)
+	}
+	defer func() { _ = m.Disconnect() }()
+	s, err := m.OpenService(name)
+	if err != nil {
+		return nil, fmt.Errorf("error getting service %s: %s", name, err)
+	}
+	defer s.Close()
+	config, err := s.Config()
+	if err != nil {
+		return nil, fmt.Errorf("error reading configuration of service %s: %s", name, err)
+	}
+	cmdline, err := registry.ExpandString(config.BinaryPathName)
+	if err != nil {
+		return nil, fmt.Errorf("error expanding command line %q of service %s: %s", config.BinaryPathName, name, err)
+	}
+	program, err := programFromCommandLine(cmdline, isFile)
+	if err != nil {
+		return nil, fmt.Errorf("service %s: %w", name, err)
+	}
+	programs := []string{program}
+	app, err := nssmApplication(name)
+	if err != nil {
+		return nil, err
+	}
+	if app != "" {
+		programs = append(programs, app)
+	}
+	return programs, nil
+}
+
+// nssmApplication returns the program NSSM runs for the named service, or ""
+// if it has no NSSM Application setting.
+func nssmApplication(name string) (string, error) {
+	k, err := registry.OpenKey(registry.LOCAL_MACHINE, `SYSTEM\CurrentControlSet\Services\`+name+`\Parameters`, registry.QUERY_VALUE)
+	if errors.Is(err, registry.ErrNotExist) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("error reading parameters of service %s: %s", name, err)
+	}
+	defer k.Close()
+	raw, _, err := k.GetStringValue("Application")
+	if errors.Is(err, registry.ErrNotExist) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("error reading NSSM Application of service %s: %s", name, err)
+	}
+	app, err := registry.ExpandString(raw)
+	if err != nil {
+		return "", fmt.Errorf("error expanding NSSM Application %q of service %s: %s", raw, name, err)
+	}
+	if !filepath.IsAbs(app) {
+		return "", fmt.Errorf("NSSM Application %q of service %s must be an absolute path", app, name)
+	}
+	return app, nil
+}
+
+func isFile(path string) bool {
+	fi, err := os.Stat(path)
+	return err == nil && fi.Mode().IsRegular()
 }
 
 type serviceRunMethod struct {

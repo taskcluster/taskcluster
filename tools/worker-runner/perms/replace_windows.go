@@ -97,8 +97,8 @@ func createPrivate(filename string, forService bool) (*os.File, error) {
 	}
 
 	// Set the same security information again, through the handle, so that it
-	// is stored exactly as makePrivateToOwner stores it, and so passes
-	// verifyPrivateToOwner.
+	// is stored exactly as OWNER_ONLY_SDDL (or SERVICE_SDDL) reads back, and so
+	// passes verifyPrivateToOwner.
 	err = windows.SetSecurityInfo(
 		handle,
 		windows.SE_FILE_OBJECT,
