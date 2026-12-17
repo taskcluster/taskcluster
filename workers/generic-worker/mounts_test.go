@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -28,11 +27,8 @@ func TestMissingScopes(t *testing.T) {
 	mounts := []MountEntry{
 		// requires scope "queue:get-artifact:SampleArtifacts/_/X.txt"
 		&FileMount{
-			File: filepath.Join("preloaded", "Mr X.txt"),
-			Content: json.RawMessage(`{
-				"taskId":   "` + taskID + `",
-				"artifact": "SampleArtifacts/_/X.txt"
-			}`),
+			File:    filepath.Join("preloaded", "Mr X.txt"),
+			Content: &ArtifactContent{TaskID: taskID, Artifact: "SampleArtifacts/_/X.txt"},
 		},
 		// requires scope "generic-worker:cache:tc-test-cache-1"
 		&WritableDirectoryCache{
@@ -72,10 +68,7 @@ func TestMissingMountsDependency(t *testing.T) {
 		&FileMount{
 			File: filepath.Join("preloaded", "Mr X.txt"),
 			// Pretend task
-			Content: json.RawMessage(`{
-				"taskId":   "` + pretendTaskID + `",
-				"artifact": "SampleArtifacts/_/X.txt"
-			}`),
+			Content: &ArtifactContent{TaskID: pretendTaskID, Artifact: "SampleArtifacts/_/X.txt"},
 		},
 		// requires scope "generic-worker:cache:tc-test-cache-1"
 		&WritableDirectoryCache{
@@ -123,11 +116,8 @@ func TestCorruptZipDoesntCrashWorker(t *testing.T) {
 		// requires scope "queue:get-artifact:SampleArtifacts/_/X.txt"
 		&ReadOnlyDirectory{
 			Directory: ".",
-			Content: json.RawMessage(`{
-				"taskId":   "` + taskID + `",
-				"artifact": "SampleArtifacts/_/X.txt"
-			}`),
-			Format: "zip",
+			Content:   &ArtifactContent{TaskID: taskID, Artifact: "SampleArtifacts/_/X.txt"},
+			Format:    "zip",
 		},
 	}
 
@@ -171,11 +161,8 @@ func TestNonExistentArtifact(t *testing.T) {
 		// requires scope "queue:get-artifact:SampleArtifacts/_/X.txt"
 		&ReadOnlyDirectory{
 			Directory: ".",
-			Content: json.RawMessage(`{
-				"taskId":   "` + taskID + `",
-				"artifact": "SampleArtifacts/_/non-existent-artifact.txt"
-			}`),
-			Format: "zip",
+			Content:   &ArtifactContent{TaskID: taskID, Artifact: "SampleArtifacts/_/non-existent-artifact.txt"},
+			Format:    "zip",
 		},
 	}
 
@@ -287,12 +274,8 @@ func TestInvalidSHA256(t *testing.T) {
 			Mounts: []MountEntry{
 				&ReadOnlyDirectory{
 					Directory: "unknown_issuer_app_1",
-					Content: json.RawMessage(`{
-						"taskId":   "` + taskID + `",
-						"artifact": "public/build/unknown_issuer_app_1.zip",
-						"sha256":   "9263625672993742f0916f7a22b4d9924ed0327f2e02edd18456c0c4e5876850"
-					}`),
-					Format: "zip",
+					Content:   &ArtifactContent{TaskID: taskID, Artifact: "public/build/unknown_issuer_app_1.zip", SHA256: "9263625672993742f0916f7a22b4d9924ed0327f2e02edd18456c0c4e5876850"},
+					Format:    "zip",
 				},
 			},
 			Dependencies: []string{
@@ -365,12 +348,8 @@ func TestValidSHA256(t *testing.T) {
 			Mounts: []MountEntry{
 				&ReadOnlyDirectory{
 					Directory: "unknown_issuer_app_1",
-					Content: json.RawMessage(`{
-						"taskId":   "` + taskID + `",
-						"artifact": "public/build/unknown_issuer_app_1.zip",
-						"sha256":   "625554ec8ce731e486a5fb904f3331d18cf84a944dd9e40c19550686d4e8492e"
-					}`),
-					Format: "zip",
+					Content:   &ArtifactContent{TaskID: taskID, Artifact: "public/build/unknown_issuer_app_1.zip", SHA256: "625554ec8ce731e486a5fb904f3331d18cf84a944dd9e40c19550686d4e8492e"},
+					Format:    "zip",
 				},
 			},
 			Dependencies: []string{
@@ -411,11 +390,8 @@ func TestFileMountNoSHA256(t *testing.T) {
 			Test: t,
 			Mounts: []MountEntry{
 				&FileMount{
-					File: t.Name(),
-					Content: json.RawMessage(`{
-						"taskId":   "` + taskID + `",
-						"artifact": "public/build/unknown_issuer_app_1.zip"
-					}`),
+					File:    t.Name(),
+					Content: &ArtifactContent{TaskID: taskID, Artifact: "public/build/unknown_issuer_app_1.zip"},
 				},
 			},
 			Dependencies: []string{
@@ -464,13 +440,9 @@ func TestFileMountWithCompression(t *testing.T) {
 			Test: t,
 			Mounts: []MountEntry{
 				&FileMount{
-					File: t.Name(),
-					Content: json.RawMessage(`{
-						"taskId":   "` + taskID + `",
-						"artifact": "public/build/compressed-file-mount.txt.gz",
-						"sha256":	"a37856e8cd10250f76dc076bb03d380b16a870dec31f3461223f753124a4b28a"
-					}`),
-					Format: "gz",
+					File:    t.Name(),
+					Content: &ArtifactContent{TaskID: taskID, Artifact: "public/build/compressed-file-mount.txt.gz", SHA256: "a37856e8cd10250f76dc076bb03d380b16a870dec31f3461223f753124a4b28a"},
+					Format:  "gz",
 				},
 			},
 			Dependencies: []string{
@@ -507,11 +479,8 @@ func TestMountFileAtCWD(t *testing.T) {
 					// note path needs to be relative, not absolute, so don't use cwd here!
 					// intentionally setting the path of a directory (current directory) since this should fail test
 					// since a content can't be mounted at the location of an existing directory (content has no explicit filename)
-					File: ".",
-					Content: json.RawMessage(`{
-						"taskId":   "` + taskID + `",
-						"artifact": "public/build/unknown_issuer_app_1.zip"
-					}`),
+					File:    ".",
+					Content: &ArtifactContent{TaskID: taskID, Artifact: "public/build/unknown_issuer_app_1.zip"},
 				},
 			},
 			Dependencies: []string{
@@ -581,11 +550,8 @@ func TestWritableDirectoryCacheNoSHA256(t *testing.T) {
 				&WritableDirectoryCache{
 					CacheName: "tc-test-cache-1",
 					Directory: t.Name(),
-					Content: json.RawMessage(`{
-						"taskId":   "` + taskID + `",
-						"artifact": "public/build/unknown_issuer_app_1.zip"
-					}`),
-					Format: "zip",
+					Content:   &ArtifactContent{TaskID: taskID, Artifact: "public/build/unknown_issuer_app_1.zip"},
+					Format:    "zip",
 				},
 			},
 			Dependencies: []string{
@@ -616,47 +582,34 @@ func TestMounts(t *testing.T) {
 
 		// file mount from artifact
 		&FileMount{
-			File: filepath.Join("preloaded", "Mr X.txt"),
-			Content: json.RawMessage(`{
-				"taskId":   "` + taskID1 + `",
-				"artifact": "SampleArtifacts/_/X.txt"
-			}`),
+			File:    filepath.Join("preloaded", "Mr X.txt"),
+			Content: &ArtifactContent{TaskID: taskID1, Artifact: "SampleArtifacts/_/X.txt"},
 		},
 
 		// file mounts from urls
 		&FileMount{
-			File: filepath.Join("preloaded", "check-shasums.sh"),
-			Content: json.RawMessage(`{
-				"url": "https://raw.githubusercontent.com/taskcluster/testrepo/db12070fc7ea6e5d21797bf943c0b9466fb4d65e/generic-worker/check-shasums.sh"
-			}`),
+			File:    filepath.Join("preloaded", "check-shasums.sh"),
+			Content: &URLContent{URL: "https://raw.githubusercontent.com/taskcluster/testrepo/db12070fc7ea6e5d21797bf943c0b9466fb4d65e/generic-worker/check-shasums.sh"},
 		},
 		&FileMount{
-			File: filepath.Join("preloaded", "check-shasums.ps1"),
-			Content: json.RawMessage(`{
-				"url": "https://raw.githubusercontent.com/taskcluster/testrepo/db12070fc7ea6e5d21797bf943c0b9466fb4d65e/generic-worker/check-shasums.ps1"
-			}`),
+			File:    filepath.Join("preloaded", "check-shasums.ps1"),
+			Content: &URLContent{URL: "https://raw.githubusercontent.com/taskcluster/testrepo/db12070fc7ea6e5d21797bf943c0b9466fb4d65e/generic-worker/check-shasums.ps1"},
 		},
 		&FileMount{
-			File: filepath.Join("preloaded", "shasums"),
-			Content: json.RawMessage(`{
-				"url": "https://raw.githubusercontent.com/taskcluster/testrepo/db12070fc7ea6e5d21797bf943c0b9466fb4d65e/generic-worker/shasums"
-			}`),
+			File:    filepath.Join("preloaded", "shasums"),
+			Content: &URLContent{URL: "https://raw.githubusercontent.com/taskcluster/testrepo/db12070fc7ea6e5d21797bf943c0b9466fb4d65e/generic-worker/shasums"},
 		},
 
 		//file mount from raw
 		&FileMount{
-			File: filepath.Join("preloaded", "raw.txt"),
-			Content: json.RawMessage(`{
-				"raw": "Hello Raw!"
-			}`),
+			File:    filepath.Join("preloaded", "raw.txt"),
+			Content: &RawContent{Raw: "Hello Raw!"},
 		},
 
 		//file mount from base64
 		&FileMount{
-			File: filepath.Join("preloaded", "base64"),
-			Content: json.RawMessage(`{
-				"base64": "ZWNobyAnSGVsbG8gQmFzZTY0IScK"
-			}`),
+			File:    filepath.Join("preloaded", "base64"),
+			Content: &Base64Content{Base64: "ZWNobyAnSGVsbG8gQmFzZTY0IScK"},
 		},
 
 		// empty writable directory cache
@@ -669,40 +622,30 @@ func TestMounts(t *testing.T) {
 		&WritableDirectoryCache{
 			CacheName: "tc-test-artifact-cache",
 			Directory: filepath.Join("my-task-caches", "unknown_issuer_app_1"),
-			Content: json.RawMessage(`{
-				"taskId":   "` + taskID3 + `",
-				"artifact": "public/build/unknown_issuer_app_1.zip"
-			}`),
-			Format: "zip",
+			Content:   &ArtifactContent{TaskID: taskID3, Artifact: "public/build/unknown_issuer_app_1.zip"},
+			Format:    "zip",
 		},
 
 		// pre-loaded writable directory cache from url
 		&WritableDirectoryCache{
 			CacheName: "tc-test-url-cache",
 			Directory: filepath.Join("my-task-caches", "devtools-app"),
-			Content: json.RawMessage(`{
-				"url": "https://github.com/mozilla/gecko-dev/raw/233f30f2377f3df0f3388721901681f432b813fb/devtools/client/webide/test/app.zip"
-			}`),
-			Format: "zip",
+			Content:   &URLContent{URL: "https://github.com/mozilla/gecko-dev/raw/233f30f2377f3df0f3388721901681f432b813fb/devtools/client/webide/test/app.zip"},
+			Format:    "zip",
 		},
 
 		// read only directory from artifact
 		&ReadOnlyDirectory{
 			Directory: filepath.Join("my-task-caches", "mozharness"),
-			Content: json.RawMessage(`{
-				"taskId":   "` + taskID2 + `",
-				"artifact": "public/build/mozharness.zip"
-			}`),
-			Format: "zip",
+			Content:   &ArtifactContent{TaskID: taskID2, Artifact: "public/build/mozharness.zip"},
+			Format:    "zip",
 		},
 
 		// read only directory from url
 		&ReadOnlyDirectory{
 			Directory: filepath.Join("my-task-caches", "package"),
-			Content: json.RawMessage(`{
-				"url": "https://github.com/taskcluster/logserver/raw/53134a5b9cbece05752c0ecc1a6c6d7c2fbf6580/node_modules/express/node_modules/connect/node_modules/multiparty/test/fixture/file/binaryfile.tar.gz"
-			}`),
-			Format: "tar.gz",
+			Content:   &URLContent{URL: "https://github.com/taskcluster/logserver/raw/53134a5b9cbece05752c0ecc1a6c6d7c2fbf6580/node_modules/express/node_modules/connect/node_modules/multiparty/test/fixture/file/binaryfile.tar.gz"},
+			Format:    "tar.gz",
 		},
 	}
 
@@ -834,7 +777,7 @@ func TestWritableDirectoryCacheOverExistingDirectory(t *testing.T) {
 		// creates dir before the cache is mounted
 		&FileMount{
 			File:    filepath.Join(dir, "existing.txt"),
-			Content: json.RawMessage(`{"raw": "data"}`),
+			Content: &RawContent{Raw: "data"},
 		},
 		&WritableDirectoryCache{
 			CacheName: "tc-test-banana-cache",
@@ -884,12 +827,12 @@ func TestMountPathOutsideTaskDirectory(t *testing.T) {
 			}},
 			{"ReadOnlyDirectory", &ReadOnlyDirectory{
 				Directory: p.path,
-				Content:   json.RawMessage(`{"raw": "data"}`),
+				Content:   &RawContent{Raw: "data"},
 				Format:    "zip",
 			}},
 			{"FileMount", &FileMount{
 				File:    p.path,
-				Content: json.RawMessage(`{"raw": "data"}`),
+				Content: &RawContent{Raw: "data"},
 			}},
 		}
 		for _, m := range mounts {
@@ -928,11 +871,8 @@ func TestReadOnlyDirectoryAtTaskDirectory(t *testing.T) {
 			mounts := []MountEntry{
 				&ReadOnlyDirectory{
 					Directory: dir,
-					Content: json.RawMessage(`{
-						"taskId":   "` + taskID + `",
-						"artifact": "public/build/mozharness.zip"
-					}`),
-					Format: "zip",
+					Content:   &ArtifactContent{TaskID: taskID, Artifact: "public/build/mozharness.zip"},
+					Format:    "zip",
 				},
 			}
 
@@ -1024,12 +964,8 @@ func TestCacheMoved(t *testing.T) {
 				&WritableDirectoryCache{
 					CacheName: "tc-test-cache-1",
 					Directory: t.Name(),
-					Content: json.RawMessage(`{
-						"taskId": "` + taskID + `",
-						"artifact": "public/build/unknown_issuer_app_1.zip",
-						"sha256": "625554ec8ce731e486a5fb904f3331d18cf84a944dd9e40c19550686d4e8492e"
-					}`),
-					Format: "zip",
+					Content:   &ArtifactContent{TaskID: taskID, Artifact: "public/build/unknown_issuer_app_1.zip", SHA256: "625554ec8ce731e486a5fb904f3331d18cf84a944dd9e40c19550686d4e8492e"},
+					Format:    "zip",
 				},
 			},
 			Dependencies: []string{
@@ -1090,20 +1026,13 @@ func TestMountFileAndDirSameLocation(t *testing.T) {
 			Test: t,
 			Mounts: []MountEntry{
 				&FileMount{
-					File: "file-located-here",
-					Content: json.RawMessage(`{
-						"taskId":   "` + taskID + `",
-						"artifact": "public/build/unknown_issuer_app_1.zip"
-					}`),
+					File:    "file-located-here",
+					Content: &ArtifactContent{TaskID: taskID, Artifact: "public/build/unknown_issuer_app_1.zip"},
 				},
 				&ReadOnlyDirectory{
 					Directory: "file-located-here",
-					Content: json.RawMessage(`{
-						"taskId":   "` + taskID + `",
-						"artifact": "public/build/unknown_issuer_app_1.zip",
-						"sha256":   "625554ec8ce731e486a5fb904f3331d18cf84a944dd9e40c19550686d4e8492e"
-					}`),
-					Format: "zip",
+					Content:   &ArtifactContent{TaskID: taskID, Artifact: "public/build/unknown_issuer_app_1.zip", SHA256: "625554ec8ce731e486a5fb904f3331d18cf84a944dd9e40c19550686d4e8492e"},
+					Format:    "zip",
 				},
 			},
 			Dependencies: []string{
@@ -1231,7 +1160,7 @@ func TestIndexedArtifactMountUsesResolvedTask(t *testing.T) {
 	serviceFactory = findTaskHook{orig, func() { indexArtifact(t, namespace, taskID2, 2) }}
 	t.Cleanup(func() { serviceFactory = orig })
 
-	content := json.RawMessage(`{"namespace": "` + namespace + `", "artifact": "public/indexed-artifact"}`)
+	content := &IndexedContent{Namespace: namespace, Artifact: "public/indexed-artifact"}
 	mounts := []MountEntry{
 		&FileMount{File: "first.zip", Content: content},
 		&FileMount{File: "second.zip", Content: content},
@@ -1285,7 +1214,7 @@ func TestCachedArtifactMountRequiresScope(t *testing.T) {
 	sourceTaskID := CreateArtifactFromFile(t, artifactName, artifactName)
 	scope := []string{"queue:get-artifact:" + artifactName}
 	deps := []string{sourceTaskID}
-	direct := json.RawMessage(`{"taskId":"` + sourceTaskID + `","artifact":"` + artifactName + `"}`)
+	direct := &ArtifactContent{TaskID: sourceTaskID, Artifact: artifactName}
 	denied := "cannot reuse cached copy of task " + sourceTaskID + " artifact " + artifactName
 
 	submitMount(t, direct, scope, deps, "completed", "completed")
@@ -1298,19 +1227,16 @@ func TestCachedArtifactMountRequiresScope(t *testing.T) {
 
 	namespace := fmt.Sprintf("garbage.generic-worker-tests.%v.%v", t.Name(), time.Now().UnixMilli())
 	indexArtifact(t, namespace, sourceTaskID, 1)
-	raw, err := json.Marshal(&IndexedContent{Artifact: artifactName, Namespace: namespace})
-	if err != nil {
-		t.Fatal(err)
-	}
-	submitMount(t, raw, []string{}, []string{}, "failed", "failed")
+	indexed := &IndexedContent{Artifact: artifactName, Namespace: namespace}
+	submitMount(t, indexed, []string{}, []string{}, "failed", "failed")
 	if !strings.Contains(LogText(t), denied) {
 		t.Fatalf("Expected log to contain %q\n%v", denied, LogText(t))
 	}
-	submitMount(t, raw, scope, []string{}, "completed", "completed")
+	submitMount(t, indexed, scope, []string{}, "completed", "completed")
 	assertCacheHit(t)
 }
 
-func submitMount(t *testing.T, content json.RawMessage, scopes, dependencies []string, state, reason string) {
+func submitMount(t *testing.T, content Content, scopes, dependencies []string, state, reason string) {
 	t.Helper()
 	mounts := []MountEntry{
 		&FileMount{
@@ -1351,12 +1277,8 @@ func TestInvalidSHADoesNotPreventMountedMountsFromBeingUnmounted(t *testing.T) {
 		&ReadOnlyDirectory{
 			Directory: filepath.Join(t.Name(), "2"),
 			// SHA256 is intentionally incorrect to make sure that above cache is still persisted
-			Content: json.RawMessage(`{
-				"taskId": "` + taskID + `",
-				"artifact": "public/build/unknown_issuer_app_1.zip",
-				"sha256": "7777777777777777777777777777777777777777777777777777777777777777"
-			}`),
-			Format: "zip",
+			Content: &ArtifactContent{TaskID: taskID, Artifact: "public/build/unknown_issuer_app_1.zip", SHA256: "7777777777777777777777777777777777777777777777777777777777777777"},
+			Format:  "zip",
 		},
 	}
 

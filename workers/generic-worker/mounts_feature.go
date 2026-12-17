@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -568,27 +567,13 @@ func (feature *MountsFeature) NewTaskFeature(task *TaskRun) TaskFeature {
 		poolEntries: make(map[*WritableDirectoryCache]*Cache),
 		indexed:     map[string]string{},
 	}
-	for i, taskMount := range task.Payload.Mounts {
-		// Each mount must be one of:
-		//   * WritableDirectoryCache
-		//   * ReadOnlyDirectory
-		//   * FileMount
-		// We have to check keys to find out...
-		var m map[string]any
-		if err := json.Unmarshal(taskMount, &m); err != nil {
-			tm.payloadError = fmt.Errorf("could not read task mount %v: %v\n%v", i, string(taskMount), err)
+	for _, taskMount := range task.Payload.Mounts {
+		entry, ok := taskMount.(MountEntry)
+		if !ok {
+			tm.payloadError = fmt.Errorf("unrecognised mount entry in payload - %#v", taskMount)
 			return tm
 		}
-		switch {
-		case m["cacheName"] != nil:
-			tm.Unmarshal(taskMount, &WritableDirectoryCache{})
-		case m["directory"] != nil:
-			tm.Unmarshal(taskMount, &ReadOnlyDirectory{})
-		case m["file"] != nil:
-			tm.Unmarshal(taskMount, &FileMount{})
-		default:
-			tm.payloadError = fmt.Errorf("unrecognised mount entry in payload - %#v", m)
-		}
+		tm.mounts = append(tm.mounts, entry)
 	}
 	tm.validateMountPaths()
 	tm.initRequiredScopes()
@@ -596,15 +581,6 @@ func (feature *MountsFeature) NewTaskFeature(task *TaskRun) TaskFeature {
 	tm.initIndexClient()
 
 	return tm
-}
-
-// Utility method to unmarshal a json blob and add it to the mounts in the TaskMount
-func (taskMount *TaskMount) Unmarshal(rm json.RawMessage, m MountEntry) {
-	// only update if nil, otherwise we could replace a previous error with nil
-	if taskMount.payloadError == nil {
-		taskMount.payloadError = json.Unmarshal(rm, m)
-		taskMount.mounts = append(taskMount.mounts, m)
-	}
 }
 
 func (taskMount *TaskMount) validateMountPaths() {
@@ -1528,46 +1504,15 @@ func decompress(mount *FileMount, fsContent FSContent, file string, taskMount *T
 	return nil
 }
 
-// PayloadContentFrom returns either a *ArtifactContent, *IndexedContent,
-// *URLContent, *RawContent or *Base64Content based on the content
-// (json.RawMessage)
-func PayloadContentFrom(c json.RawMessage) (PayloadContent, error) {
-	// c must be one of:
-	//   * ArtifactContent
-	//   * IndexedContent
-	//   * URLContent
-	//   * RawContent
-	//   * Base64Content
-	// We have to check keys to find out...
-	var m map[string]any
-	if err := json.Unmarshal(c, &m); err != nil {
-		return nil, err
+// PayloadContentFrom converts a generated Content oneOf value into a
+// PayloadContent (*ArtifactContent, *IndexedContent, *URLContent, *RawContent
+// or *Base64Content).
+func PayloadContentFrom(c Content) (PayloadContent, error) {
+	pc, ok := c.(PayloadContent)
+	if !ok {
+		return nil, errors.New("unrecognised mount entry in payload")
 	}
-	switch {
-	// Select property names unique to a single type wherever possible.
-	// Reordering the cases or changing property names to match on could break
-	// things if property names are common to multiple types, so be careful!
-	case m["taskId"] != nil:
-		return UnmarshalInto(c, &ArtifactContent{})
-	case m["namespace"] != nil:
-		return UnmarshalInto(c, &IndexedContent{})
-	case m["url"] != nil:
-		return UnmarshalInto(c, &URLContent{})
-	case m["raw"] != nil:
-		return UnmarshalInto(c, &RawContent{})
-	case m["base64"] != nil:
-		return UnmarshalInto(c, &Base64Content{})
-	}
-
-	return nil, errors.New("unrecognised mount entry in payload")
-}
-
-// Utility method to unmarshal Content (json.RawMessage) into *ArtifactContent,
-// *IndexedContent, *URLContent, *RawContent or *Base64Content (anything that
-// implements PayloadContent interface)
-func UnmarshalInto(c json.RawMessage, content PayloadContent) (PayloadContent, error) {
-	err := json.Unmarshal(c, content)
-	return content, err
+	return pc, nil
 }
 
 // Downloads ArtifactContent to a file inside the downloads directory specified

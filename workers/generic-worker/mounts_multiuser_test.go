@@ -3,7 +3,6 @@
 package main
 
 import (
-	"encoding/json"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -50,10 +49,10 @@ func TestHardLinksInArchive(t *testing.T) {
 		// requires scope "generic-worker:cache:tc-test-cache-1"
 		&ReadOnlyDirectory{
 			Directory: filepath.Join("tools", "git"),
-			Content: json.RawMessage(`{
-				"url":   "https://github.com/git-for-windows/git/releases/download/v2.11.0.windows.3/Git-2.11.0.3-32-bit.tar.bz2",
-				"sha256": "0f0e2f78fc9b91d6c860eb7de742f3601b0ccd13c5c61444c7cf55b00bcb4ed4"
-			}`),
+			Content: &URLContent{
+				URL:    "https://github.com/git-for-windows/git/releases/download/v2.11.0.windows.3/Git-2.11.0.3-32-bit.tar.bz2",
+				SHA256: "0f0e2f78fc9b91d6c860eb7de742f3601b0ccd13c5c61444c7cf55b00bcb4ed4",
+			},
 			Format: "tar.bz2",
 		},
 	}

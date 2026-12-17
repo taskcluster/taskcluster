@@ -5,8 +5,11 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"slices"
 
 	tcclient "github.com/taskcluster/taskcluster/v119/clients/client-go"
 )
@@ -164,6 +167,16 @@ type (
 		Privileged bool `json:"privileged" default:"false"`
 	}
 
+	// One of:
+	//   * ArtifactContent
+	//   * IndexedContent
+	//   * URLContent
+	//   * RawContent
+	//   * Base64Content
+	Content interface {
+		isContent()
+	}
+
 	// Allows devices from the host system to be attached to a task container similar to using `--device` in docker.
 	Devices struct {
 
@@ -178,6 +191,17 @@ type (
 
 		// Video loopback device created using v4l2loopback.
 		LoopbackVideo bool `json:"loopbackVideo,omitempty"`
+	}
+
+	// Image to use for the task. Images can be specified as an image tag as used by a docker registry, or as an object declaring type and name/namespace
+	//
+	// One of:
+	//   * DockerImageName
+	//   * NamedDockerImage
+	//   * IndexedDockerImage
+	//   * DockerImageArtifact
+	DockerImage interface {
+		isDockerImage()
 	}
 
 	// Image to use for the task. Images can be specified as an image tag as used by a docker registry, or as an object declaring type and name/namespace
@@ -295,7 +319,7 @@ type (
 		//   * NamedDockerImage
 		//   * IndexedDockerImage
 		//   * DockerImageArtifact
-		Image json.RawMessage `json:"image"`
+		Image DockerImage `json:"image"`
 
 		// Specifies a custom name for the livelog artifact. Note that this is also used in determining the name of the backing log artifact name. Backing log artifact name matches livelog artifact name with `_backing` appended, prior to the file extension (if present). For example, `apple/banana.log.txt` results in livelog artifact `apple/banana.log.txt` and backing log artifact `apple/banana.log_backing.txt`. Defaults to `public/logs/live.log`.
 		//
@@ -462,7 +486,7 @@ type (
 		//   * URLContent
 		//   * RawContent
 		//   * Base64Content
-		Content json.RawMessage `json:"content"`
+		Content Content `json:"content"`
 
 		// The filesystem location to mount the file.
 		// Must be a path relative to the task directory that stays
@@ -560,13 +584,7 @@ type (
 		// Directories and/or files to be mounted.
 		//
 		// Since: generic-worker 5.4.0
-		//
-		// Array items:
-		// One of:
-		//   * FileMount
-		//   * WritableDirectoryCache
-		//   * ReadOnlyDirectory
-		Mounts []json.RawMessage `json:"mounts,omitempty"`
+		Mounts []Mount `json:"mounts,omitempty"`
 
 		// By default tasks will be resolved with `state/reasonResolved`: `completed/completed`
 		// if all task commands have a zero exit code, or `failed/failed` if any command has a
@@ -648,6 +666,14 @@ type (
 		Live string `json:"live" default:"public/logs/live.log"`
 	}
 
+	// One of:
+	//   * FileMount
+	//   * WritableDirectoryCache
+	//   * ReadOnlyDirectory
+	Mount interface {
+		isMount()
+	}
+
 	// Image to use for the task. Images can be specified as an image tag as used by a docker registry, or as an object declaring type and name/namespace
 	NamedDockerImage struct {
 		Name string `json:"name"`
@@ -660,7 +686,9 @@ type (
 	// One of:
 	//   * GenericWorkerPayload
 	//   * DockerWorkerPayload
-	Payload json.RawMessage
+	Payload interface {
+		isPayload()
+	}
 
 	// Byte-for-byte literal inline content of file/archive, up to 64KB in size.
 	//
@@ -683,7 +711,7 @@ type (
 		//   * URLContent
 		//   * RawContent
 		//   * Base64Content
-		Content json.RawMessage `json:"content"`
+		Content Content `json:"content"`
 
 		// The filesystem location to mount the directory volume.
 		// Must be a path relative to the task directory that stays
@@ -750,7 +778,7 @@ type (
 		//   * URLContent
 		//   * RawContent
 		//   * Base64Content
-		Content json.RawMessage `json:"content,omitempty"`
+		Content Content `json:"content,omitempty"`
 
 		// The filesystem location to mount the directory volume.
 		// Must be a path relative to the task directory that stays
@@ -785,19 +813,410 @@ type (
 	}
 )
 
-// MarshalJSON calls json.RawMessage method of the same name. Required since
-// Payload is of type json.RawMessage...
-func (m *Payload) MarshalJSON() ([]byte, error) {
-	x := json.RawMessage(*m)
-	return (&x).MarshalJSON()
+func matchOneOfObject(raw map[string]json.RawMessage, required []string, allowed []string, enumStrings map[string][]string) bool {
+	for _, k := range required {
+		if _, exists := raw[k]; !exists {
+			return false
+		}
+	}
+	for k, wantVals := range enumStrings {
+		v, exists := raw[k]
+		if !exists {
+			return false
+		}
+		var got string
+		if err := json.Unmarshal(v, &got); err != nil || !slices.Contains(wantVals, got) {
+			return false
+		}
+	}
+	if allowed != nil {
+		for k := range raw {
+			if !slices.Contains(allowed, k) {
+				return false
+			}
+		}
+	}
+	return true
 }
 
-// UnmarshalJSON is a copy of the json.RawMessage implementation.
-func (m *Payload) UnmarshalJSON(data []byte) error {
-	if m == nil {
-		return errors.New("Payload: UnmarshalJSON on nil pointer")
+func (*ArtifactContent) isContent() {}
+
+func (*IndexedContent) isContent() {}
+
+func (*URLContent) isContent() {}
+
+func (*RawContent) isContent() {}
+
+func (*Base64Content) isContent() {}
+
+// UnmarshalContent decodes JSON into the matching concrete Content variant.
+func UnmarshalContent(data []byte) (Content, error) {
+	trimmed := bytes.TrimSpace(data)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		return nil, nil
 	}
-	*m = append((*m)[0:0], data...)
+	if trimmed[0] != '{' {
+		return nil, fmt.Errorf("cannot unmarshal %s into Content", string(trimmed))
+	}
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(trimmed, &raw); err != nil {
+		return nil, err
+	}
+	matched := ""
+	matchCount := 0
+	if matchOneOfObject(raw, []string{"artifact", "taskId"}, []string{"artifact", "sha256", "taskId"}, nil) {
+		matched = "ArtifactContent"
+		matchCount++
+	}
+	if matchOneOfObject(raw, []string{"artifact", "namespace"}, []string{"artifact", "namespace"}, nil) {
+		matched = "IndexedContent"
+		matchCount++
+	}
+	if matchOneOfObject(raw, []string{"url"}, []string{"sha256", "url"}, nil) {
+		matched = "URLContent"
+		matchCount++
+	}
+	if matchOneOfObject(raw, []string{"raw"}, []string{"raw"}, nil) {
+		matched = "RawContent"
+		matchCount++
+	}
+	if matchOneOfObject(raw, []string{"base64"}, []string{"base64"}, nil) {
+		matched = "Base64Content"
+		matchCount++
+	}
+	switch matchCount {
+	case 0:
+		return nil, errors.New("cannot unmarshal Content: no oneOf variant matched")
+	case 1:
+		switch matched {
+		case "ArtifactContent":
+			var v ArtifactContent
+			if err := json.Unmarshal(trimmed, &v); err != nil {
+				return nil, err
+			}
+			return &v, nil
+		case "IndexedContent":
+			var v IndexedContent
+			if err := json.Unmarshal(trimmed, &v); err != nil {
+				return nil, err
+			}
+			return &v, nil
+		case "URLContent":
+			var v URLContent
+			if err := json.Unmarshal(trimmed, &v); err != nil {
+				return nil, err
+			}
+			return &v, nil
+		case "RawContent":
+			var v RawContent
+			if err := json.Unmarshal(trimmed, &v); err != nil {
+				return nil, err
+			}
+			return &v, nil
+		case "Base64Content":
+			var v Base64Content
+			if err := json.Unmarshal(trimmed, &v); err != nil {
+				return nil, err
+			}
+			return &v, nil
+		}
+	default:
+		return nil, errors.New("cannot unmarshal Content: JSON matched multiple oneOf variants")
+	}
+	return nil, errors.New("cannot unmarshal Content: no oneOf variant matched")
+}
+
+func (DockerImageName) isDockerImage() {}
+
+func (*NamedDockerImage) isDockerImage() {}
+
+func (*IndexedDockerImage) isDockerImage() {}
+
+func (*DockerImageArtifact) isDockerImage() {}
+
+// UnmarshalDockerImage decodes JSON into the matching concrete DockerImage variant.
+func UnmarshalDockerImage(data []byte) (DockerImage, error) {
+	trimmed := bytes.TrimSpace(data)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		return nil, nil
+	}
+	if trimmed[0] == '"' {
+		var v DockerImageName
+		if err := json.Unmarshal(trimmed, &v); err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+	if trimmed[0] != '{' {
+		return nil, fmt.Errorf("cannot unmarshal %s into DockerImage", string(trimmed))
+	}
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(trimmed, &raw); err != nil {
+		return nil, err
+	}
+	matched := ""
+	matchCount := 0
+	if matchOneOfObject(raw, []string{"name", "type"}, []string{"name", "type"}, map[string][]string{"type": []string{"docker-image"}}) {
+		matched = "NamedDockerImage"
+		matchCount++
+	}
+	if matchOneOfObject(raw, []string{"namespace", "path", "type"}, []string{"namespace", "path", "type"}, map[string][]string{"type": []string{"indexed-image"}}) {
+		matched = "IndexedDockerImage"
+		matchCount++
+	}
+	if matchOneOfObject(raw, []string{"path", "taskId", "type"}, []string{"path", "taskId", "type"}, map[string][]string{"type": []string{"task-image"}}) {
+		matched = "DockerImageArtifact"
+		matchCount++
+	}
+	switch matchCount {
+	case 0:
+		return nil, errors.New("cannot unmarshal DockerImage: no oneOf variant matched")
+	case 1:
+		switch matched {
+		case "NamedDockerImage":
+			var v NamedDockerImage
+			if err := json.Unmarshal(trimmed, &v); err != nil {
+				return nil, err
+			}
+			return &v, nil
+		case "IndexedDockerImage":
+			var v IndexedDockerImage
+			if err := json.Unmarshal(trimmed, &v); err != nil {
+				return nil, err
+			}
+			return &v, nil
+		case "DockerImageArtifact":
+			var v DockerImageArtifact
+			if err := json.Unmarshal(trimmed, &v); err != nil {
+				return nil, err
+			}
+			return &v, nil
+		}
+	default:
+		return nil, errors.New("cannot unmarshal DockerImage: JSON matched multiple oneOf variants")
+	}
+	return nil, errors.New("cannot unmarshal DockerImage: no oneOf variant matched")
+}
+
+func (*FileMount) isMount() {}
+
+func (*WritableDirectoryCache) isMount() {}
+
+func (*ReadOnlyDirectory) isMount() {}
+
+// UnmarshalMount decodes JSON into the matching concrete Mount variant.
+func UnmarshalMount(data []byte) (Mount, error) {
+	trimmed := bytes.TrimSpace(data)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		return nil, nil
+	}
+	if trimmed[0] != '{' {
+		return nil, fmt.Errorf("cannot unmarshal %s into Mount", string(trimmed))
+	}
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(trimmed, &raw); err != nil {
+		return nil, err
+	}
+	matched := ""
+	matchCount := 0
+	if matchOneOfObject(raw, []string{"content", "file"}, []string{"content", "file", "format"}, nil) {
+		matched = "FileMount"
+		matchCount++
+	}
+	if matchOneOfObject(raw, []string{"cacheName", "directory"}, []string{"cacheName", "content", "directory", "format"}, nil) {
+		matched = "WritableDirectoryCache"
+		matchCount++
+	}
+	if matchOneOfObject(raw, []string{"content", "directory", "format"}, []string{"content", "directory", "format"}, map[string][]string{"format": []string{"7z", "rar", "tar", "tar.br", "tar.bz2", "tar.gz", "tar.lz", "tar.lz4", "tar.mz", "tar.sz", "tar.xz", "tar.zst", "tar.zz", "zip"}}) {
+		matched = "ReadOnlyDirectory"
+		matchCount++
+	}
+	switch matchCount {
+	case 0:
+		return nil, errors.New("cannot unmarshal Mount: no oneOf variant matched")
+	case 1:
+		switch matched {
+		case "FileMount":
+			var v FileMount
+			if err := json.Unmarshal(trimmed, &v); err != nil {
+				return nil, err
+			}
+			return &v, nil
+		case "WritableDirectoryCache":
+			var v WritableDirectoryCache
+			if err := json.Unmarshal(trimmed, &v); err != nil {
+				return nil, err
+			}
+			return &v, nil
+		case "ReadOnlyDirectory":
+			var v ReadOnlyDirectory
+			if err := json.Unmarshal(trimmed, &v); err != nil {
+				return nil, err
+			}
+			return &v, nil
+		}
+	default:
+		return nil, errors.New("cannot unmarshal Mount: JSON matched multiple oneOf variants")
+	}
+	return nil, errors.New("cannot unmarshal Mount: no oneOf variant matched")
+}
+
+func (*GenericWorkerPayload) isPayload() {}
+
+func (*DockerWorkerPayload) isPayload() {}
+
+// UnmarshalPayload decodes JSON into the matching concrete Payload variant.
+func UnmarshalPayload(data []byte) (Payload, error) {
+	trimmed := bytes.TrimSpace(data)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		return nil, nil
+	}
+	if trimmed[0] != '{' {
+		return nil, fmt.Errorf("cannot unmarshal %s into Payload", string(trimmed))
+	}
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(trimmed, &raw); err != nil {
+		return nil, err
+	}
+	matched := ""
+	matchCount := 0
+	if matchOneOfObject(raw, []string{"command", "maxRunTime"}, []string{"artifacts", "command", "env", "features", "logs", "maxRunTime", "mounts", "onExitStatus", "osGroups", "supersederUrl", "taskclusterProxyInterface"}, nil) {
+		matched = "GenericWorkerPayload"
+		matchCount++
+	}
+	if matchOneOfObject(raw, []string{"image", "maxRunTime"}, []string{"artifacts", "cache", "capabilities", "command", "env", "features", "image", "log", "maxRunTime", "onExitStatus", "supersederUrl"}, nil) {
+		matched = "DockerWorkerPayload"
+		matchCount++
+	}
+	switch matchCount {
+	case 0:
+		return nil, errors.New("cannot unmarshal Payload: no oneOf variant matched")
+	case 1:
+		switch matched {
+		case "GenericWorkerPayload":
+			var v GenericWorkerPayload
+			if err := json.Unmarshal(trimmed, &v); err != nil {
+				return nil, err
+			}
+			return &v, nil
+		case "DockerWorkerPayload":
+			var v DockerWorkerPayload
+			if err := json.Unmarshal(trimmed, &v); err != nil {
+				return nil, err
+			}
+			return &v, nil
+		}
+	default:
+		return nil, errors.New("cannot unmarshal Payload: JSON matched multiple oneOf variants")
+	}
+	return nil, errors.New("cannot unmarshal Payload: no oneOf variant matched")
+}
+
+func (x *DockerWorkerPayload) UnmarshalJSON(data []byte) error {
+	type Alias DockerWorkerPayload
+	aux := &struct {
+		Image json.RawMessage `json:"image"`
+		*Alias
+	}{
+		Alias: (*Alias)(x),
+	}
+	if err := json.Unmarshal(data, aux); err != nil {
+		return err
+	}
+	if len(aux.Image) > 0 && !bytes.Equal(bytes.TrimSpace(aux.Image), []byte("null")) {
+		v, err := UnmarshalDockerImage(aux.Image)
+		if err != nil {
+			return err
+		}
+		x.Image = v
+	}
+	return nil
+}
+
+func (x *FileMount) UnmarshalJSON(data []byte) error {
+	type Alias FileMount
+	aux := &struct {
+		Content json.RawMessage `json:"content"`
+		*Alias
+	}{
+		Alias: (*Alias)(x),
+	}
+	if err := json.Unmarshal(data, aux); err != nil {
+		return err
+	}
+	if len(aux.Content) > 0 && !bytes.Equal(bytes.TrimSpace(aux.Content), []byte("null")) {
+		v, err := UnmarshalContent(aux.Content)
+		if err != nil {
+			return err
+		}
+		x.Content = v
+	}
+	return nil
+}
+
+func (x *GenericWorkerPayload) UnmarshalJSON(data []byte) error {
+	type Alias GenericWorkerPayload
+	aux := &struct {
+		Mounts []json.RawMessage `json:"mounts"`
+		*Alias
+	}{
+		Alias: (*Alias)(x),
+	}
+	if err := json.Unmarshal(data, aux); err != nil {
+		return err
+	}
+	if aux.Mounts != nil {
+		x.Mounts = make([]Mount, len(aux.Mounts))
+		for i, raw := range aux.Mounts {
+			v, err := UnmarshalMount(raw)
+			if err != nil {
+				return err
+			}
+			x.Mounts[i] = v
+		}
+	}
+	return nil
+}
+
+func (x *ReadOnlyDirectory) UnmarshalJSON(data []byte) error {
+	type Alias ReadOnlyDirectory
+	aux := &struct {
+		Content json.RawMessage `json:"content"`
+		*Alias
+	}{
+		Alias: (*Alias)(x),
+	}
+	if err := json.Unmarshal(data, aux); err != nil {
+		return err
+	}
+	if len(aux.Content) > 0 && !bytes.Equal(bytes.TrimSpace(aux.Content), []byte("null")) {
+		v, err := UnmarshalContent(aux.Content)
+		if err != nil {
+			return err
+		}
+		x.Content = v
+	}
+	return nil
+}
+
+func (x *WritableDirectoryCache) UnmarshalJSON(data []byte) error {
+	type Alias WritableDirectoryCache
+	aux := &struct {
+		Content json.RawMessage `json:"content"`
+		*Alias
+	}{
+		Alias: (*Alias)(x),
+	}
+	if err := json.Unmarshal(data, aux); err != nil {
+		return err
+	}
+	if len(aux.Content) > 0 && !bytes.Equal(bytes.TrimSpace(aux.Content), []byte("null")) {
+		v, err := UnmarshalContent(aux.Content)
+		if err != nil {
+			return err
+		}
+		x.Content = v
+	}
 	return nil
 }
 
