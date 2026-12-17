@@ -98,6 +98,7 @@ script/dev:ensure:db) shift; exec pnpm run dev:ensure:db "${@}";;
 script/dev:ensure:rabbit) shift; exec pnpm run dev:ensure:rabbit "${@}";;
 script/smoketest) shift; exec pnpm run smoketest "${@}";;
 script/test:meta) shift; exec pnpm run test:meta "${@}";;
+script/test:generic-worker:docker) shift; exec pnpm run test:generic-worker:docker "${@}";;
 script/test:tooling) shift; exec pnpm run test:tooling "${@}";;
 script/db:upgrade) shift; exec pnpm run db:upgrade "${@}";;
 script/db:downgrade) shift; exec pnpm run db:downgrade "${@}";;

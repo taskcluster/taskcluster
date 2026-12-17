@@ -31,6 +31,12 @@ cd workers/generic-worker
 # Check go.mod for the current version.
 go test -tags insecure -count 1 -ldflags "-X github.com/taskcluster/taskcluster/v119/workers/generic-worker.revision=$(git rev-parse HEAD)" -v ./...
 
+# Multiuser tests on Linux in Docker (needs a running Docker daemon; from the repo root).
+# Without next-task-user.json, `go test -tags multiuser .` re-runs itself in a
+# container built from Dockerfile.test; extra go test flags are passed on.
+pnpm test:generic-worker:docker
+pnpm test:generic-worker:docker -run 'TestA|TestB' -v
+
 # Quick build (insecure engine, current platform)
 go build -tags insecure -ldflags "-X main.revision=$(git rev-parse HEAD)" .
 
@@ -175,6 +181,6 @@ Generic worker has several subcommands used internally by the multiuser engine:
 In addition to the root [CLAUDE.md PR checklist](/CLAUDE.md#making-a-pull-request):
 
 1. Cross-compile all 5 OS/tag variants (see Build Tags section)
-2. Run tests: `go test -tags insecure -count 1 ./...`
+2. Run tests: `go test -tags insecure -count 1 ./...` and, with Docker running, `pnpm test:generic-worker:docker`
 3. Lint both engines: `golangci-lint run --build-tags insecure --timeout=5m workers/generic-worker/...` and `golangci-lint run --build-tags multiuser --timeout=5m workers/generic-worker/...`
 4. Run `bash build.sh -s` for full build verification
