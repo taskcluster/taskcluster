@@ -17,22 +17,12 @@ const CLIENT_SHELL_PLATFORMS = [
 // platform as bare binaries (see their build scripts in tools/)
 const TOOL_BINARIES = ['livelog', 'start-worker', 'taskcluster-proxy'];
 
-// generic-worker's multiuser engine is built for every platform, its insecure
-// engine for darwin and linux (see workers/generic-worker/build.sh)
-const GENERIC_WORKER_BINARIES = [
-  ...CLIENT_SHELL_PLATFORMS.map(p => `generic-worker-multiuser-${p}`),
-  ...CLIENT_SHELL_PLATFORMS.filter(p => !p.startsWith('windows')).map(p => `generic-worker-insecure-${p}`),
-];
+// generic-worker is built for every platform (see workers/generic-worker/build.sh)
+const GENERIC_WORKER_BINARIES = CLIENT_SHELL_PLATFORMS.map(p => `generic-worker-multiuser-${p}`);
 
 // darwin/amd64 builds for macOS 10.15, from a patched Go toolchain (see
 // taskcluster/scripts/release/catalina/build.sh)
-const CATALINA_BINARIES = [
-  'generic-worker-multiuser',
-  'generic-worker-insecure',
-  'livelog',
-  'start-worker',
-  'taskcluster-proxy',
-];
+const CATALINA_BINARIES = ['generic-worker-multiuser', 'livelog', 'start-worker', 'taskcluster-proxy'];
 
 /** Assets that every release must have, as a sanity check on the build artifacts. */
 export const requiredAssets = version => [

@@ -72,12 +72,10 @@ tasks:
           # https://go.dev/doc/articles/race_detector#Requirements
           if [ "$(uname -m)" == "x86_64" ] || [ "$(uname -s)-$(uname -m)" == "Darwin-arm64" ]; then
             RACE=-race
-            CGO_ENABLED_TESTS=1
             # See https://github.com/golang/go/issues/27089#issuecomment-415329050
             VET=-vet=off
           else
             RACE=
-            CGO_ENABLED_TESTS=0
             VET=
           fi
           # outside the checkout, which is a cache shared with later tasks
@@ -88,27 +86,8 @@ tasks:
           go install ../../tools/taskcluster-proxy
           go install ../../tools/livelog
           go vet -tags "${{ENGINE}}" ./...
-          if [ "${{ENGINE}}" == "multiuser" ]; then
-            cp "${{TASK_USER_CREDENTIALS}}" next-task-user.json
-            GORACE=history_size=7 CGO_ENABLED=1 go test -tags "${{ENGINE}}" -failfast -timeout 20m -ldflags "-X github.com/taskcluster/taskcluster/v119/workers/generic-worker.revision=${{GITHUB_SHA}}" ${{RACE}} ${{VET}} ./...
-          else
-            GORACE=history_size=7 CGO_ENABLED=${{CGO_ENABLED_TESTS}} go test -tags "${{ENGINE}}" -failfast -timeout 20m -ldflags "-X github.com/taskcluster/taskcluster/v119/workers/generic-worker.revision=${{GITHUB_SHA}}" ${{RACE}} ${{VET}} ./...
-          fi
-  build/test-insecure-ubuntu-24.04-amd64:
-    description: This builds and tests the amd64 version of generic-worker (insecure engine) on Ubuntu 24.04
-    worker-type: gw-ubuntu-24-04-gui
-    scopes:
-      - secrets:get:project/taskcluster/testing/generic-worker/ci-creds
-    worker:
-      taskcluster-proxy: true
-      run-task-as-current-user: true
-      artifacts:
-        - path: gopath{go_version}/bin/generic-worker
-          name: public/build/generic-worker-linux-amd64
-          type: file
-      env:
-        ENGINE: insecure
-    copy-command-from: build/test-multiuser-ubuntu-24.04-amd64
+          cp "${{TASK_USER_CREDENTIALS}}" next-task-user.json
+          GORACE=history_size=7 CGO_ENABLED=1 go test -tags "${{ENGINE}}" -failfast -timeout 20m -ldflags "-X github.com/taskcluster/taskcluster/v119/workers/generic-worker.revision=${{GITHUB_SHA}}" ${{RACE}} ${{VET}} ./...
   build/test-multiuser-macos-arm64:
     description: This builds and tests the arm64 version of generic-worker (multiuser engine) on macOS
     worker-type: gw-ci-macos

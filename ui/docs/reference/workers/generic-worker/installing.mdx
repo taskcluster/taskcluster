@@ -92,7 +92,7 @@ __Important__: The generic-worker binary must be readable and executable by the
 task user, not only root. If it is not, the worker will exit with exit code 69
 (internal error).
 
-### Windows - multiuser build
+### Windows
 
 On Windows, generic-worker is managed by worker-runner (`start-worker.exe`),
 with both installed as NSSM services. Worker-runner starts at boot and
@@ -244,20 +244,15 @@ launches generic-worker (set to demand-start) when work is available.
     available.
 
 
-### macOS - multiuser/insecure build
+### macOS
 
 On macOS, worker-runner is launched by a launchd daemon via a small wrapper
 script. The wrapper performs cleanup of stale temporary directories before
 starting worker-runner.
 
- 1. Log into the target user account:
+ 1. Log in as _root_ (`sudo su -`).
 
-    * __Insecure build__: Create a user account `genericworker` and log in as
-      that user in a shell.
-    * __Multiuser build__: Log in as _root_ (`sudo su -`).
-
- 2. __Multiuser build only__: Disable wizards and warning pop-ups on
-    first-login to user accounts:
+ 2. Disable wizards and warning pop-ups on first-login to user accounts:
 
     * `git clone https://github.com/mozilla-platform-ops/macos-configuration-profiles.git`
     * For macOS versions prior to macOS 11:
@@ -275,11 +270,6 @@ starting worker-runner.
 
     ```
     sudo mkdir -p /etc/generic-worker
-    ```
-
-    __Insecure build only__: `sudo chown genericworker:staff /etc/generic-worker`
-
-    ```
     /usr/local/bin/generic-worker new-keypairs --dir /etc/generic-worker/signing-keys
     ```
 
@@ -383,7 +373,7 @@ starting worker-runner.
  7. Create the launch daemon plist at
     `/Library/LaunchDaemons/com.mozilla.genericworker.plist`.
 
-    For a __multiuser__ build (runs as root):
+    The daemon runs as root:
 
     ```xml
     <?xml version="1.0" encoding="UTF-8"?>
@@ -408,9 +398,6 @@ starting worker-runner.
     </plist>
     ```
 
-    For an __insecure__ build, change the `UserName` value from `root` to
-    `genericworker`.
-
  8. Permanently disable macOS background services that accumulate unbounded
     disk usage on CI workers.
 
@@ -433,7 +420,7 @@ starting worker-runner.
     Check logs in `/var/log/genericworker/`.
 
 
-### Linux - multiuser/insecure build
+### Linux
 
 On Linux, worker-runner is run as a systemd service that starts on boot and
 manages the generic-worker process.
@@ -451,7 +438,8 @@ manages the generic-worker process.
     apt install -y curl
     ```
 
- 3. For _multiuser_, ensure a desktop environment is installed:
+ 3. Unless tasks will run headless (worker config `headlessTasks: true`),
+    ensure a desktop environment is installed:
 
     ```
     apt install -y ubuntu-desktop ubuntu-gnome-desktop

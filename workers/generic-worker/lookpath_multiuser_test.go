@@ -1,4 +1,4 @@
-//go:build insecure && (darwin || linux)
+//go:build multiuser && (darwin || linux)
 
 package main
 
@@ -13,12 +13,16 @@ import (
 	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/process"
 )
 
+// These tests run their commands as the current user: an empty PlatformData
+// has no credentials, so on macOS the commands don't go through the launch
+// agent either.
+
 // A lookup that doesn't complete in time is killed, and reported as an error.
 func TestLookUpProgramAsTaskUserTimesOut(t *testing.T) {
 	timeout := lookUpProgramTimeout
 	lookUpProgramTimeout = time.Nanosecond
 	t.Cleanup(func() { lookUpProgramTimeout = timeout })
-	_, err := lookUpProgramAsTaskUser("ls", []string{"PATH=/bin"}, t.TempDir(), nil)
+	_, err := lookUpProgramAsTaskUser("ls", []string{"PATH=/bin"}, t.TempDir(), &process.PlatformData{})
 	if err == nil || !strings.Contains(err.Error(), "timed out") {
 		t.Fatalf("expected the lookup to time out, got error %v", err)
 	}
@@ -38,12 +42,12 @@ func TestResolveCommandProgram(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			// sh is on the worker's PATH, but not on the task's
-			cmd, err := process.NewCommand([]string{"sh", "-c", "exit 0"}, t.TempDir(), []string{"PATH=/nonexistent"})
+			cmd, err := process.NewCommand([]string{"sh", "-c", "exit 0"}, t.TempDir(), []string{"PATH=/nonexistent"}, &process.PlatformData{})
 			if err != nil {
 				t.Fatal(err)
 			}
 			workerPath := cmd.Path
-			task := &TaskRun{D2GInfo: tc.d2gInfo, Commands: []*process.Command{cmd}}
+			task := &TaskRun{D2GInfo: tc.d2gInfo, Commands: []*process.Command{cmd}, pd: &process.PlatformData{}}
 			task.resolveCommandProgram(0)
 			if tc.wantNotFound {
 				if !errors.Is(cmd.Err, exec.ErrNotFound) {
@@ -61,7 +65,7 @@ func TestResolveCommandProgram(t *testing.T) {
 // A command whose task was aborted before it started is not started.
 func TestAbortedCommandIsNotStarted(t *testing.T) {
 	marker := t.TempDir() + "/started"
-	cmd, err := process.NewCommand([]string{"/usr/bin/touch", marker}, t.TempDir(), []string{})
+	cmd, err := process.NewCommand([]string{"/usr/bin/touch", marker}, t.TempDir(), []string{}, &process.PlatformData{})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -21,7 +21,7 @@ fi
 # generic-worker supports (see workers/generic-worker/build.sh); the other Go
 # code is covered along the way. No package uses cgo, so linting another OS
 # from this host checks the same code as linting on it.
-for target in linux:multiuser linux:insecure darwin:multiuser darwin:insecure windows:multiuser; do
+for target in linux:multiuser darwin:multiuser windows:multiuser; do
   goos="${target%%:*}"
   engine="${target#*:}"
   echo "Running golangci-lint for ${goos} (${engine} engine).."

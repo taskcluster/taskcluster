@@ -5,18 +5,15 @@ For repo-wide guidance, see the root [CLAUDE.md](/CLAUDE.md).
 
 ## Build Tags
 
-Generic worker uses Go build tags for two engine modes:
-- **`insecure`** - runs tasks as the current user (no user separation)
-- **`multiuser`** - creates separate OS users per task (production mode)
+Generic worker has a single engine, multiuser, which creates separate OS users
+per task. It is built with the **`multiuser`** build tag, which every build,
+test and lint command needs. Engine files are tagged `multiuser`, and
+platform-specific ones use combined tags like `multiuser && (darwin || linux)`.
 
-Platform-specific files use combined tags like `multiuser && (darwin || linux)`.
-
-**Important**: When making changes, verify compilation across **all** variants:
+**Important**: When making changes, verify compilation across **all** platforms:
 ```bash
 cd workers/generic-worker
-GOOS=linux   go build -tags insecure .
 GOOS=linux   go build -tags multiuser .
-GOOS=darwin  go build -tags insecure .
 GOOS=darwin  go build -tags multiuser .
 GOOS=windows go build -tags multiuser .
 ```
@@ -26,15 +23,15 @@ GOOS=windows go build -tags multiuser .
 ```bash
 cd workers/generic-worker
 
-# Quick test (insecure engine, current platform)
+# Quick test (current platform; runs in Docker unless next-task-user.json exists)
 # Note: the module version in the ldflags path changes with each major release.
 # Check go.mod for the current version.
-go test -tags insecure -count 1 -ldflags "-X github.com/taskcluster/taskcluster/v119/workers/generic-worker.revision=$(git rev-parse HEAD)" -v ./...
+go test -tags multiuser -count 1 -ldflags "-X github.com/taskcluster/taskcluster/v119/workers/generic-worker.revision=$(git rev-parse HEAD)" -v ./...
 
-# Quick build (insecure engine, current platform)
-go build -tags insecure -ldflags "-X main.revision=$(git rev-parse HEAD)" .
+# Quick build (current platform)
+go build -tags multiuser -ldflags "-X main.revision=$(git rev-parse HEAD)" .
 
-# Full build (both engines, current platform, includes go vet + test compilation)
+# Full build (current platform, includes go vet + test compilation)
 bash build.sh -s          # -s skips code generation (use if you already ran pnpm generate)
 
 # Full build + tests
@@ -48,10 +45,16 @@ bash build.sh -a
 Note the syntax differs: `go build` uses `-X main.revision=...` while `go test` needs the full package path. The `build.sh` script handles this automatically.
 
 The `-t` flag in `build.sh` runs:
-- `go test` with `-race` flag (insecure engine)
+- `go test` with `-race` flag
 - `go tool goimports -w .`
 
 Linting (including `ineffassign`) is done by golangci-lint; see below.
+
+The multiuser tests create OS user accounts, so `testmain_multiuser_test.go`
+runs them inside a Docker container (`Dockerfile.test`) unless
+`next-task-user.json` is present, as on the CI workers. Only in Docker does
+each task get a new task user; natively, tests run every task as the user in
+`next-task-user.json`.
 
 ## Formatting and Linting
 
@@ -60,9 +63,10 @@ Linting (including `ineffassign`) is done by golangci-lint; see below.
 # Fix imports and formatting (from repo root)
 go tool goimports -w workers/generic-worker/
 
-# Lint both engine variants
-golangci-lint run --build-tags insecure --timeout=5m workers/generic-worker/...
-golangci-lint run --build-tags multiuser --timeout=5m workers/generic-worker/...
+# Lint each platform (test/go-lint.sh does all three)
+GOOS=linux   golangci-lint run --build-tags multiuser --timeout=5m workers/generic-worker/...
+GOOS=darwin  golangci-lint run --build-tags multiuser --timeout=5m workers/generic-worker/...
+GOOS=windows golangci-lint run --build-tags multiuser --timeout=5m workers/generic-worker/...
 ```
 
 The golangci-lint config is at the repo root (`.golangci.yml`). Required version is in `.golangci-lint-version`.
@@ -76,23 +80,22 @@ See the root [CLAUDE.md](/CLAUDE.md) for Postgres setup and `pnpm generate` inst
 
 ### Platform dispatch pattern
 
-Engine-specific behavior is split across files with build tags:
-- `insecure.go` / `multiuser.go` - core engine logic (all platforms)
-- `multiuser_posix.go` - multiuser on darwin/linux
-- `multiuser_windows.go` - multiuser on windows
-- `insecure_posix.go` - insecure on darwin/linux
-- `mounts_insecure.go` / `mounts_multiuser.go` - mount operations per engine
-- `artifacts_insecure.go` / `artifacts_multiuser.go` - artifact operations per engine
+Engine and platform-specific behavior is split across files with build tags:
+- `multiuser.go` - core engine logic (all platforms)
+- `multiuser_posix.go` - darwin/linux
+- `multiuser_windows.go` - windows
+- `mounts_multiuser.go` - mount operations
+- `artifacts_multiuser.go` - artifact operations
 - `os_groups_multiuser_{linux,darwin,windows}.go` - OS group management per platform
 
-Functions that exist in both engine variants must have matching signatures.
+Functions that exist in several platform variants must have matching signatures.
 
 ### Task execution
 
 - `taskContext` global holds the current task's `TaskDir` and `User`
 - `PrepareTaskEnvironment()` / `RotateTaskEnvironment()` create and clean up
   task directories and OS users between tasks
-- On multiuser, `PlatformTaskEnvironmentSetup()` creates the task user and
+- `PlatformTaskEnvironmentSetup()` creates the task user and
   grants them control of the task directory
 - `TaskRun.pd` holds platform-specific process data for running commands as
   the task user
@@ -131,8 +134,7 @@ Features implement the `Feature` / `TaskFeature` interfaces:
   (for mount path). Caches are moved to `config.CachesDir` during unmount and
   moved back into place during mount.
 - Mount content is downloaded to the worker's `downloads/` dir, then copied to
-  the target path. On multiuser, file creation at the target is done as the task
-  user.
+  the target path. File creation at the target is done as the task user.
 - `check-shasums.sh` / `check-shasums.ps1` from the
   [testrepo](https://github.com/taskcluster/testrepo/tree/master/generic-worker)
   verify SHA256 of mounted files at runtime inside the task.
@@ -174,7 +176,8 @@ Generic worker has several subcommands used internally by the multiuser engine:
 
 In addition to the root [CLAUDE.md PR checklist](/CLAUDE.md#making-a-pull-request):
 
-1. Cross-compile all 5 OS/tag variants (see Build Tags section)
-2. Run tests: `go test -tags insecure -count 1 ./...`
-3. Lint both engines: `golangci-lint run --build-tags insecure --timeout=5m workers/generic-worker/...` and `golangci-lint run --build-tags multiuser --timeout=5m workers/generic-worker/...`
+1. Cross-compile all 3 platforms (see Build Tags section)
+2. Run tests: `go test -tags multiuser -count 1 ./...`
+3. Lint all platforms: `bash test/go-lint.sh` (from the repo root), or the
+   per-platform `golangci-lint` commands above
 4. Run `bash build.sh -s` for full build verification

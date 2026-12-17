@@ -1,4 +1,4 @@
-//go:build insecure
+//go:build multiuser && (darwin || linux)
 
 package main
 
@@ -14,10 +14,19 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// Note we don't want to set config.NumberOfTasksToRun on multiuser engine
-// since new OS users would get created, so we limit this test to the insecure
-// engine.
+// skipUnlessTaskUserPerTask skips tests that need a new task user (and task
+// directory) for each task, and capacity > 1. Natively, tests run every task
+// as the user in next-task-user.json; only the test Docker container (see
+// testmain_multiuser_test.go) creates a headless task user per task.
+func skipUnlessTaskUserPerTask(t *testing.T) {
+	t.Helper()
+	if os.Getenv("GW_IN_DOCKER") != "1" {
+		t.Skip("needs a new task user per task, which only the test Docker container provides")
+	}
+}
+
 func TestNewTaskDirectoryForEachTask(t *testing.T) {
+	skipUnlessTaskUserPerTask(t)
 	setup(t)
 	origNumberOfTasksToRun := config.NumberOfTasksToRun
 	t.Cleanup(func() {
@@ -55,6 +64,7 @@ func TestNewTaskDirectoryForEachTask(t *testing.T) {
 // Each task sleeps for a period and writes a timestamp. If tasks run in parallel,
 // total execution time should be approximately equal to one task duration, not the sum.
 func TestConcurrentTaskExecution(t *testing.T) {
+	skipUnlessTaskUserPerTask(t)
 	setup(t)
 
 	// Save original config values and restore after test
@@ -135,6 +145,7 @@ func TestConcurrentTaskExecution(t *testing.T) {
 
 // TestConcurrentTaskPortAllocation verifies that concurrent tasks get different ports.
 func TestConcurrentTaskPortAllocation(t *testing.T) {
+	skipUnlessTaskUserPerTask(t)
 	setup(t)
 
 	// Save original config values and restore after test
@@ -152,7 +163,7 @@ func TestConcurrentTaskPortAllocation(t *testing.T) {
 	// The task prints the TASKCLUSTER_PROXY_URL environment variable
 	// Sleep ensures tasks overlap for concurrent port allocation testing
 	payload := GenericWorkerPayload{
-		Command:    append(printEnvVar("TASKCLUSTER_PROXY_URL"), sleep(2)...),
+		Command:    append([][]string{{"/bin/bash", "-c", "echo TASKCLUSTER_PROXY_URL=${TASKCLUSTER_PROXY_URL}"}}, sleep(2)...),
 		MaxRunTime: 30,
 		Features: FeatureFlags{
 			TaskclusterProxy: true,

@@ -159,7 +159,6 @@ def check_trusted_graph(tasks, graph_name):
     expected_tasks = {
         "pr-generic-worker-complete",
         "pr-complete",
-        "generic-worker-build/test-insecure-ubuntu-24.04-amd64",
         "generic-worker-build/test-multiuser-macos-arm64",
         "generic-worker-build/test-multiuser-ubuntu-24.04-amd64",
         "generic-worker-build/test-multiuser-windows-server-2022-amd64",
