@@ -6,9 +6,9 @@ import (
 	"time"
 
 	"github.com/spf13/pflag"
-	tcclient "github.com/taskcluster/taskcluster/v119/clients/client-go"
-	"github.com/taskcluster/taskcluster/v119/clients/client-go/tcqueue"
-	"github.com/taskcluster/taskcluster/v119/internal/slugid"
+	tcclient "github.com/taskcluster/taskcluster/v120/clients/client-go"
+	"github.com/taskcluster/taskcluster/v120/clients/client-go/tcqueue"
+	"github.com/taskcluster/taskcluster/v120/internal/slugid"
 )
 
 // runCancel cancels the runs of a given task.

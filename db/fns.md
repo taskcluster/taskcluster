@@ -1366,11 +1366,6 @@ end
 
 </details>
 
-### deprecated methods
-
-* `get_github_build_pr(task_group_id_in text)` (compatibility guaranteed until v120.0.0)
-* `get_github_builds_pr(page_size_in integer, page_offset_in integer, organization_in text, repository_in text, sha_in text, pull_request_number_in integer)` (compatibility guaranteed until v120.0.0)
-
 ## hooks
 
 * [`create_hook`](#create_hook)
@@ -9269,7 +9264,3 @@ end
 ```
 
 </details>
-
-### deprecated methods
-
-* `get_worker_pool_launch_config(worker_pool_id_in text, launch_config_id_in text)` (compatibility guaranteed until v120.0.0)

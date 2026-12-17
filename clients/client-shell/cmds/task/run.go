@@ -9,10 +9,10 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
-	tcclient "github.com/taskcluster/taskcluster/v119/clients/client-go"
-	"github.com/taskcluster/taskcluster/v119/clients/client-go/tcqueue"
-	"github.com/taskcluster/taskcluster/v119/clients/client-shell/config"
-	"github.com/taskcluster/taskcluster/v119/internal/slugid"
+	tcclient "github.com/taskcluster/taskcluster/v120/clients/client-go"
+	"github.com/taskcluster/taskcluster/v120/clients/client-go/tcqueue"
+	"github.com/taskcluster/taskcluster/v120/clients/client-shell/config"
+	"github.com/taskcluster/taskcluster/v120/internal/slugid"
 )
 
 var (

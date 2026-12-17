@@ -1,6 +1,6 @@
 {
   "name": "@taskcluster/github",
-  "version": "119.0.0",
+  "version": "120.0.0",
   "private": true,
   "exports": "./src/main.js",
   "type": "module",

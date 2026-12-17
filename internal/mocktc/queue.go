@@ -16,10 +16,10 @@ import (
 	"time"
 
 	"github.com/taskcluster/httpbackoff/v3"
-	tcclient "github.com/taskcluster/taskcluster/v119/clients/client-go"
-	"github.com/taskcluster/taskcluster/v119/clients/client-go/tcqueue"
-	"github.com/taskcluster/taskcluster/v119/internal/scopes"
-	"github.com/taskcluster/taskcluster/v119/internal/slugid"
+	tcclient "github.com/taskcluster/taskcluster/v120/clients/client-go"
+	"github.com/taskcluster/taskcluster/v120/clients/client-go/tcqueue"
+	"github.com/taskcluster/taskcluster/v120/internal/scopes"
+	"github.com/taskcluster/taskcluster/v120/internal/slugid"
 )
 
 type Queue struct {

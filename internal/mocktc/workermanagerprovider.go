@@ -4,8 +4,8 @@ import (
 	"net/http"
 
 	"github.com/gorilla/mux"
-	"github.com/taskcluster/taskcluster/v119/clients/client-go/tcworkermanager"
-	"github.com/taskcluster/taskcluster/v119/internal/mocktc/tc"
+	"github.com/taskcluster/taskcluster/v120/clients/client-go/tcworkermanager"
+	"github.com/taskcluster/taskcluster/v120/internal/mocktc/tc"
 )
 
 type WorkerManagerProvider struct {

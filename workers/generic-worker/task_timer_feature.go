@@ -3,7 +3,7 @@ package main
 import (
 	"time"
 
-	"github.com/taskcluster/taskcluster/v119/internal/scopes"
+	"github.com/taskcluster/taskcluster/v120/internal/scopes"
 )
 
 type (

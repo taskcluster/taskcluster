@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/taskcluster/taskcluster/v119/tools/d2g"
-	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/process"
+	"github.com/taskcluster/taskcluster/v120/tools/d2g"
+	"github.com/taskcluster/taskcluster/v120/workers/generic-worker/process"
 )
 
 // taskUser sets up a task environment, and returns the task user's
