@@ -20,7 +20,6 @@
   },
   "types": "./@types/index.d.ts",
   "devDependencies": {
-    "@biomejs/biome": "catalog:",
     "mocha": "catalog:"
   }
 }

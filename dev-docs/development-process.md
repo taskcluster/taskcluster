@@ -94,7 +94,7 @@ docker exec -ti $CONTAINER_ID psql -U postgres
 ### Node Dependency Installation
 
 To set up the repository, run `pnpm install` in the root directory.
-This will install all required dependencies from the npm registry.
+The standalone workspaces in `ui` and `clients/client-web` install their own dependencies, but their lint and format scripts use Biome from the root installation.
 
 For some of the commands below, such as `mocha`, you will need to make sure that `node_modules/.bin` is in your PATH.
 To set this up, in the root directory, run

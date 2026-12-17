@@ -12,7 +12,6 @@
   },
   "license": "MPL-2.0",
   "devDependencies": {
-    "@biomejs/biome": "catalog:",
     "mocha": "catalog:"
   }
 }

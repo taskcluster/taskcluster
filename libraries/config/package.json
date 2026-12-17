@@ -14,7 +14,6 @@
     "test": "mocha test/*_test.js"
   },
   "devDependencies": {
-    "@biomejs/biome": "catalog:",
     "mocha": "catalog:"
   }
 }

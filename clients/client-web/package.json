@@ -11,13 +11,12 @@
     "src"
   ],
   "scripts": {
-    "lint": "biome check --error-on-warnings",
-    "lint:fix": "biome check --write",
-    "format": "biome format --write",
+    "lint": "pnpm --dir ../.. exec biome check --error-on-warnings clients/client-web",
+    "lint:fix": "pnpm --dir ../.. exec biome check --write clients/client-web",
+    "format": "pnpm --dir ../.. exec biome format --write clients/client-web",
     "test": "vitest run"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.10",
     "@vitest/browser": "^5.1.2",
     "@vitest/browser-playwright": "^5.1.2",
     "playwright": "1.65.1",
