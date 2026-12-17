@@ -72,6 +72,8 @@ func configureRun(runnercfg *cfg.RunnerConfig, state *run.State, secretsClientFa
 		err = decoder.Decode(&secret)
 		if err != nil {
 			log.Printf("Falling back to legacy secret format without top-level config/files properties")
+			// a legacy secret has no files, whatever the failed decode found
+			secret.Files = nil
 			err := json.Unmarshal(secResponse.Secret, &secret.Config)
 			if err != nil {
 				return fmt.Errorf("secret value is not a JSON object")
@@ -80,10 +82,7 @@ func configureRun(runnercfg *cfg.RunnerConfig, state *run.State, secretsClientFa
 
 		found = true
 		state.WorkerConfig = state.WorkerConfig.Merge(secret.Config)
-
-		if len(secret.Files) != 0 {
-			return fmt.Errorf("secret files are nonempty - files are not supported yet")
-		}
+		state.Files = append(state.Files, secret.Files...)
 	}
 
 	if !found {

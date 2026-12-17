@@ -33,51 +33,110 @@ func WritePrivateFileForService(filename string, content []byte) error {
 	return nil
 }
 
-// createPrivate creates a new file owned by the current user, failing if
-// anything already exists at filename. Its security descriptor is set at
-// creation, so it is never accessible to anyone but its owner (and Local
-// System and Administrators, if forService is set).
-func createPrivate(filename string, forService bool) (*os.File, error) {
+// privateSecurity returns the owner, group and DACL that createPrivate and
+// MkdirPrivateForService give to new files and directories, and security
+// attributes that apply them at creation.
+func privateSecurity(forService bool) (owner, group *windows.SID, dacl *windows.ACL, sa *windows.SecurityAttributes, err error) {
 	sddl := OWNER_ONLY_SDDL
 	if forService {
 		sddl = SERVICE_SDDL
 	}
 
-	owner, err := getCurrentUser()
+	owner, err = getCurrentUser()
 	if err != nil {
-		return nil, err
+		return
 	}
-	group, err := windows.StringToSid(NOBODY)
+	group, err = windows.StringToSid(NOBODY)
 	if err != nil {
-		return nil, err
+		return
 	}
 	parsed, err := windows.SecurityDescriptorFromString(sddl)
 	if err != nil {
-		return nil, err
+		return
 	}
-	dacl, _, err := parsed.DACL()
+	dacl, _, err = parsed.DACL()
 	if err != nil {
-		return nil, err
+		return
 	}
 
 	sd, err := windows.NewSecurityDescriptor()
 	if err != nil {
+		return
+	}
+	if err = sd.SetOwner(owner, false); err != nil {
+		return
+	}
+	if err = sd.SetGroup(group, false); err != nil {
+		return
+	}
+	if err = sd.SetDACL(dacl, true, false); err != nil {
+		return
+	}
+	if err = sd.SetControl(windows.SE_DACL_PROTECTED, windows.SE_DACL_PROTECTED); err != nil {
+		return
+	}
+	sa = &windows.SecurityAttributes{SecurityDescriptor: sd}
+	sa.Length = uint32(unsafe.Sizeof(*sa))
+	return
+}
+
+// MkdirPrivateForService creates a new directory that only the current user,
+// Local System and the Administrators group can access, failing if anything
+// already exists at path. Its security descriptor is set at creation.
+func MkdirPrivateForService(path string) error {
+	owner, group, dacl, sa, err := privateSecurity(true)
+	if err != nil {
+		return err
+	}
+	name, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		return err
+	}
+	if err := windows.CreateDirectory(name, sa); err != nil {
+		return &os.PathError{Op: "mkdir", Path: path, Err: err}
+	}
+
+	// As in createPrivate, set the security information again through a
+	// handle, so that it is stored exactly as it is for files.
+	handle, err := windows.CreateFile(
+		name,
+		windows.READ_CONTROL|windows.WRITE_DAC|windows.WRITE_OWNER,
+		windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE,
+		nil,
+		windows.OPEN_EXISTING,
+		windows.FILE_FLAG_BACKUP_SEMANTICS|windows.FILE_FLAG_OPEN_REPARSE_POINT,
+		0,
+	)
+	if err == nil {
+		err = windows.SetSecurityInfo(
+			handle,
+			windows.SE_FILE_OBJECT,
+			windows.OWNER_SECURITY_INFORMATION|
+				windows.GROUP_SECURITY_INFORMATION|
+				windows.PROTECTED_DACL_SECURITY_INFORMATION|
+				windows.DACL_SECURITY_INFORMATION,
+			owner,
+			group,
+			dacl,
+			nil)
+		_ = windows.CloseHandle(handle)
+	}
+	if err != nil {
+		_ = os.Remove(path)
+		return fmt.Errorf("could not set the security information of %s: %w", path, err)
+	}
+	return nil
+}
+
+// createPrivate creates a new file owned by the current user, failing if
+// anything already exists at filename. Its security descriptor is set at
+// creation, so it is never accessible to anyone but its owner (and Local
+// System and Administrators, if forService is set).
+func createPrivate(filename string, forService bool) (*os.File, error) {
+	owner, group, dacl, sa, err := privateSecurity(forService)
+	if err != nil {
 		return nil, err
 	}
-	if err := sd.SetOwner(owner, false); err != nil {
-		return nil, err
-	}
-	if err := sd.SetGroup(group, false); err != nil {
-		return nil, err
-	}
-	if err := sd.SetDACL(dacl, true, false); err != nil {
-		return nil, err
-	}
-	if err := sd.SetControl(windows.SE_DACL_PROTECTED, windows.SE_DACL_PROTECTED); err != nil {
-		return nil, err
-	}
-	sa := windows.SecurityAttributes{SecurityDescriptor: sd}
-	sa.Length = uint32(unsafe.Sizeof(sa))
 
 	name, err := windows.UTF16PtrFromString(filename)
 	if err != nil {
@@ -87,7 +146,7 @@ func createPrivate(filename string, forService bool) (*os.File, error) {
 		name,
 		windows.GENERIC_WRITE|windows.READ_CONTROL|windows.WRITE_DAC|windows.WRITE_OWNER,
 		0,
-		&sa,
+		sa,
 		windows.CREATE_NEW,
 		windows.FILE_ATTRIBUTE_NORMAL|windows.FILE_FLAG_OPEN_REPARSE_POINT,
 		0,

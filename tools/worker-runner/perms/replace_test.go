@@ -78,3 +78,11 @@ func TestCreatePrivateRefusesExistingFile(t *testing.T) {
 		require.Error(t, err)
 	}
 }
+
+func TestMkdirPrivateForServiceRefusesExisting(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "file"), []byte("x"), 0600))
+	require.ErrorIs(t, MkdirPrivateForService(filepath.Join(dir, "file")), os.ErrExist)
+	require.NoError(t, os.Mkdir(filepath.Join(dir, "dir"), 0755))
+	require.ErrorIs(t, MkdirPrivateForService(filepath.Join(dir, "dir")), os.ErrExist)
+}
