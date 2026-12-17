@@ -1,5 +1,5 @@
 FROM golang:1.27.5-trixie AS golang
-FROM node:26.15.0-trixie-slim
+FROM node:26.15.1-trixie-slim
 
 COPY --from=golang /usr/local/go /usr/local/go
 COPY --from=golang /go /go
