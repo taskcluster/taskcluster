@@ -3,6 +3,8 @@ package main
 import (
 	"path/filepath"
 	"testing"
+
+	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/host"
 )
 
 // On Windows, a program configured without its extension is the file that
@@ -19,4 +21,18 @@ func TestTrustedPathsProgramWithoutExtension(t *testing.T) {
 	}
 	makeWritableByOthers(t, exe)
 	wantUntrusted(t, wt.check(), exe)
+}
+
+// An existing worker directory whose ACL would give task users write access
+// to what the worker creates in it is refused, as on Linux a default ACL is.
+func TestTrustedPathsInheritableWriteOnWorkerDir(t *testing.T) {
+	wt := newWorkerTree(t)
+	caches := filepath.Join(wt.workingDir, "caches")
+	if err := mkdirPrivate(caches); err != nil {
+		t.Fatal(err)
+	}
+	if err := host.Run("icacls", caches, "/grant", "*S-1-5-32-545:(OI)(CI)(IO)(M)"); err != nil {
+		t.Fatal(err)
+	}
+	wantUntrusted(t, wt.check(), caches)
 }

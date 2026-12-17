@@ -85,6 +85,30 @@ func TestInheritOnlyIgnored(t *testing.T) {
 	}
 }
 
+func TestInheritableWriteOnCheckedDir(t *testing.T) {
+	d := trustedTempDir(t)
+	sub := filepath.Join(d, "caches")
+	if err := os.Mkdir(sub, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	restrictToTrusted(t, sub)
+	f := filepath.Join(sub, "key")
+	writeSecret(t, f)
+
+	// Users may read what is created in the checked directory...
+	icacls(t, sub, "/grant", users+":(OI)(CI)(IO)(RX)")
+	if err := CheckDir(sub); err != nil {
+		t.Fatalf("an inheritable read ACE on the checked directory was refused: %v", err)
+	}
+	// ...but not change it.
+	icacls(t, sub, "/grant", users+":(OI)(CI)(IO)(M)")
+	wantInsecure(t, CheckDir(sub), sub)
+	// A file already there is checked by its own DACL.
+	if err := CheckPrivateFile(f); err != nil {
+		t.Fatalf("an inheritable ACE on the directory holding a file was counted: %v", err)
+	}
+}
+
 func TestJunctionRefused(t *testing.T) {
 	d := trustedTempDir(t)
 	real := filepath.Join(d, "real")
@@ -108,27 +132,35 @@ func TestDescriptors(t *testing.T) {
 		name      string
 		sddl      string
 		forbidden uint32
+		inherited uint32
 		ok        bool
 	}{
-		{"private", "O:BAD:P(A;;FA;;;SY)(A;;FA;;;BA)", privateRights, true},
-		{"users read private", "O:BAD:P(A;;FA;;;SY)(A;;0x1200a9;;;BU)", privateRights, false},
-		{"users read file", "O:BAD:P(A;;FA;;;SY)(A;;0x1200a9;;;BU)", fileRights, true},
-		{"users generic write", "O:BAD:P(A;;FA;;;SY)(A;;GW;;;BU)", fileRights, false},
-		{"owned by users", "O:BUD:P(A;;FA;;;SY)", privateRights, false},
-		{"null dacl", "O:BAD:NO_ACCESS_CONTROL", ancestorDirRights, false},
-		{"drive root", "O:S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464D:PAI(A;;0x4;;;AU)(A;OICIIO;SDGXGWGR;;;AU)(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;BU)", ancestorDirRights, true},
-		{"drive root as leaf", "O:BAD:PAI(A;;0x4;;;AU)(A;OICI;FA;;;SY)", leafDirRights, false},
+		{"private", "O:BAD:P(A;;FA;;;SY)(A;;FA;;;BA)", privateRights, 0, true},
+		{"users read private", "O:BAD:P(A;;FA;;;SY)(A;;0x1200a9;;;BU)", privateRights, 0, false},
+		{"users read file", "O:BAD:P(A;;FA;;;SY)(A;;0x1200a9;;;BU)", fileRights, 0, true},
+		{"users generic write", "O:BAD:P(A;;FA;;;SY)(A;;GW;;;BU)", fileRights, 0, false},
+		{"owned by users", "O:BUD:P(A;;FA;;;SY)", privateRights, 0, false},
+		{"null dacl", "O:BAD:NO_ACCESS_CONTROL", ancestorDirRights, 0, false},
+		{"drive root", "O:S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464D:PAI(A;;0x4;;;AU)(A;OICIIO;SDGXGWGR;;;AU)(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;BU)", ancestorDirRights, 0, true},
+		{"drive root as leaf", "O:BAD:PAI(A;;0x4;;;AU)(A;OICI;FA;;;SY)", leafDirRights, 0, false},
 		// C:\ProgramData: Users may create entries and write attributes.
-		{"programdata", "O:SYD:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICIIO;GA;;;CO)(A;OICI;0x1200a9;;;BU)(A;CI;0x116;;;BU)", ancestorDirRights, true},
-		{"programdata as leaf", "O:SYD:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICIIO;GA;;;CO)(A;OICI;0x1200a9;;;BU)(A;CI;0x116;;;BU)", leafDirRights, false},
-		{"deny ignored", "O:BAD:P(D;;FA;;;BU)(A;;FA;;;BU)", privateRights, false},
+		{"programdata", "O:SYD:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICIIO;GA;;;CO)(A;OICI;0x1200a9;;;BU)(A;CI;0x116;;;BU)", ancestorDirRights, 0, true},
+		{"programdata as leaf", "O:SYD:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICIIO;GA;;;CO)(A;OICI;0x1200a9;;;BU)(A;CI;0x116;;;BU)", leafDirRights, 0, false},
+		{"deny ignored", "O:BAD:P(D;;FA;;;BU)(A;;FA;;;BU)", privateRights, 0, false},
+		// An inheritable ACE matters only for what is created in the checked
+		// directory, and only where inherited rights are being checked.
+		{"inherited users modify", "O:BAD:P(A;OICI;FA;;;SY)(A;OICIIO;0x1301bf;;;BU)", leafDirRights, inheritedDirRights, false},
+		{"inherited users modify ignored", "O:BAD:P(A;OICI;FA;;;SY)(A;OICIIO;0x1301bf;;;BU)", leafDirRights, 0, true},
+		{"inherited users generic write", "O:BAD:P(A;OICI;FA;;;SY)(A;OICIIO;GW;;;BU)", leafDirRights, inheritedDirRights, false},
+		{"inherited users read", "O:BAD:P(A;OICI;FA;;;SY)(A;OICI;0x1200a9;;;BU)", leafDirRights, inheritedDirRights, true},
+		{"inherited creator owner", "O:BAD:P(A;OICI;FA;;;SY)(A;OICIIO;GA;;;CO)", leafDirRights, inheritedDirRights, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			sd, err := windows.SecurityDescriptorFromString(tc.sddl)
 			if err != nil {
 				t.Fatal(err)
 			}
-			err = checkDescriptor("test", sd, tc.forbidden, trustedSIDs)
+			err = checkDescriptor("test", sd, tc.forbidden, tc.inherited, trustedSIDs)
 			if tc.ok && err != nil {
 				t.Fatalf("rejected: %v", err)
 			}
