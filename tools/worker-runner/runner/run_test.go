@@ -12,6 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/taskcluster/taskcluster/v119/tools/worker-runner/logging"
 	loggingCommon "github.com/taskcluster/taskcluster/v119/tools/worker-runner/logging/logging"
+	"github.com/taskcluster/taskcluster/v119/tools/worker-runner/perms"
+	"github.com/taskcluster/taskcluster/v119/tools/worker-runner/trust/trusttest"
 )
 
 func buildFakeGenericWorker(workerPath string) error {
@@ -61,7 +63,7 @@ worker:
   path: %s
 `, workerConfigPath, workerPath)
 
-	err := os.WriteFile(configPath, []byte(configData), 0600)
+	err := perms.WritePrivateFile(configPath, []byte(configData))
 	require.NoError(t, err)
 
 	// checks exit code of running fake worker
@@ -83,7 +85,7 @@ func TestDummy(t *testing.T) {
 	dir := t.TempDir()
 	configPath := filepath.Join(dir, "runner.yaml")
 
-	err := os.WriteFile(configPath, []byte(`
+	err := perms.WritePrivateFile(configPath, []byte(`
 provider:
   providerType: standalone
   rootURL: https://tc.example.com
@@ -95,7 +97,7 @@ provider:
 getSecrets: false
 worker:
   implementation: dummy
-`), 0600)
+`))
 	require.NoError(t, err)
 
 	run, err := Run(configPath)
@@ -113,7 +115,7 @@ func TestDummyCached(t *testing.T) {
 	configPath := filepath.Join(dir, "runner.yaml")
 	cachePath := filepath.Join(dir, "cache.json")
 
-	err := os.WriteFile(configPath, fmt.Appendf(nil, `
+	err := perms.WritePrivateFile(configPath, fmt.Appendf(nil, `
 provider:
   providerType: standalone
   rootURL: https://tc.example.com
@@ -128,7 +130,7 @@ workerConfig:
   fromFirstRun: true
 worker:
   implementation: dummy
-`, cachePath), 0600)
+`, cachePath))
 	require.NoError(t, err)
 
 	run, err := Run(configPath)
@@ -140,7 +142,7 @@ worker:
 	fmt.Printf("cache: %s", cache)
 
 	// slightly different config this time, omitting `fromFirstRun`:
-	err = os.WriteFile(configPath, fmt.Appendf(nil, `
+	err = perms.WritePrivateFile(configPath, fmt.Appendf(nil, `
 provider:
   providerType: standalone
   rootURL: https://tc.example.com
@@ -153,11 +155,86 @@ getSecrets: false
 cacheOverRestarts: %s
 worker:
   implementation: dummy
-`, cachePath), 0600)
+`, cachePath))
 	require.NoError(t, err)
 
 	run, err = Run(configPath)
 	require.NoError(t, err)
 
 	require.Equal(t, true, run.WorkerConfig.MustGet("fromFirstRun"))
+}
+
+// writeTrustedFakeSetup builds the fake generic-worker and writes a runner
+// config, all in a directory that passes the trust checks.
+func writeTrustedFakeSetup(t *testing.T) (dir, configPath, workerPath string) {
+	t.Helper()
+	dir = trusttest.Dir(t)
+	workerPath = filepath.Join(dir, "fake.exe")
+	configPath = filepath.Join(dir, "runner.yaml")
+	require.NoError(t, buildFakeGenericWorker(workerPath))
+	trusttest.Restrict(t, workerPath)
+	require.NoError(t, os.Chmod(workerPath, 0o700))
+	require.NoError(t, os.WriteFile(configPath, fmt.Appendf(nil, `
+provider:
+  providerType: standalone
+  rootURL: https://tc.example.com
+  clientID: fake
+  accessToken: fake
+  workerPoolID: pp/ww
+  workerGroup: wg
+  workerID: wi
+getSecrets: false
+cacheOverRestarts: %s
+worker:
+  implementation: generic-worker
+  configPath: %s
+  path: %s
+`, filepath.Join(dir, "cache.json"), filepath.Join(dir, "worker.yaml"), workerPath), 0o600))
+	trusttest.Restrict(t, configPath)
+	return
+}
+
+func TestFakeGenericWorkerTrusted(t *testing.T) {
+	_, configPath, workerPath := writeTrustedFakeSetup(t)
+	// the fake generic-worker binary stands in for worker-runner's own
+	trusttest.SetExecutable(t, workerPath)
+
+	_, err := Run(configPath)
+	require.NoError(t, err)
+	if runtime.GOOS == "windows" {
+		time.Sleep(5 * time.Second)
+	}
+}
+
+func TestRunRefusesExecutableOthersCanChange(t *testing.T) {
+	dir, configPath, _ := writeTrustedFakeSetup(t)
+	runnerPath := filepath.Join(dir, "start-worker.exe")
+	require.NoError(t, os.WriteFile(runnerPath, []byte{}, 0o700))
+	trusttest.Restrict(t, runnerPath)
+	require.NoError(t, os.Chmod(runnerPath, 0o700))
+	trusttest.LetOthersWrite(t, runnerPath)
+	trusttest.SetExecutable(t, runnerPath)
+
+	_, err := Run(configPath)
+	require.ErrorContains(t, err, runnerPath)
+	_, statErr := os.Stat(filepath.Join(dir, "worker.yaml"))
+	require.True(t, os.IsNotExist(statErr), "generic-worker config should not be written")
+}
+
+// The worker's files are checked before anything else happens (registering,
+// fetching secrets, writing the cache), so a host that would refuse to start
+// generic-worker doesn't register first.
+func TestRunChecksWorkerBeforeRegistering(t *testing.T) {
+	dir, configPath, workerPath := writeTrustedFakeSetup(t)
+	runnerPath := filepath.Join(dir, "start-worker.exe")
+	require.NoError(t, os.WriteFile(runnerPath, []byte{}, 0o700))
+	trusttest.Restrict(t, runnerPath)
+	require.NoError(t, os.Chmod(runnerPath, 0o700))
+	trusttest.SetExecutable(t, runnerPath)
+	trusttest.LetOthersWrite(t, workerPath)
+
+	_, err := Run(configPath)
+	require.ErrorContains(t, err, workerPath)
+	_, statErr := os.Stat(filepath.Join(dir, "cache.json"))
+	require.True(t, os.IsNotExist(statErr), "cache should not be written")
 }
