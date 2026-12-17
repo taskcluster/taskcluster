@@ -21,9 +21,9 @@ func exitCode83() string {
 }
 
 func customTargetsSummary() string {
-	return ""
+	return "\n    generic-worker launch-agent"
 }
 
 func customTargets() string {
-	return ""
+	return "\n    launch-agent                            Run the experimental graphical session agent."
 }

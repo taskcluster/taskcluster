@@ -5,6 +5,8 @@ package process
 import (
 	"fmt"
 	"log"
+	"os"
+	"runtime"
 	"strings"
 	"syscall"
 )
@@ -81,6 +83,14 @@ func (c *Command) Kill() (killOutput string, err error) {
 	default:
 		// If process hasn't been started yet, nothing to kill
 		return "", nil
+	}
+	// The session agent runs as the task user and its reported PID is not
+	// trusted. Never let it direct root to kill an arbitrary process group.
+	if runtime.GOOS == "linux" && os.Getenv("GW_SESSION_AGENT") == "1" && c.Process == nil {
+		if agent, ok := any(c).(interface{ cancelSessionAgent() error }); ok {
+			return "", agent.cancelSessionAgent()
+		}
+		return "", fmt.Errorf("session-agent cancellation unavailable")
 	}
 	log.Printf("Killing process tree with parent PID %v... (%p)", pid, c)
 	defer log.Printf("Process tree with parent PID %v killed.", pid)

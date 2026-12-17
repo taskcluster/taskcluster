@@ -1,4 +1,4 @@
-//go:build multiuser
+//go:build multiuser && (darwin || linux)
 
 package process
 
@@ -13,6 +13,8 @@ import (
 	"net"
 	"os"
 	"os/exec"
+	"runtime"
+	"strconv"
 	"sync"
 	"time"
 
@@ -67,6 +69,14 @@ type (
 	}
 )
 
+// LaunchAgentSocket returns the per-user session agent socket on Linux.
+func LaunchAgentSocket(uid uint32) string {
+	if runtime.GOOS == "linux" {
+		return "/run/user/" + strconv.FormatUint(uint64(uid), 10) + "/generic-worker-session-agent.sock"
+	}
+	return "/tmp/launch-agent.sock"
+}
+
 func connectWithRetry(socketPath string, timeout time.Duration) (net.Conn, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
@@ -115,10 +125,23 @@ func ReadFrame(r io.Reader) ([]byte, error) {
 	return buf, nil
 }
 
+// cancelSessionAgent asks the unprivileged agent that owns the task to stop it.
+// Never use the agent-reported PID for a privileged signal.
+func (c *Command) cancelSessionAgent() error {
+	if c.conn == nil {
+		return fmt.Errorf("session agent connection is not available")
+	}
+	_, err := c.conn.Write([]byte{'C'})
+	if err != nil {
+		return fmt.Errorf("send session-agent cancellation: %w", err)
+	}
+	return nil
+}
+
 // shouldNotUseAgent returns true if c should not be started via the Generic
 // Worker Launch Agent, but instead should be launched as a regular subprocess.
 func (c *Command) shouldNotUseAgent() bool {
-	return Headless || c.SysProcAttr == nil || c.SysProcAttr.Credential == nil || c.SysProcAttr.Credential.Uid == 0
+	return (runtime.GOOS == "linux" && os.Getenv("GW_SESSION_AGENT") != "1") || Headless || c.SysProcAttr == nil || c.SysProcAttr.Credential == nil || c.SysProcAttr.Credential.Uid == 0
 }
 
 func (c *Command) Start() error {
@@ -144,7 +167,7 @@ func (c *Command) Start() error {
 		Setsid:  c.SysProcAttr.Setsid,
 	}
 
-	socketPath := "/tmp/launch-agent.sock"
+	socketPath := LaunchAgentSocket(c.SysProcAttr.Credential.Uid)
 
 	// Connect to the Launch Agent's Unix Domain Socket
 	conn, err := connectWithRetry(socketPath, time.Minute)
