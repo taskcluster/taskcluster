@@ -18,8 +18,5 @@
       "types": "./@types/index.d.ts"
     }
   },
-  "types": "./@types/index.d.ts",
-  "devDependencies": {
-    "mocha": "catalog:"
-  }
+  "types": "./@types/index.d.ts"
 }

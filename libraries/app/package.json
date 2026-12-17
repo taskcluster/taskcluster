@@ -12,8 +12,5 @@
     "test": "mocha test/*_test.js"
   },
   "exports": "./src/index.js",
-  "type": "module",
-  "devDependencies": {
-    "mocha": "catalog:"
-  }
+  "type": "module"
 }

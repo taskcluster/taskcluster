@@ -12,8 +12,5 @@
     "format": "biome format --write",
     "test": "mocha test/*_test.js"
   },
-  "exports": "./src/index.js",
-  "devDependencies": {
-    "mocha": "catalog:"
-  }
+  "exports": "./src/index.js"
 }

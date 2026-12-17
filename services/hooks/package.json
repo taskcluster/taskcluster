@@ -10,8 +10,5 @@
     "format": "biome format --write",
     "test": "mocha test/*_test.js"
   },
-  "license": "MPL-2.0",
-  "devDependencies": {
-    "mocha": "catalog:"
-  }
+  "license": "MPL-2.0"
 }
