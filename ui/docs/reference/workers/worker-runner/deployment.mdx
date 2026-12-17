@@ -13,6 +13,21 @@ For example, you may wish to do something more advanced with the worker logs.
 
 The neighboring docs to this describe base requirements for linux/windows services.
 
+## File Permissions
+
+When `start-worker` runs as root (or SYSTEM on Windows), it checks the files it relies on before starting the worker, and refuses to start if any of them, or any directory above them, can be changed by an account other than root (posix) or SYSTEM, Administrators or TrustedInstaller (Windows):
+
+* the `start-worker` binary
+* the runner configuration file, which no other account may read either
+* the `cacheOverRestarts` file, if set, which no other account may read either
+* the generic-worker binary given by `worker.path`, or the program of the service given by `worker.service` (and, for an [NSSM](http://nssm.cc/) service, the program NSSM runs)
+* the directory of `worker.configPath`
+* every directory on its `PATH`, which a worker started by `worker.path` inherits; each entry must be an absolute path without `..`, and an entry that doesn't exist yet must be in a directory no other account can create entries in
+
+If `worker.path` is a wrapper script, only the script is checked, so it must run only programs that pass the same checks. Symlinks are followed only through directories that pass the same checks. On Windows, directories above the one holding a file may let other accounts create entries (as `C:\` does); on posix they may not.
+
+When `start-worker` doesn't run as root or SYSTEM, it skips these checks, but still refuses a runner configuration file that anyone other than its owner can read.
+
 ## Linux
 
 * Install the relevant worker implementation

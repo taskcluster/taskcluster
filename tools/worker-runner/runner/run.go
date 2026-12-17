@@ -3,6 +3,7 @@ package runner
 import (
 	"fmt"
 	"log"
+	"os"
 
 	"github.com/taskcluster/taskcluster/v119/tools/worker-runner/cfg"
 	"github.com/taskcluster/taskcluster/v119/tools/worker-runner/errorreport"
@@ -14,12 +15,32 @@ import (
 	"github.com/taskcluster/taskcluster/v119/tools/worker-runner/registration"
 	"github.com/taskcluster/taskcluster/v119/tools/worker-runner/run"
 	"github.com/taskcluster/taskcluster/v119/tools/worker-runner/secrets"
+	"github.com/taskcluster/taskcluster/v119/tools/worker-runner/trust"
 	"github.com/taskcluster/taskcluster/v119/tools/worker-runner/worker"
 	"github.com/taskcluster/taskcluster/v119/tools/workerproto"
 )
 
+// trustChecker is implemented by worker implementations that check, with the
+// trust package, the files they rely on.
+type trustChecker interface {
+	CheckTrusted() error
+}
+
 // Run the worker.  This embodies the execution of the start-worker command.
 func Run(configFile string) (state run.State, err error) {
+	if trust.Disabled {
+		log.Printf("Not running as root or SYSTEM, so not checking that other users can't change worker-runner's or the worker's files")
+	}
+	if err = trust.CheckExecutable(); err != nil {
+		err = fmt.Errorf("worker-runner must be changeable only by root or administrators: %w", err)
+		return
+	}
+	// worker-runner, and a worker it starts directly, find programs through PATH
+	if err = trust.CheckPathList(os.Getenv("PATH")); err != nil {
+		err = fmt.Errorf("only root or administrators may add programs to the directories on PATH: %w", err)
+		return
+	}
+
 	// load configuration
 
 	log.Printf("Loading worker-runner configuration from %s", configFile)
@@ -30,6 +51,18 @@ func Run(configFile string) (state run.State, err error) {
 	}
 
 	logging.Configure(runnercfg)
+
+	// initialize the worker implementation and, before anything else (such
+	// as registering), check the files it will trust
+	worker, err := worker.New(runnercfg)
+	if err != nil {
+		return
+	}
+	if checker, ok := worker.(trustChecker); ok {
+		if err = checker.CheckTrusted(); err != nil {
+			return
+		}
+	}
 
 	runCached := false
 	if runnercfg.CacheOverRestarts != "" {
@@ -102,13 +135,6 @@ func Run(configFile string) (state run.State, err error) {
 		if err != nil {
 			return
 		}
-	}
-
-	// initialize worker
-
-	worker, err := worker.New(runnercfg)
-	if err != nil {
-		return
 	}
 
 	if !runCached {

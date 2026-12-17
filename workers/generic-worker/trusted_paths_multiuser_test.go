@@ -21,6 +21,7 @@ type workerTree struct {
 	workingDir string
 	configFile string
 	executable string
+	pathList   string
 	config     *gwconfig.Config
 }
 
@@ -33,6 +34,7 @@ func newWorkerTree(t *testing.T) *workerTree {
 		executable: filepath.Join(root, "bin", "generic-worker"),
 	}
 	wt.configFile = filepath.Join(wt.workingDir, "generic-worker.config")
+	wt.pathList = joinPathList(filepath.Join(root, "bin"), filepath.Join(root, "missing", "bin"))
 	for _, dir := range []string{wt.workingDir, filepath.Join(root, "bin")} {
 		if err := mkdirPrivate(dir); err != nil {
 			t.Fatal(err)
@@ -63,7 +65,11 @@ func newWorkerTree(t *testing.T) *workerTree {
 }
 
 func (wt *workerTree) check() error {
-	return checkTrustedPathsIn(wt.config, wt.configFile, wt.workingDir, wt.executable)
+	return checkTrustedPathsIn(wt.config, wt.configFile, wt.workingDir, wt.executable, wt.pathList)
+}
+
+func joinPathList(dirs ...string) string {
+	return strings.Join(dirs, string(os.PathListSeparator))
 }
 
 // wantUntrusted fails unless err reports path as untrusted.
@@ -154,6 +160,22 @@ func TestTrustedPathsRejected(t *testing.T) {
 			wt.config.TasksDir = filepath.Join(parent, "tasks")
 			return parent
 		}},
+		{"directory on PATH", func(wt *workerTree) string {
+			dir := filepath.Join(wt.root, "path")
+			if err := mkdirPrivate(dir); err != nil {
+				t.Fatal(err)
+			}
+			wt.pathList = joinPathList(wt.pathList, dir)
+			return dir
+		}},
+		{"parent of a missing directory on PATH", func(wt *workerTree) string {
+			parent := filepath.Join(wt.root, "open")
+			if err := mkdirPrivate(parent); err != nil {
+				t.Fatal(err)
+			}
+			wt.pathList = joinPathList(filepath.Join(parent, "missing", "bin"), wt.pathList)
+			return parent
+		}},
 	}
 	for _, name := range trustedStateFiles {
 		cases = append(cases, tc{"state file " + name, stateFile(name)})
@@ -199,6 +221,14 @@ func TestTrustedPathsMissingParentsCreated(t *testing.T) {
 		if err := safefs.CheckDir(dir); err != nil {
 			t.Errorf("Expected %v to be created protected, but: %v", dir, err)
 		}
+	}
+}
+
+func TestTrustedPathsRelativePathEntry(t *testing.T) {
+	wt := newWorkerTree(t)
+	wt.pathList = joinPathList(wt.pathList, "bin")
+	if err := wt.check(); err == nil {
+		t.Fatal("Expected a relative PATH entry to be refused")
 	}
 }
 

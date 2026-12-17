@@ -215,21 +215,34 @@ launches generic-worker (set to demand-start) when work is available.
     it manually. Local `workerConfig` values have the lowest precedence and can
     be overridden by the worker pool definition in worker-manager.
 
-    **Permissions:** the runner config may contain credentials such as the
-    static-provider `staticSecret`. The file must be owned by the service
-    account that runs worker-runner, and must not grant access to other
-    principals. The simplest approach is to create the file as the service
-    account and let worker-runner set the DACL on first start:
+    **Permissions:** worker-runner runs as SYSTEM, and refuses to start if
+    anyone other than SYSTEM, Administrators or TrustedInstaller can change
+    its files or `C:\generic-worker`, or read the runner config, which may
+    contain credentials such as the static-provider `staticSecret` (see
+    [worker-runner deployment](/docs/reference/workers/worker-runner/deployment#file-permissions)).
+    The multiuser engine also refuses to start (exit code 88) if anyone else
+    can change `C:\generic-worker` or the programs it runs, or read its config
+    file and state files. By default both directories inherit access for all
+    users from `C:\`, so restrict them, and reset the files already in them
+    to inherit only that. Task users only need to run `generic-worker.exe`:
 
     ```
-    icacls C:\worker-runner\runner.yml /setowner "%USERNAME%"
+    icacls C:\worker-runner /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F
+    icacls C:\worker-runner\* /reset /T
+    icacls C:\worker-runner /setowner *S-1-5-32-544 /T
+    icacls C:\generic-worker /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:RX
+    icacls C:\generic-worker\* /reset /T
+    icacls C:\generic-worker /setowner *S-1-5-32-544 /T
+    icacls C:\generic-worker\generic-worker.exe /grant *S-1-5-32-545:RX
     ```
 
-    If the ACL is looser than owner-only on startup, worker-runner rewrites
-    it to grant full access only to the file's owner and logs a warning.
-    Worker-runner does not attempt to take ownership; if the file is owned
-    by a different user, it refuses to start. Treat the warning as a signal
-    that your provisioning should be fixed.
+    Files created in these directories afterwards, such as Chain of Trust
+    keys, are then private to SYSTEM and Administrators.
+
+    Both also refuse to start if anyone else can add programs to a directory
+    on the system `PATH`, or create one that doesn't exist yet. A directory
+    created directly under `C:\`, e.g. by an installer, inherits access for all
+    users, so restrict it in the same way.
 
  7. Ensure host 'taskcluster' resolves to localhost by adding the following
     line to `C:\Windows\System32\drivers\etc\hosts`:
@@ -376,9 +389,13 @@ starting worker-runner.
     chmod 0600 /etc/generic-worker/runner.yml
     ```
 
-    Worker-runner will tighten the permissions on startup if they are looser
-    than owner-only and log a warning; treat the warning as a signal that
-    your provisioning should be fixed.
+    __Insecure build only__: worker-runner runs as `genericworker`, so use
+    `chown genericworker:staff` instead.
+
+    Worker-runner refuses to start if anyone else can read the file. When it
+    runs as root, it also refuses to start if anyone other than root can
+    change the file, the binaries or the directories above them (see
+    [worker-runner deployment](/docs/reference/workers/worker-runner/deployment#file-permissions)).
 
  7. Create the launch daemon plist at
     `/Library/LaunchDaemons/com.mozilla.genericworker.plist`.
@@ -567,9 +584,10 @@ manages the generic-worker process.
     chmod 0600 /etc/start-worker.yml
     ```
 
-    Worker-runner will tighten the permissions on startup if they are looser
-    than owner-only and log a warning; treat the warning as a signal that
-    your provisioning should be fixed.
+    Worker-runner refuses to start if anyone else can read the file, or if
+    anyone other than root can change it, the binaries or the directories
+    above them (see
+    [worker-runner deployment](/docs/reference/workers/worker-runner/deployment#file-permissions)).
 
 12. Create a systemd service file at `/lib/systemd/system/worker.service`:
 
