@@ -110,7 +110,7 @@ tasks:
         ENGINE: insecure
     copy-command-from: build/test-multiuser-ubuntu-24.04-amd64
   build/test-multiuser-macos-arm64:
-    description: This builds and tests the arm64 version of generic-worker (multiuser engine) on macOS
+    description: Build and test multiuser generic-worker and test internal Go libraries and taskcluster-proxy on macOS arm64
     worker-type: gw-ci-macos
     mount-platform: darwin-arm64
     scopes:
@@ -124,6 +124,12 @@ tasks:
           type: file
       env:
         ENGINE: multiuser
+    # Share the macOS checkout and Go build cache before loading worker test credentials.
+    run:
+      install: |
+        go vet ./internal/... ./tools/taskcluster-proxy/...
+        CGO_ENABLED=1 GORACE=history_size=7 go test -race -vet=off -v ./internal/...
+        go test -v ./tools/taskcluster-proxy/...
     copy-command-from: build/test-multiuser-ubuntu-24.04-amd64
   build/test-multiuser-windows-server-2022-amd64:
     description: This builds and tests the amd64 version of generic-worker (multiuser engine) on Windows Server 2022
