@@ -14,11 +14,11 @@ For a fixed pre-existing task user, the existing non-headless workaround uses
 This is not a new supported fixed-user mode. Configure the existing desktop
 login separately. The session agent must run as that same user.
 
-**Do not deploy this prototype:** cancellation of forwarded commands is not
-implemented. The root worker refuses to signal PIDs supplied by the agent,
-because the unprivileged task user can control the agent. A safe cancellation
-protocol, peer and lifecycle handling, protocol hardening, and security review
-are required. A task can interfere with the session agent. The existing socket
+**Do not deploy this prototype:** cancellation is handled by the unprivileged
+agent when requested or when the worker connection closes. Process-group
+cleanup does not catch descendants that create a new session, and an agent
+crash or SIGKILL can leave tasks behind. Peer and lifecycle handling, protocol
+hardening, resource monitoring, and security review are required. A task can interfere with the session agent. The existing socket
 protocol and agent logs can disclose command environments to the task user, so
 those must contain only data intended for the task user. Validate the login
 session, X11, Wayland, and polkit behavior on a disposable test environment.

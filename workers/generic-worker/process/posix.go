@@ -86,9 +86,11 @@ func (c *Command) Kill() (killOutput string, err error) {
 	}
 	// The session agent runs as the task user and its reported PID is not
 	// trusted. Never let it direct root to kill an arbitrary process group.
-	// A cancellation protocol executed by the agent is required before use.
 	if runtime.GOOS == "linux" && os.Getenv("GW_SESSION_AGENT") == "1" && c.Process == nil {
-		return "", fmt.Errorf("session-agent cancellation is not implemented")
+		if agent, ok := any(c).(interface{ cancelSessionAgent() error }); ok {
+			return "", agent.cancelSessionAgent()
+		}
+		return "", fmt.Errorf("session-agent cancellation unavailable")
 	}
 	log.Printf("Killing process tree with parent PID %v... (%p)", pid, c)
 	defer log.Printf("Process tree with parent PID %v killed.", pid)

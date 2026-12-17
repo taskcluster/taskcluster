@@ -220,16 +220,8 @@ func handleConnection(conn net.Conn) {
 
 	log.Printf("Started command: %s with PID %d\n", request.Path, cmd.Process.Pid)
 
-	exitErr := make(chan error)
-	// wait for command to complete in separate go routine, so that later we
-	// can handle abortion in parallel to command termination (currently not
-	// implemented)
-	go func() {
-		waitErr := cmd.Wait()
-		exitErr <- waitErr
-	}()
+	err = waitSessionCommand(conn, cmd, request.Setpgid || request.Setsid)
 
-	err = <-exitErr
 	r.UserTime = cmd.ProcessState.UserTime()
 	r.KernelTime = cmd.ProcessState.SystemTime()
 }

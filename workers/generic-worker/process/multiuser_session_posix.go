@@ -125,6 +125,19 @@ func ReadFrame(r io.Reader) ([]byte, error) {
 	return buf, nil
 }
 
+// cancelSessionAgent asks the unprivileged agent that owns the task to stop it.
+// Never use the agent-reported PID for a privileged signal.
+func (c *Command) cancelSessionAgent() error {
+	if c.conn == nil {
+		return fmt.Errorf("session agent connection is not available")
+	}
+	_, err := c.conn.Write([]byte{'C'})
+	if err != nil {
+		return fmt.Errorf("send session-agent cancellation: %w", err)
+	}
+	return nil
+}
+
 // shouldNotUseAgent returns true if c should not be started via the Generic
 // Worker Launch Agent, but instead should be launched as a regular subprocess.
 func (c *Command) shouldNotUseAgent() bool {
