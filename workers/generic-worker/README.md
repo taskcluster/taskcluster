@@ -224,6 +224,11 @@ and reports back results to the queue.
                                                 Only used if allowGPUs is true. [default: "all"]
                                               * logTranslation (unused) - Logs the D2G-translated task definition to the task logs.
                                                 [default: true]
+          dockerExecutable                  Absolute path of the docker client, used for every
+                                            docker command the worker runs when D2G is enabled.
+                                            The multiuser engine requires it when
+                                            d2gConfig.enableD2G is true. The insecure engine
+                                            looks up docker in PATH if it is not set.
           enableChainOfTrust                Enables the Chain of Trust feature to be used in the
                                             task payload. [default: true]
           enableLiveLog                     Enables the LiveLog feature to be used in the task
