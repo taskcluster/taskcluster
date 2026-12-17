@@ -13,7 +13,7 @@ importers:
         version: 4.4.3(supports-color@8.1.1)
       got:
         specifier: ^16.0.0
-        version: 16.2.0
+        version: 16.3.0
       hawk:
         specifier: ^9.0.1
         version: 9.0.2
@@ -35,7 +35,7 @@ importers:
         version: 12.0.3
       nock:
         specifier: ^15.0.5
-        version: 15.0.6(supports-color@8.1.1)
+        version: 15.0.7(supports-color@8.1.1)
       superagent:
         specifier: ^10.4.2
         version: 10.4.2(supports-color@8.1.1)
@@ -58,8 +58,8 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@mswjs/interceptors@0.45.11':
-    resolution: {integrity: sha512-+ISPERIRIHhSVnFQRGCP9jDJXxn0/z2+pWWbXUym6JUfpUCRW2Pvro4P9RBKGYUKTKAULszKurKMTQIsaJUIgQ==}
+  '@mswjs/interceptors@0.45.15':
+    resolution: {integrity: sha512-/coXOxUYnMMs9qo89dvi7wi+H8KZScaCxM5I7M66Sy6ftIYrHsoO5XbHr3Y598ybwHhKgZhy5NjHg7lPvPRv3A==}
     engines: {node: '>=22'}
 
   '@noble/hashes@1.8.2':
@@ -228,8 +228,8 @@ packages:
     resolution: {integrity: sha512-ZUKRh6/kUFoAiTAtTYPZJ3hw9wNxx+BIBOijnlG9PnrJsCcSjs1wyyD6vJpaYtgnzDrKYRSqf3OO6Rfa93xsRg==}
     engines: {node: '>= 0.4'}
 
-  got@16.2.0:
-    resolution: {integrity: sha512-aOgWdlVL/pipu3Cqr9okwOdRZPsWwntgTup+eTn2fE1k4vky6oybjVUZxCSdAfOJkSxoyGKcGlgxf2+LcPdgVg==}
+  got@16.3.0:
+    resolution: {integrity: sha512-Of/SbWYLYfyplJhvPONjmtmBSbI0Xf8cqiQZvb+UQh3S1IFj9T+8UBAKWPIy52Q8lM9xNqB2HrPy97Q9/BFHsw==}
     engines: {node: '>=22'}
 
   has-flag@4.0.0:
@@ -332,8 +332,8 @@ packages:
   ms@2.1.3:
     resolution: {integrity: sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==}
 
-  nock@15.0.6:
-    resolution: {integrity: sha512-eyOJ1wemcgJZ+PQC3lecfF3gQc2SAmGlQ4mHGfFXcOa/+7v0qjnX+ft/NV2F+4vCwzkXZqik3gS6ZIjh+QcigQ==}
+  nock@15.0.7:
+    resolution: {integrity: sha512-BH7UHCRo/zHX0PT0oyz6RH0KZwkYo6TiSF5eJ3gg8lrvtSW6aKiNAXTmWUbHxmjMfvvrTT0ygl7/WM15XoAthg==}
     engines: {node: '>=22.20.0'}
 
   normalize-url@8.1.1:
@@ -454,7 +454,7 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@mswjs/interceptors@0.45.11(supports-color@8.1.1)':
+  '@mswjs/interceptors@0.45.15(supports-color@8.1.1)':
     dependencies:
       '@open-draft/until': 3.0.1
       '@types/debug': 4.1.13
@@ -630,7 +630,7 @@ snapshots:
 
   gopd@1.2.0: {}
 
-  got@16.2.0:
+  got@16.3.0:
     dependencies:
       '@sindresorhus/is': 8.1.0
       byte-counter: 0.1.0
@@ -729,9 +729,9 @@ snapshots:
 
   ms@2.1.3: {}
 
-  nock@15.0.6(supports-color@8.1.1):
+  nock@15.0.7(supports-color@8.1.1):
     dependencies:
-      '@mswjs/interceptors': 0.45.11(supports-color@8.1.1)
+      '@mswjs/interceptors': 0.45.15(supports-color@8.1.1)
     transitivePeerDependencies:
       - supports-color
 
