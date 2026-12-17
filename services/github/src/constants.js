@@ -65,6 +65,15 @@ export const EVENT_TYPES = {
   ISSUE_COMMENT: 'issue_comment',
 };
 
+// https://docs.github.com/en/webhooks/webhook-events-and-payloads#installation
+export const INSTALLATION_ACTIONS = {
+  CREATED: 'created',
+  DELETED: 'deleted',
+  NEW_PERMISSIONS_ACCEPTED: 'new_permissions_accepted',
+  SUSPEND: 'suspend',
+  UNSUSPEND: 'unsuspend',
+};
+
 export const CHECK_RUN_ACTIONS = {
   CREATED: 'created',
   COMPLETED: 'completed',

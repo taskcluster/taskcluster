@@ -335,13 +335,24 @@ class FakeGithubAuth {
   async getAppGithub() {
     return {
       apps: {
-        listInstallations: async () => {
-          return {
-            data: _.map(this.installations, (install, id) => ({
-              id: parseInt(id, 10),
-              account: { login: install._installedOn },
-            })),
-          };
+        listInstallations: async ({ per_page = 30, page = 1 } = {}) => {
+          const installations = _.map(this.installations, (install, id) => ({
+            id: parseInt(id, 10),
+            account: { login: install._installedOn },
+            suspended_at: install._suspendedAt ?? null,
+          }));
+          return { data: installations.slice((page - 1) * per_page, page * per_page) };
+        },
+      },
+      paginate: {
+        iterator: async function* (stub, options) {
+          for (let page = 1; ; page++) {
+            const response = await stub({ ...options, page });
+            if (response.data.length === 0) {
+              return;
+            }
+            yield response;
+          }
         },
       },
     };

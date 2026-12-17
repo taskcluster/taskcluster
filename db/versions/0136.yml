@@ -1,0 +1,16 @@
+version: 136
+description: add delete_github_integration
+methods:
+  delete_github_integration:
+    description: |-
+      Delete the integration with the given installation ID, if it exists.
+      An owner that has since been given a new installation ID is not affected.
+    mode: write
+    serviceName: github
+    args: installation_id_in integer
+    returns: void
+    body: |-
+      begin
+        delete from github_integrations
+        where github_integrations.installation_id = installation_id_in;
+      end

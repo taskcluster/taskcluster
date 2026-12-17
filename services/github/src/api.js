@@ -9,6 +9,7 @@ const assetsPath = path.join(__dirname, '/../assets/');
 import {
   EVENT_TYPES,
   CHECK_RUN_ACTIONS,
+  INSTALLATION_ACTIONS,
   PUBLISHERS,
   GITHUB_TASKS_FOR,
   GITHUB_BUILD_STATES,
@@ -393,6 +394,10 @@ builder.declare(
           break;
 
         case EVENT_TYPES.INSTALLATION:
+          if ([INSTALLATION_ACTIONS.DELETED, INSTALLATION_ACTIONS.SUSPEND].includes(body.action)) {
+            await this.db.fns.delete_github_integration(installationId);
+            return resolve(res, 200, 'Deleted table row!');
+          }
           // Creates a new entity or overwrites an existing one
           await this.db.fns.upsert_github_integration(body.installation.account.login, installationId);
           return resolve(res, 200, 'Created table row!');

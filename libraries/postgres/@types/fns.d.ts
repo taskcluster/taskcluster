@@ -416,6 +416,14 @@ type GithubDeleteGithubBuildFn = {
   task_group_id_in: string;
  }): Promise<void>;
 };
+type GithubDeleteGithubIntegrationFn = {
+ (
+   installation_id_in: number
+ ): Promise<void>;
+ (params: {
+  installation_id_in: number;
+ }): Promise<void>;
+};
 type GithubExpireGithubBuildFn = {
  (
    task_group_id_in: string,
@@ -6434,6 +6442,7 @@ export interface DbFunctions {
   create_github_build_pr: GithubCreateGithubBuildPrFn;
   create_github_check: GithubCreateGithubCheckFn;
   delete_github_build: GithubDeleteGithubBuildFn;
+  delete_github_integration: GithubDeleteGithubIntegrationFn;
   expire_github_build: GithubExpireGithubBuildFn;
   expire_github_builds: GithubExpireGithubBuildsFn;
   get_github_build_2: GithubGetGithubBuild2Fn;
