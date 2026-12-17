@@ -89,8 +89,7 @@ function install {
 
 GIT_REVISION="$(git rev-parse HEAD)"
 
-# NOTE: when changing this, also update
-# ui/docs/reference/workers/generic-worker/support-tiers.mdx
+# NOTE: this must match .platforms.yml (checked by `pnpm test:meta`)
 if ${ALL_PLATFORMS}; then
   install multiuser windows amd64
   install multiuser windows arm64

@@ -7,12 +7,14 @@ builds:
     env:
       - CGO_ENABLED=0
     targets:
+      # BEGIN TARGETS: generated from .platforms.yml (go-binaries) by `pnpm generate`
       - darwin_amd64
       - darwin_arm64
       - linux_amd64
       - linux_arm64
-      - windows_arm64
       - windows_amd64
+      - windows_arm64
+      # END TARGETS
 
 archives:
   - id: taskcluster
