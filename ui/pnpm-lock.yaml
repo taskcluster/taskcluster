@@ -365,8 +365,8 @@ importers:
         specifier: ^3.1.1
         version: 3.1.1
       '@playwright/test':
-        specifier: 1.65.1
-        version: 1.65.1
+        specifier: 1.66.0
+        version: 1.66.0
       '@testing-library/dom':
         specifier: ^10.4.2
         version: 10.4.2
@@ -774,8 +774,8 @@ packages:
   '@oxc-project/types@0.161.0':
     resolution: {integrity: sha512-9vJdwWhmlmA/bqykS4fdREI7aDvCjoYucXAB8ARsIZWFLx/1NeNXhTPgQab6ZuDp99exJXBlY1mY/oJf7rXYqg==}
 
-  '@playwright/test@1.65.1':
-    resolution: {integrity: sha512-y+NCIRm2LvY4slUVWvGh1nujJ8RF/hEisIsq2mtUPgdQC4L701bq5hZGMhrpeXjACvwvO9tj5dJqhvM6TP9lbw==}
+  '@playwright/test@1.66.0':
+    resolution: {integrity: sha512-P+EWb/ZNUIcVi5ohPAEZaNk1udV7Q+aW+AuQ4P2QKKOrU90AGjBL4TV0zZKNTON7KkEX6i7OQJisgwIqfozbAw==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -2278,13 +2278,13 @@ packages:
     resolution: {integrity: sha512-NPE8TDbzl/3YQYY7CSS228s3g2ollTFnc+Qi3tqmqJp9Vg2ovUpixcJEo2HJScN2Ez+kEaal6y70c0ehqJBJeA==}
     engines: {node: '>=10'}
 
-  playwright-core@1.65.1:
-    resolution: {integrity: sha512-hqPpz7blSMPxWVdoeE1yiBSzXsKiVOd2k+kjCvmUywD2GPO2Dd9HfcWnq9NN0GHbNZDFgZ9JfBFr+X5/BLo0qw==}
+  playwright-core@1.66.0:
+    resolution: {integrity: sha512-VjAtmvoI0E5oNYeas7l4sVNybr2Q0fW67YLQGdXQgYvG4YV2DivtSDRaKnVuJuRYhqE6lBs/Mbq7B0FELupSjA==}
     engines: {node: '>=20'}
     hasBin: true
 
-  playwright@1.65.1:
-    resolution: {integrity: sha512-vJ1FuoOrNwOKHUIVEvSt3jT1L+wjjDpwhwIstKtfvTh8XIG4FG4bIFuvNdMxi81LGfAhUgUZleVFaOLY4RIUUw==}
+  playwright@1.66.0:
+    resolution: {integrity: sha512-GG19jftmeefQi14e+ovv4xQP+ZSZubqV7ZMcszvP27vE9Ke2SX/RlwmToHvq+IWCTZnidHuEWgdG3j8tqgwTfg==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -3321,9 +3321,9 @@ snapshots:
 
   '@oxc-project/types@0.161.0': {}
 
-  '@playwright/test@1.65.1':
+  '@playwright/test@1.66.0':
     dependencies:
-      playwright: 1.65.1
+      playwright: 1.66.0
 
   '@popperjs/core@2.11.8': {}
 
@@ -5072,11 +5072,11 @@ snapshots:
     dependencies:
       find-up: 5.0.0
 
-  playwright-core@1.65.1: {}
+  playwright-core@1.66.0: {}
 
-  playwright@1.65.1:
+  playwright@1.66.0:
     dependencies:
-      playwright-core: 1.65.1
+      playwright-core: 1.66.0
 
   possible-typed-array-names@1.1.0: {}
 
