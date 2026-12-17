@@ -39,6 +39,8 @@ const (
 
 	accessAllowedACEType = 0
 	accessDeniedACEType  = 1
+	objectInheritACE     = 0x01
+	containerInheritACE  = 0x02
 	inheritOnlyACE       = 0x08
 )
 
@@ -58,7 +60,11 @@ const (
 	// checked directory, or the directory holding the checked file.
 	leafDirRights = takeoverRights | fileDeleteChild | fileWriteData | fileAppendData
 	fileRights    = takeoverRights | fileWriteData | fileAppendData
-	privateRights = fileRights | fileReadData | fileReadEA | fileExecute
+	// inheritedDirRights is what an untrusted account must not be given, by
+	// an inheritable ACE on a directory checked with CheckDir, on the entries
+	// later created in it.
+	inheritedDirRights = leafDirRights | fileRights
+	privateRights      = fileRights | fileReadData | fileReadEA | fileExecute
 )
 
 var rightNames = []struct {
@@ -190,7 +196,16 @@ func checkTrustedAbs(path string, k trustKind) error {
 		return err
 	}
 	defer func() { _ = windows.CloseHandle(handle) }()
-	if err := checkTrustedEntry(handle, root, false, rights(0)); err != nil {
+	// inherited returns the rights that inheritable ACEs on entry i must not
+	// pass on to untrusted accounts: only a directory checked with CheckDir
+	// is trusted for what is later created in it.
+	inherited := func(i int) uint32 {
+		if k == trustedDir && i == len(components) {
+			return inheritedDirRights
+		}
+		return 0
+	}
+	if err := checkTrustedEntry(handle, root, false, rights(0), inherited(0)); err != nil {
 		return err
 	}
 
@@ -217,14 +232,14 @@ func checkTrustedAbs(path string, k trustKind) error {
 		}
 		_ = windows.CloseHandle(handle)
 		handle, current = child, next
-		if err := checkTrustedEntry(handle, current, isFile, rights(i+1)); err != nil {
+		if err := checkTrustedEntry(handle, current, isFile, rights(i+1), inherited(i+1)); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func checkTrustedEntry(handle windows.Handle, path string, isFile bool, forbidden uint32) error {
+func checkTrustedEntry(handle windows.Handle, path string, isFile bool, forbidden, inherited uint32) error {
 	isDir, surrogate, err := Kind(handle)
 	if err != nil {
 		return fmt.Errorf("%v: %v", path, err)
@@ -246,13 +261,15 @@ func checkTrustedEntry(handle windows.Handle, path string, isFile bool, forbidde
 	if err != nil {
 		return err
 	}
-	return checkDescriptor(path, sd, forbidden, trustedSIDs)
+	return checkDescriptor(path, sd, forbidden, inherited, trustedSIDs)
 }
 
-// checkDescriptor checks that a trusted account owns the entry and that no
+// checkDescriptor checks that a trusted account owns the entry, that no
 // allow ACE that applies to it grants an untrusted account any forbidden
-// right. Deny ACEs are ignored, so the check never relies on them.
-func checkDescriptor(path string, sd *windows.SECURITY_DESCRIPTOR, forbidden uint32, trustedSIDs []*windows.SID) error {
+// right, and that no inheritable allow ACE passes any inherited right on to
+// an untrusted account for entries created in it. Deny ACEs are ignored, so
+// the check never relies on them.
+func checkDescriptor(path string, sd *windows.SECURITY_DESCRIPTOR, forbidden, inherited uint32, trustedSIDs []*windows.SID) error {
 	owner, _, err := sd.Owner()
 	if err != nil {
 		return fmt.Errorf("%v: could not read its owner: %v", path, err)
@@ -275,7 +292,9 @@ func checkDescriptor(path string, sd *windows.SECURITY_DESCRIPTOR, forbidden uin
 		if err := windows.GetAce(dacl, i, &ace); err != nil {
 			return fmt.Errorf("%v: could not read ACE %v: %v", path, i, err)
 		}
-		if ace.Header.AceFlags&inheritOnlyACE != 0 {
+		appliesHere := ace.Header.AceFlags&inheritOnlyACE == 0
+		passedOn := inherited != 0 && ace.Header.AceFlags&(objectInheritACE|containerInheritACE) != 0
+		if !appliesHere && !passedOn {
 			continue
 		}
 		switch ace.Header.AceType {
@@ -289,8 +308,12 @@ func checkDescriptor(path string, sd *windows.SECURITY_DESCRIPTOR, forbidden uin
 		if isTrusted(sid, trustedSIDs) {
 			continue
 		}
-		if bad := mapGeneric(uint32(ace.Mask)) & forbidden; bad != 0 {
+		mask := mapGeneric(uint32(ace.Mask))
+		if bad := mask & forbidden; appliesHere && bad != 0 {
 			return untrusted(path, "grants %v: %v", accountName(sid), describeRights(bad))
+		}
+		if bad := mask & inherited; passedOn && bad != 0 {
+			return untrusted(path, "passes on to %v, for entries created in it: %v", accountName(sid), describeRights(bad))
 		}
 	}
 	return nil

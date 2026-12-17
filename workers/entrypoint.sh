@@ -60,6 +60,8 @@ run_static() {
     echo '    "workerPoolID": "docker-compose/generic-worker"'
     echo '  },'
     echo '  "workerConfig": {'
+    echo '    "livelogExecutable": "/usr/local/bin/livelog",'
+    echo '    "taskclusterProxyExecutable": "/usr/local/bin/taskcluster-proxy",'
     echo '    "signingKeysDir": "/etc/generic-worker/signing-keys",'
     echo '    "headlessTasks": true',
     echo '    "requiredDiskSpaceMegabytes": 512'
