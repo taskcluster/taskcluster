@@ -154,6 +154,9 @@ func TestDescriptors(t *testing.T) {
 		{"inherited users generic write", "O:BAD:P(A;OICI;FA;;;SY)(A;OICIIO;GW;;;BU)", leafDirRights, inheritedDirRights, false},
 		{"inherited users read", "O:BAD:P(A;OICI;FA;;;SY)(A;OICI;0x1200a9;;;BU)", leafDirRights, inheritedDirRights, true},
 		{"inherited creator owner", "O:BAD:P(A;OICI;FA;;;SY)(A;OICIIO;GA;;;CO)", leafDirRights, inheritedDirRights, true},
+		{"inherited to files only", "O:BAD:P(A;OICI;FA;;;SY)(A;OIIO;0x1301bf;;;BU)", leafDirRights, inheritedDirRights, false},
+		{"inherited to subdirectories only", "O:BAD:P(A;OICI;FA;;;SY)(A;CIIO;0x1301bf;;;BU)", leafDirRights, inheritedDirRights, false},
+		{"inherited to children only", "O:BAD:P(A;OICI;FA;;;SY)(A;OICINPIO;0x1301bf;;;BU)", leafDirRights, inheritedDirRights, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			sd, err := windows.SecurityDescriptorFromString(tc.sddl)
