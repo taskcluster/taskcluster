@@ -34,5 +34,5 @@ First-time setup:
 
 - `cd ui && pnpm install` — `ui/` is a standalone workspace, so a root
   `pnpm install` won't pick up its `package.json`.
-- `npx playwright install chromium` — pnpm does not run dependency
+- `npx playwright install firefox` — pnpm does not run dependency
   install scripts, so playwright cannot fetch its browsers itself.
