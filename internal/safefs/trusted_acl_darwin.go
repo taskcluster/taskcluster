@@ -77,9 +77,15 @@ func checkACLReply(buf []byte, path string, leafDir bool) error {
 	// most 128 entries, so the reply always fits the buffer; anything that
 	// doesn't add up is refused rather than read past the reply.
 	le := binary.LittleEndian
-	total := int(le.Uint32(buf))
-	if total < 12 || total > len(buf) {
+	if len(buf) < 12 {
 		return untrusted(path, "could not read its ACL: getattrlist returned no ACL reference")
+	}
+	total := int(le.Uint32(buf))
+	if total < 12 {
+		return untrusted(path, "could not read its ACL: getattrlist returned no ACL reference")
+	}
+	if total > len(buf) {
+		return untrusted(path, "could not read its ACL: getattrlist reply larger than the buffer")
 	}
 	offset, length := int32(le.Uint32(buf[4:])), int(le.Uint32(buf[8:]))
 	if length == 0 {
