@@ -4,10 +4,8 @@ import { APIBuilder, paginateResults } from '@taskcluster/lib-api';
 import { UNIQUE_VIOLATION } from '@taskcluster/lib-postgres';
 import nextDate from '../src/nextdate.js';
 import _ from 'lodash';
-import Ajv from 'ajv';
-import addFormats from 'ajv-formats';
 import { hookUtils } from './utils.js';
-import { validateTriggerPayload } from './trigger-schema.js';
+import { validateTriggerPayload, validateTriggerSchema } from './trigger-schema.js';
 
 export const AUDIT_ENTRY_TYPE = Object.freeze({
   HOOK: {
@@ -209,9 +207,6 @@ builder.declare(
     const hookId = req.params.hookId;
     const hookDef = req.body;
 
-    const ajv = new Ajv.default({ validateFormats: true, verbose: true, allErrors: true });
-    addFormats(ajv);
-
     if (req.body.hookGroupId && hookGroupId !== req.body.hookGroupId) {
       return res.reportError('InputError', 'Hook Group Ids do not match', {});
     }
@@ -234,18 +229,9 @@ builder.declare(
       }
     }
 
-    // Handle an invalid schema
-    const valid = ajv.validateSchema(hookDef.triggerSchema);
-    if (!valid) {
-      const errors = [];
-
-      for (let index = 0; index < ajv.errors.length; index++) {
-        errors.push(` * Property ${ajv.errors[index].dataPath} ${ajv.errors[index].message}`);
-      }
-
-      return res.reportError('InputError', '{{message}}', {
-        message: `triggerSchema is not a valid JSON schema:\n${errors.join('\n')}`,
-      });
+    const schemaError = validateTriggerSchema(hookDef.triggerSchema);
+    if (schemaError) {
+      return res.reportError('InputError', '{{message}}', { message: schemaError });
     }
 
     const denied = await isDeniedBinding({
@@ -333,9 +319,6 @@ builder.declare(
     const hookId = req.params.hookId;
     const hookDef = req.body;
 
-    const ajv = new Ajv.default({ validateFormats: true, verbose: true, allErrors: true });
-    addFormats(ajv);
-
     if (req.body.hookGroupId && hookGroupId !== req.body.hookGroupId) {
       return res.reportError('InputError', 'Hook Group Ids do not match', {});
     }
@@ -355,19 +338,9 @@ builder.declare(
       return res.reportError('ResourceNotFound', 'No such hook', {});
     }
 
-    //Handle an invalid schema
-    const valid = ajv.validateSchema(hookDef.triggerSchema);
-
-    if (!valid) {
-      const errors = [];
-
-      for (let index = 0; index < ajv.errors.length; index++) {
-        errors.push(` * Property ${ajv.errors[index].dataPath} ${ajv.errors[index].message}`);
-      }
-
-      return res.reportError('InputError', '{{message}}', {
-        message: `triggerSchema is not a valid JSON schema:\n${errors.join('\n')}`,
-      });
+    const schemaError = validateTriggerSchema(hookDef.triggerSchema);
+    if (schemaError) {
+      return res.reportError('InputError', '{{message}}', { message: schemaError });
     }
 
     // Attempt to modify properties of the hook
