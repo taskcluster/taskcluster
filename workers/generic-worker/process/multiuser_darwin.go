@@ -73,6 +73,12 @@ func connectWithRetry(socketPath string, timeout time.Duration) (net.Conn, error
 
 	ticker := time.NewTicker(500 * time.Millisecond)
 	defer ticker.Stop()
+	// DO NOT MERGE diagnostics: try straight away, as in #9720.
+	if os.Getenv("GW_DIAG_CONNECT_NOWAIT") == "1" {
+		if conn, err := net.Dial("unix", socketPath); err == nil {
+			return conn, nil
+		}
+	}
 
 	for {
 		select {
