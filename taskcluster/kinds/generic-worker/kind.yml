@@ -201,4 +201,5 @@ tasks:
         - |
           mkdir ../build
           cd workers/generic-worker
-          ./build.sh -o ../../../build -a
+          # Build the checked-in sources. meta-generate verifies they are current.
+          ./build.sh -o ../../../build -a -s
