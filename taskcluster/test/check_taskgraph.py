@@ -511,6 +511,15 @@ def check_image_worker_pools(tasks, graph_name, level):
         raise RuntimeError(f"{graph_name} uses image pools {pools}, expected {expected}")
 
 
+def check_worker_binary_expiry(tasks, retention):
+    for label, task in tasks.items():
+        if task["kind"] != "generic-worker":
+            continue
+        for artifact in task["task"]["payload"].get("artifacts", []):
+            if artifact.get("expires") != {"relative-datestamp": retention}:
+                raise RuntimeError(f"{label} should expire binaries after {retention}")
+
+
 def check_malformed_release_ref(version):
     try:
         generate_target_graph(PARAMETERS_DIR / MALFORMED_RELEASE_PARAMETERS, version)
@@ -541,6 +550,7 @@ def main():
         check_no_release_tasks(tasks, graph_name)
         if trusted:
             check_trusted_graph(tasks, graph_name)
+            check_worker_binary_expiry(tasks, "7 days")
             print("Trusted task graph includes generic-worker CI")
         else:
             check_untrusted_graph(tasks)
@@ -567,6 +577,7 @@ def main():
     check_image_worker_pools(tasks, "main push", level=3)
     check_package_manager_caches(tasks, "main push", level=3, trusted=True)
     check_no_release_tasks(tasks, "main push")
+    check_worker_binary_expiry(tasks, "28 days")
     check_malformed_release_ref(version)
     print("Non-release graphs contain no release tasks; malformed release refs are rejected")
 

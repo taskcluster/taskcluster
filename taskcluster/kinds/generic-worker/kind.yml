@@ -8,6 +8,7 @@ transforms:
   - src.transforms:copy_command_from
   - taskgraph.transforms.run
   - taskgraph.transforms.task
+  - src.transforms:expire_worker_binaries
 
 kind-dependencies:
   - lint
