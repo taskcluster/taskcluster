@@ -211,7 +211,9 @@ const load = loader(
           }
           const removed = new Set(known.map(i => i.installation_id).filter(id => !active.has(id)));
           await Promise.all([...removed].map(id => db.fns.delete_github_integration(id)));
-          await Promise.all([...active].map(([id, login]) => db.fns.upsert_github_integration(login, id)));
+          const knownByOwner = new Map(known.map(i => [i.owner, i.installation_id]));
+          const changed = [...active].filter(([id, login]) => knownByOwner.get(login) !== id);
+          await Promise.all(changed.map(([id, login]) => db.fns.upsert_github_integration(login, id)));
         });
       },
     },

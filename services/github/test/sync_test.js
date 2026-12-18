@@ -66,19 +66,30 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
     assert.deepEqual(await syncedOwners(), ['active']);
   });
 
-  test('sync keeps an integration created while it is running', async () => {
+  test('sync does not undo changes made while it is running', async () => {
+    github.createInstall(1, 'uninstalled', ['repo']);
+    github.createInstall(2, 'reinstalled', ['repo']);
+    assert.deepEqual(await syncedOwners(), ['uninstalled', 'reinstalled']);
+
     const getAppGithub = github.getAppGithub.bind(github);
     sinon.stub(github, 'getAppGithub').callsFake(async () => {
       const gh = await getAppGithub();
       const { iterator } = gh.paginate;
       gh.paginate.iterator = async function* (...args) {
         yield* iterator(...args);
+        // webhooks that arrive after GitHub listed the installations
+        await helper.db.fns.delete_github_integration(1);
+        await helper.db.fns.upsert_github_integration('reinstalled', 3);
         await helper.db.fns.upsert_github_integration('new-owner', 12345);
       };
       return gh;
     });
     try {
-      assert.deepEqual(await syncedOwners(), ['new-owner']);
+      await syncedOwners();
+      assert.deepEqual(await helper.db.fns.get_github_integrations(null, null), [
+        { owner: 'reinstalled', installation_id: 3 },
+        { owner: 'new-owner', installation_id: 12345 },
+      ]);
     } finally {
       sinon.restore();
     }
