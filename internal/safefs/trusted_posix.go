@@ -36,8 +36,14 @@ func checkTrustedWalk(path string, k trustKind, links int) error {
 	}
 	defer func() { unix.Close(fd) }()
 
+	// The directory that must not pass anything on to files created in it:
+	// the checked directory, or the one holding the checked file.
+	leafDir := len(components)
+	if k != trustedDir {
+		leafDir--
+	}
 	current := "/"
-	if err := checkTrustedDir(fd, current); err != nil {
+	if err := checkTrustedDir(fd, current, leafDir == 0); err != nil {
 		return err
 	}
 	for i, name := range components {
@@ -83,14 +89,14 @@ func checkTrustedWalk(path string, k trustKind, links int) error {
 		}
 		unix.Close(fd)
 		fd, current = child, next
-		if err := checkTrustedDir(fd, current); err != nil {
+		if err := checkTrustedDir(fd, current, i+1 == leafDir); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func checkTrustedDir(fd int, path string) error {
+func checkTrustedDir(fd int, path string, leafDir bool) error {
 	var st unix.Stat_t
 	if err := unix.Fstat(fd, &st); err != nil {
 		return fmt.Errorf("%v: %v", path, err)
@@ -98,7 +104,7 @@ func checkTrustedDir(fd int, path string) error {
 	if err := checkOwnerAndWrite(path, &st); err != nil {
 		return err
 	}
-	return checkNoExtendedACL(fd, path)
+	return checkNoExtendedACL(fd, path, leafDir)
 }
 
 func checkTrustedFile(path string, st *unix.Stat_t, k trustKind) error {
@@ -113,7 +119,7 @@ func checkTrustedFile(path string, st *unix.Stat_t, k trustKind) error {
 	}
 	// The file's directory has been checked, so reading its ACL by path
 	// can't be redirected.
-	return checkNoExtendedACL(-1, path)
+	return checkNoExtendedACL(-1, path, false)
 }
 
 // checkOwnerAndWrite checks that a trusted account owns path and nobody else
