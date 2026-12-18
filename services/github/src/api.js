@@ -145,14 +145,14 @@ function getIssueCommentDetails(eventData) {
 }
 
 /***
- Helper function to look up repo owner in the Azure table to get installation ID,
- and authenticate with GitHub using that ID.
+ Helper function to look up the repo owner in the github_integrations table to get
+ the installation ID, and authenticate with GitHub using that ID.
 
- Receives owner's name, the Azure table, and github object.
+ Receives owner's name, the database, and github object.
  Returns either authenticated github object or null
 ***/
 async function installationAuthenticate(owner, db, github) {
-  // Look up the installation ID in Azure. If no such owner in the table, no error thrown
+  // Look up the installation ID. An owner with no row is not installed.
   const [ownerInfo] = await db.fns.get_github_integration(owner);
   if (!ownerInfo) {
     return null;
