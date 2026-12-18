@@ -15,8 +15,8 @@ pnpm upgrade:go
 ```
 
 By default, `pnpm upgrade:node` fetches the latest Node.js LTS release, uses
-`nvm` to install it, and updates the pinned corepack version when the Node.js
-version changes. `pnpm upgrade:go` fetches the latest stable Go
+`nvm` to install it, and installs the pnpm version pinned in `.pnpm-version`.
+`pnpm upgrade:go` fetches the latest stable Go
 release, uses `gvm` to install it, and updates the pinned `golangci-lint`
 version when the Go version changes. Both scripts add a changelog snippet for
 the version bump.
@@ -46,7 +46,7 @@ versions may include a leading `v`; Go versions may include or omit the `go`
 prefix:
 
 ```shell
-pnpm upgrade:node --node 24.15.0 --corepack 0.36.0
+pnpm upgrade:node --node 24.15.0
 pnpm upgrade:go --go go1.26.2 --golangci-lint 2.11.2
 ```
 
@@ -77,21 +77,6 @@ pnpm upgrade:go --golangci-lint skip
 pnpm upgrade:go --golangci-lint 2.11.2
 ```
 
-Node.js no longer bundles [corepack](https://github.com/nodejs/corepack), so
-the version pinned in `.corepack-version` is installed from npm everywhere
-`pnpm` runs: locally by `pnpm upgrade:node`, and in the Docker images, Cloud
-Build steps, and release tasks, whose pins `pnpm generate` keeps in sync. The
-`--corepack` option controls that pin. In `auto` mode, it is updated to the
-latest release when Node.js changes and left alone otherwise. A corepack-only
-bump (the Node.js version unchanged) writes its own changelog snippet.
-
-```shell
-pnpm upgrade:node --corepack auto
-pnpm upgrade:node --corepack latest
-pnpm upgrade:node --corepack skip
-pnpm upgrade:node --corepack 0.36.0
-```
-
 If the working tree is dirty, the scripts ask before continuing. Pass `--yes`
 to skip that prompt, for example when rerunning a partially completed upgrade.
 
@@ -103,14 +88,20 @@ additional steps are needed.
 To update the node version:
 
 * Install the new node version, such as `nvm install --lts`
-* If you are also upgrading Corepack, edit `.corepack-version` first.
-* [Install Corepack and enable pnpm](development-process.md#node) for the new Node.js version.
+* [Install pnpm](development-process.md#node) for the new Node.js version.
 * Update `package.json`
 * Run `pnpm generate`
 * Run `pnpm install`
 * Run `pnpm generate`
 * Create a changelog file and commit
 * Build and push new images (see below)
+
+# Updating pnpm
+
+Set the exact version in `.pnpm-version` and run `pnpm generate`
+from the repository root. This updates the root and UI `packageManager`
+fields and lockfiles, along with the install commands in CI, release tasks,
+Cloud Build and the UI Dockerfile. The root Dockerfile reads `.pnpm-version` directly.
 
 # Updating go manually
 
