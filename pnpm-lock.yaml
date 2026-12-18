@@ -417,8 +417,8 @@ importers:
         specifier: 9.0.2
         version: 9.0.2
       hsts:
-        specifier: ^2.1.0
-        version: 2.2.0
+        specifier: ^4.0.0
+        version: 4.0.0
       immutable:
         specifier: ^4.3.9
         version: 4.3.9
@@ -2302,9 +2302,9 @@ packages:
   hawk@9.0.2:
     resolution: {integrity: sha512-EJMLBZAWg+EoI/aAJWDhrYGvucWYvY37CdGXolkol0ITGswkDHtDnjbFcPBaIv3jbtpfWqYjXMm4KhfXPOLCRg==}
 
-  hsts@2.2.0:
-    resolution: {integrity: sha512-ToaTnQ2TbJkochoVcdXYm4HOCliNozlviNsg+X2XQLQvZNI/kCHR9rZxVYpJB3UPcHz80PgxRyWQ7PdU1r+VBQ==}
-    engines: {node: '>=4.0.0'}
+  hsts@4.0.0:
+    resolution: {integrity: sha512-qOTCJ4n2oL10nRXZ36C/rAQ+8Y/h3fhCkjI5pkKMOUZRaV8OkE9tQMs3anBR0vp/dTQOOvI7tezmSdNElDl/4w==}
+    engines: {node: '>=22.0.0'}
 
   htmlparser2@12.0.0:
     resolution: {integrity: sha512-Tz7u1i95/g2x2jz81+x0FBVhBhY5aRTvD3tXXdFaljuNdzDLJ8UGNRrTcj2cgQvAg3iW/h77Fz15nLW0L0CrZw==}
@@ -5426,9 +5426,7 @@ snapshots:
       '@hapi/cryptiles': 5.1.0
       '@hapi/hoek': 9.3.0
 
-  hsts@2.2.0:
-    dependencies:
-      depd: 2.0.0
+  hsts@4.0.0: {}
 
   htmlparser2@12.0.0:
     dependencies:
