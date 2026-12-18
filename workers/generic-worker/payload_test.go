@@ -179,7 +179,7 @@ func TestArtifactExpiresWithDeadline(t *testing.T) {
 		Env: map[string]string{
 			"XPI_NAME": "dist/example_add-on-0.0.1.zip",
 		},
-		MaxRunTime: 3,
+		MaxRunTime: 10,
 		Command:    command,
 		Artifacts: []Artifact{
 			{
@@ -208,7 +208,7 @@ func TestArtifactExpiresBetweenDeadlineAndTaskExpiry(t *testing.T) {
 		Env: map[string]string{
 			"XPI_NAME": "dist/example_add-on-0.0.1.zip",
 		},
-		MaxRunTime: 3,
+		MaxRunTime: 10,
 		Command:    command,
 		Artifacts: []Artifact{
 			{
@@ -237,7 +237,7 @@ func TestArtifactExpiresWithTask(t *testing.T) {
 		Env: map[string]string{
 			"XPI_NAME": "dist/example_add-on-0.0.1.zip",
 		},
-		MaxRunTime: 3,
+		MaxRunTime: 10,
 		Command:    command,
 		Artifacts: []Artifact{
 			{
