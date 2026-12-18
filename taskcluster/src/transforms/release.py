@@ -14,6 +14,15 @@ from ..release import release_info, toolchain_setup
 transforms = TransformSequence()
 
 
+def skip_unused_ci_images(config, tasks):
+    """On releases, build only images pulled in by an actual dependency."""
+    release = release_info(config.params["head_ref"], config.params["tasks_for"], config.params["project"])
+    for task in tasks:
+        if release:
+            task["always-target"] = False
+        yield task
+
+
 @transforms.add
 def select_release_tasks(config, tasks):
     """Generate release tasks only for release or staging-release pushes, and
@@ -142,6 +151,32 @@ def depend_on_kind_dependencies(config, tasks):
         deps = task.setdefault("dependencies", {})
         for label in sorted(config.kind_dependencies_tasks):
             deps[label] = label
+        yield task
+
+
+def expire_build_outputs(config, tasks):
+    """Set per-artifact expiry on the generated Generic Worker payload."""
+    for task in tasks:
+        staging = task["attributes"]["only-on"] == "staging-release"
+        expires = {"relative-datestamp": "14 days" if staging else "30 days"}
+        payload = task["task"]["payload"]
+        output = next(a for a in payload["artifacts"] if a["name"] == "public/build")
+        if task["label"].startswith("release-build-image-"):
+            # build-image.sh writes all three files together. Only the archive
+            # should expire early, so upload the files individually.
+            image = task["label"].removeprefix("release-build-image-")
+            payload["artifacts"].remove(output)
+            for suffix in ("tar.gz", "digest", "tag"):
+                artifact = {
+                    "type": "file",
+                    "path": f"{output['path']}/{image}.{suffix}",
+                    "name": f"{output['name']}/{image}.{suffix}",
+                }
+                if suffix == "tar.gz":
+                    artifact["expires"] = expires
+                payload["artifacts"].append(artifact)
+        else:
+            output["expires"] = expires
         yield task
 
 

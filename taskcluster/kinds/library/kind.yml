@@ -19,7 +19,7 @@ task-defaults:
     code-review: true
     run-without-secrets: true
   worker:
-    docker-image: {in-tree: ci}
+    docker-image: {in-tree: node-test}
     taskcluster-proxy: true
     chain-of-trust: true
     caches:
@@ -28,6 +28,9 @@ task-defaults:
     max-run-time: 600
 
 task-overrides:
+  postgres:
+    worker:
+      docker-image: {in-tree: postgres-test}
   pulse:
     worker:
       docker-image: {in-tree: rabbit-test}

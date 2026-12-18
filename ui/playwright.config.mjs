@@ -11,8 +11,9 @@ export default defineConfig({
   workers: 1,
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
   use: {
+    browserName: 'firefox',
     baseURL: process.env.BASE_URL || `http://localhost:${PORT}`,
-    screenshot: 'on',
+    screenshot: process.env.CI ? 'only-on-failure' : 'on',
     trace: 'retain-on-failure',
   },
   outputDir: './smoke-screenshots',

@@ -13,7 +13,6 @@ task-defaults:
   attributes:
     code-review: true
   worker:
-    docker-image: {in-tree: browser-test}
     chain-of-trust: true
     caches:
       - name: taskcluster
@@ -23,6 +22,8 @@ task-defaults:
 tasks:
   lint-test-build:
     description: UI lint, unit tests, and production build
+    worker:
+      docker-image: {in-tree: node-test}
     run:
       command: >-
         corepack pnpm install --frozen-lockfile --ignore-scripts --filter ".>@biomejs/biome" &&
@@ -30,11 +31,12 @@ tasks:
         {{ corepack pnpm install --frozen-lockfile || exit 99; }} &&
         corepack pnpm lint &&
         corepack pnpm typecheck &&
-        corepack pnpm test &&
+        CI=true corepack pnpm test --reporter=dot &&
         corepack pnpm build
   smoke:
     description: UI Playwright smoke
     worker:
+      docker-image: {in-tree: browser-test}
       artifacts:
         - name: public/smoke-screenshots
           path: /builds/worker/checkouts/taskcluster/ui/smoke-screenshots
@@ -43,6 +45,7 @@ tasks:
           path: /builds/worker/checkouts/taskcluster/ui/playwright-report
           type: directory
       env:
+        CI: "true"
         TASKCLUSTER_ROOT_URL: https://dev.alpha.taskcluster-dev.net
     run:
       command: >-

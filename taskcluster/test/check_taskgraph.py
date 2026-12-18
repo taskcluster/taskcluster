@@ -413,6 +413,25 @@ def mounted_artifacts(task):
     return result
 
 
+def check_release_artifact_expiry(tasks, graph_name, staging):
+    expiry = {"relative-datestamp": "14 days" if staging else "30 days"}
+    for label, task in release_kind_tasks(tasks, "release-build").items():
+        artifacts = task["task"]["payload"]["artifacts"]
+        expected = {"public/build": expiry}
+        if label.startswith("release-build-image-"):
+            image = label.removeprefix("release-build-image-")
+            expected = {
+                f"public/build/{image}.tar.gz": expiry,
+                f"public/build/{image}.digest": None,
+                f"public/build/{image}.tag": None,
+            }
+        elif label == "release-build-binaries-client-shell":
+            expected["public/homebrew/taskcluster.rb"] = None
+        actual = {a["name"]: a.get("expires") for a in artifacts}
+        if actual != expected:
+            raise RuntimeError(f"{graph_name} {label} artifact expiry: {actual}, expected {expected}")
+
+
 def check_release_artifact_mounts(tasks, graph_name, staging):
     """Publish steps mount exactly what their builds produced."""
     errors = []
@@ -511,6 +530,15 @@ def check_image_worker_pools(tasks, graph_name, level):
         raise RuntimeError(f"{graph_name} uses image pools {pools}, expected {expected}")
 
 
+def check_worker_binary_expiry(tasks, retention):
+    for label, task in tasks.items():
+        if task["kind"] != "generic-worker":
+            continue
+        for artifact in task["task"]["payload"].get("artifacts", []):
+            if artifact.get("expires") != {"relative-datestamp": retention}:
+                raise RuntimeError(f"{label} should expire binaries after {retention}")
+
+
 def check_malformed_release_ref(version):
     try:
         generate_target_graph(PARAMETERS_DIR / MALFORMED_RELEASE_PARAMETERS, version)
@@ -541,6 +569,7 @@ def main():
         check_no_release_tasks(tasks, graph_name)
         if trusted:
             check_trusted_graph(tasks, graph_name)
+            check_worker_binary_expiry(tasks, "7 days")
             print("Trusted task graph includes generic-worker CI")
         else:
             check_untrusted_graph(tasks)
@@ -552,13 +581,15 @@ def main():
     ):
         tasks = generate_target_graph(PARAMETERS_DIR / parameter_file, version)
         print(f"Generated {graph_name} task graph with {len(tasks)} tasks")
-        check_image_worker_pools(tasks, graph_name, level=3)
+        if images := sorted(label for label, task in tasks.items() if task["kind"] == "docker-image"):
+            raise RuntimeError(f"{graph_name} unexpectedly builds CI images: {images}")
         check_release_build(tasks, graph_name, staging)
         print(f"{graph_name} graph has the expected build tasks")
         check_release_pipeline(tasks, graph_name, staging)
         print(f"{graph_name} graph has the expected gated release pipeline")
         check_release_mount_hashes(tasks, graph_name)
         check_release_artifact_mounts(tasks, graph_name, staging)
+        check_release_artifact_expiry(tasks, graph_name, staging)
         print(f"{graph_name} graph pins every toolchain download by sha256")
         check_release_task_users(tasks, graph_name)
         print(f"{graph_name} graph runs only the docker tasks as the worker's user")
@@ -567,6 +598,7 @@ def main():
     check_image_worker_pools(tasks, "main push", level=3)
     check_package_manager_caches(tasks, "main push", level=3, trusted=True)
     check_no_release_tasks(tasks, "main push")
+    check_worker_binary_expiry(tasks, "28 days")
     check_malformed_release_ref(version)
     print("Non-release graphs contain no release tasks; malformed release refs are rejected")
 

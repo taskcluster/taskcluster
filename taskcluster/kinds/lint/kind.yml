@@ -19,7 +19,7 @@ tasks:
   nodejs:
     description: nodejs lint
     worker:
-      docker-image: {in-tree: ci}
+      docker-image: {in-tree: node-test}
       caches:
         - name: taskcluster
           mount-point: /builds/worker/checkouts
@@ -31,18 +31,18 @@ tasks:
     description: go lint
     priority: very-high
     worker:
-      docker-image: {in-tree: ci}
+      docker-image: {in-tree: go-lint}
       caches:
         - name: taskcluster
           mount-point: /builds/worker/checkouts
     run:
-      command: PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false corepack pnpm lint:go
+      command: bash test/go-lint.sh
   python:
     description: python flake8
     worker:
-      docker-image: {in-tree: ci}
+      docker-image: {in-tree: python}
       caches:
         - name: taskcluster
           mount-point: /builds/worker/checkouts
     run:
-      command: PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false corepack pnpm lint:py
+      command: bash test/py-lint.sh

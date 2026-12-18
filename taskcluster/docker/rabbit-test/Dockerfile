@@ -13,7 +13,7 @@ RUN mkdir -p /builds && \
     git \
     rabbitmq-server && \
     npm install -g corepack@0.37.0 && \
-    rm -rf /var/lib/apt/lists/*
+    rm -rf "$HOME/.npm" /var/lib/apt/lists/*
 
 ENV SHELL=/bin/bash \
     HOME=/builds/worker \

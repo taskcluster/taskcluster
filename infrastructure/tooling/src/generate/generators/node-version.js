@@ -32,7 +32,7 @@ tasks.push({
       'Dockerfile',
       'ui/Dockerfile',
       'taskcluster/docker/browser-test/Dockerfile',
-      'taskcluster/docker/ci/Dockerfile',
+      'taskcluster/docker/node-test/Dockerfile',
       'taskcluster/docker/rabbit-test/Dockerfile',
     ]) {
       utils.status({ message: file });
@@ -98,7 +98,7 @@ tasks.push({
       'ui/Dockerfile',
       'cloudbuild.yaml',
       'taskcluster/docker/browser-test/Dockerfile',
-      'taskcluster/docker/ci/Dockerfile',
+      'taskcluster/docker/node-test/Dockerfile',
       'taskcluster/docker/rabbit-test/Dockerfile',
       'taskcluster/src/release.py',
     ]) {

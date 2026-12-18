@@ -27,6 +27,11 @@ The graph has five stages, defined in `taskcluster/kinds/release-*`:
 5. **release-notify**: emails once every publish and finalize task has succeeded (or when the 4-day deadline expires with something unfinished).
    It does not wait for the npm publishing workflow, so check that workflow separately (see below).
 
+Taskcluster keeps intermediate image archives, binaries and packages for 30 days
+on releases and 14 days on staging releases. Both periods cover the four-day retry
+window. Logs, image digests, tags and release manifests keep their normal retention.
+This policy does not affect assets published to GitHub or package registries.
+
 Every publish step checks the destination first, so it can be run any number of times; see below for the one exception, rebuilding images.
 Every release task also emails taskcluster-notifications@mozilla.com immediately if it fails or
 raises an exception, so you do not need to wait for `release-notify` to learn about a problem. Staging releases do not send email; watch the task group instead.

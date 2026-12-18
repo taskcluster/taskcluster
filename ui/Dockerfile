@@ -4,6 +4,7 @@ WORKDIR /app/ui
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 
 RUN npm install -g corepack@0.37.0 && \
+  rm -rf "$HOME/.npm" && \
   pnpm install --frozen-lockfile
 
 COPY . ./

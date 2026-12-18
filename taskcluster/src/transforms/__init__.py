@@ -240,6 +240,15 @@ def parameterize_artifacts(config, tasks):
         yield task
 
 
+def expire_worker_binaries(config, tasks):
+    """Set binary expiry after Taskgraph builds the payload, leaving task logs intact."""
+    retention = "28 days" if config.params["tasks_for"] == "github-push" else "7 days"
+    for task in tasks:
+        for artifact in task["task"]["payload"].get("artifacts", []):
+            artifact["expires"] = {"relative-datestamp": retention}
+        yield task
+
+
 @transforms.add
 def copy_command_from(config, tasks):
     to_copy = {}

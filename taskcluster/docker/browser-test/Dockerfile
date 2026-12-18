@@ -2,8 +2,8 @@ FROM node:26.15.1-trixie-slim
 
 VOLUME /builds/worker/checkouts
 
-# Bake the Playwright Chromium and Firefox browsers into the image so CI runs
-# don't re-download them every time. Must match the playwright version in
+# Bake Playwright Firefox into the image so CI runs
+# don't re-download it every time. Must match the playwright version in
 # ui/package.json and clients/client-web/package.json.
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 ENV PLAYWRIGHT_VERSION=1.66.0
@@ -19,9 +19,9 @@ RUN mkdir -p /builds && \
     curl \
     git && \
     npm install -g corepack@0.37.0 && \
-    npx -y @playwright/test@${PLAYWRIGHT_VERSION} install --with-deps chromium firefox && \
+    npx -y @playwright/test@${PLAYWRIGHT_VERSION} install --with-deps firefox && \
     chmod -R a+rX "${PLAYWRIGHT_BROWSERS_PATH}" && \
-    rm -rf /var/lib/apt/lists/*
+    rm -rf "$HOME/.npm" /var/lib/apt/lists/*
 
 # Set a default command useful for debugging
 CMD ["/bin/bash", "--login"]

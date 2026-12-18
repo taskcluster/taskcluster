@@ -59,7 +59,8 @@ export const tasks = [
 
       for (const file of [
         'generic-worker.Dockerfile',
-        'taskcluster/docker/ci/Dockerfile',
+        'taskcluster/docker/generate/Dockerfile',
+        'taskcluster/docker/go-test/Dockerfile',
         'workers/generic-worker/Dockerfile.test',
       ]) {
         utils.status({ message: file });
