@@ -18,6 +18,7 @@
    * [`create_github_build_pr`](#create_github_build_pr)
    * [`create_github_check`](#create_github_check)
    * [`delete_github_build`](#delete_github_build)
+   * [`delete_github_integration`](#delete_github_integration)
    * [`expire_github_build`](#expire_github_build)
    * [`expire_github_builds`](#expire_github_builds)
    * [`get_github_build_2`](#get_github_build_2)
@@ -730,6 +731,7 @@ end
 * [`create_github_build_pr`](#create_github_build_pr)
 * [`create_github_check`](#create_github_check)
 * [`delete_github_build`](#delete_github_build)
+* [`delete_github_integration`](#delete_github_integration)
 * [`expire_github_build`](#expire_github_build)
 * [`expire_github_builds`](#expire_github_builds)
 * [`get_github_build_2`](#get_github_build_2)
@@ -822,6 +824,28 @@ begin
 
   delete from github_checks
   where github_checks.task_group_id = task_group_id_in;
+end
+```
+
+</details>
+
+### delete_github_integration
+
+* *Mode*: write
+* *Arguments*:
+  * `installation_id_in integer`
+* *Returns*: `void`
+* *Last defined on version*: 136
+
+Delete the integration with the given installation ID, if it exists.
+An owner that has since been given a new installation ID is not affected.
+
+<details><summary>Function Body</summary>
+
+```
+begin
+  delete from github_integrations
+  where github_integrations.installation_id = installation_id_in;
 end
 ```
 
