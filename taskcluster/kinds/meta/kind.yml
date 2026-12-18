@@ -38,13 +38,7 @@ tasks:
     run:
       command: >-
         corepack pnpm install --frozen-lockfile &&
-        set -o pipefail &&
-        corepack pnpm generate | cat &&
-        if ! output=$(git status --porcelain) || [ -n "$output" ]; then
-            echo "*** pnpm generate produced changes to the repository; these changes should be checked in ***";
-            git --no-pager diff;
-            exit 1;
-        fi
+        bash taskcluster/scripts/check-generate.sh
   tooling-tests:
     description: infrastructure/tooling unit tests
     run:
