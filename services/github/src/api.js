@@ -697,7 +697,8 @@ builder.declare(
         fileConfig.headers['X-Taskcluster-Status'] = 'error';
         return res.sendFile('error.svg', fileConfig);
       }
-      res.reportError('InternalError', e.message, {});
+      await this.monitor.reportError(e);
+      return res.reportError('InternalServerError', 'Could not fetch the build status from GitHub.', {});
     }
   }
 );
@@ -740,7 +741,8 @@ builder.declare(
       if (e.status > 400 && e.status < 500) {
         return res.reply({ installed: false });
       }
-      res.reportError('InternalError', e.message, {});
+      await this.monitor.reportError(e);
+      return res.reportError('InternalServerError', 'Could not list repositories on GitHub.', {});
     }
   }
 );
@@ -792,7 +794,8 @@ builder.declare(
         if (e.status < 500) {
           return res.reportError('ResourceNotFound', 'Status not found', {});
         }
-        return res.reportError('InternalError', e.message, {});
+        await this.monitor.reportError(e);
+        return res.reportError('InternalServerError', 'Could not fetch the build status from GitHub.', {});
       }
     }
 
