@@ -18,10 +18,15 @@ task-defaults:
     code-review: true
     run-without-secrets: true
   worker:
-    docker-image: {in-tree: ci}
+    docker-image: {in-tree: postgres-test}
     taskcluster-proxy: true
     chain-of-trust: true
     caches:
       - name: taskcluster
         mount-point: /builds/worker/checkouts
     max-run-time: 600
+
+task-overrides:
+  built-in-workers:
+    worker:
+      docker-image: {in-tree: node-test}

@@ -9,9 +9,16 @@ transforms:
 
 tasks:
   browser-test: {}
-  ci:
+  node-test: {}
+  postgres-test:
+    parent: node-test
+  generate:
+    parent: postgres-test
     args:
       UV_VERSION: "{uv_version}"
+  go-test: {}
+  go-lint:
+    parent: go-test
   rabbit-test: {}
   python:
     args:

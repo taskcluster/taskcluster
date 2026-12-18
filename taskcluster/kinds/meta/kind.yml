@@ -16,7 +16,7 @@ task-defaults:
   attributes:
     code-review: true
   worker:
-    docker-image: {in-tree: ci}
+    docker-image: {in-tree: node-test}
     chain-of-trust: true
     caches:
       - name: taskcluster
@@ -32,6 +32,8 @@ tasks:
         corepack pnpm install --frozen-lockfile --filter "@taskcluster/tooling>:prod" &&
         set -o pipefail && PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false corepack pnpm test:meta | cat
   generate:
+    worker:
+      docker-image: {in-tree: generate}
     dependencies:
       lint: lint-golang
     description: check that `corepack pnpm generate` was run
@@ -52,6 +54,8 @@ tasks:
         corepack pnpm install --frozen-lockfile --filter "@taskcluster/tooling>:prod" &&
         PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false corepack pnpm build --dry-run
   taskgraph-security:
+    worker:
+      docker-image: {in-tree: python}
     description: generate task graphs and validate untrusted graph security invariants
     run:
       command: python3 taskcluster/test/check_taskgraph.py
