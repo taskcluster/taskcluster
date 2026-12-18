@@ -62,7 +62,7 @@ tasks:
       command: >-
         eval $(python3 test/client-library-secrets.py) &&
         cd clients/client-go &&
-        go test -v -race ./...
+        go test -race ./...
   shell:
     description: cli build & tests
     worker:
@@ -75,7 +75,7 @@ tasks:
         go tool goreleaser release --clean --snapshot &&
         eval $(python3 test/client-library-secrets.py) &&
         cd clients/client-shell &&
-        go test -v -race ./...
+        go test -race ./...
   web:
     description: web js tests
     worker:
@@ -108,7 +108,7 @@ tasks:
         set -x &&
         cd clients/client-py &&
         uv sync --only-dev &&
-        uv run pytest --cov=taskcluster --cov-report=term-missing -v &&
+        uv run pytest --cov=taskcluster --cov-report=term-missing &&
         uv run ruff check &&
         uv run ruff format --check
   rust:

@@ -30,7 +30,7 @@ tasks:
         {{ corepack pnpm install --frozen-lockfile || exit 99; }} &&
         corepack pnpm lint &&
         corepack pnpm typecheck &&
-        corepack pnpm test &&
+        CI=true corepack pnpm test --reporter=dot &&
         corepack pnpm build
   smoke:
     description: UI Playwright smoke
