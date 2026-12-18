@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/base64"
+	"net"
 	"os"
 	"testing"
 
@@ -83,4 +84,42 @@ func testTaskclusterProxy(t *testing.T, features FeatureFlags, scopes ...string)
 	}
 
 	expectedArtifacts.Validate(t, taskID, 0)
+}
+
+// https://github.com/taskcluster/taskcluster/issues/9713
+// A failed credential refresh must not panic: the callback runs on the
+// reclaim goroutine, so a panic kills the worker while the task is still
+// claimed.
+func TestTaskclusterProxyCredentialRefreshFailureDoesNotPanic(t *testing.T) {
+	// Find a port with nothing listening on it.
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("could not listen: %v", err)
+	}
+	port := uint16(l.Addr().(*net.TCPAddr).Port)
+	if err := l.Close(); err != nil {
+		t.Fatalf("could not close listener: %v", err)
+	}
+
+	task := &TaskRun{
+		TaskID: "task-id",
+		Status: claimed,
+	}
+	task.StatusManager = &TaskStatusManager{
+		task:                  task,
+		statusChangeListeners: map[*TaskStatusChangeListener]bool{},
+	}
+	proxyTask := &TaskclusterProxyTask{
+		task:                    task,
+		taskclusterProxyAddress: "127.0.0.1",
+		taskclusterProxyPort:    port,
+	}
+	proxyTask.registerCredentialRefresh()
+
+	defer func() {
+		if r := recover(); r != nil {
+			t.Fatalf("credential refresh callback panicked: %v", r)
+		}
+	}()
+	proxyTask.taskStatusChangeListener.Callback(reclaimed)
 }
