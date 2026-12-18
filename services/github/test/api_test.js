@@ -483,6 +483,24 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
     assert.deepEqual(result, { installed: false });
   });
 
+  test('reports a GitHub connection failure when listing repositories', async () => {
+    github.inst(9090).apps.listReposAccessibleToInstallation = async () => {
+      throw new Error('socket hang up');
+    };
+    await assert.rejects(helper.apiClient.repository('abc123', 'coolRepo'), {
+      statusCode: 500,
+      code: 'InternalServerError',
+      message: /^Could not list repositories on GitHub\./,
+    });
+    const monitor = await helper.load('monitor');
+    assert(
+      monitor.manager.messages.some(
+        ({ Type, Fields }) => Type === 'monitor.error' && Fields.message === 'socket hang up'
+      )
+    );
+    monitor.manager.reset();
+  });
+
   test('repository() without scopes', async () => {
     const client = new helper.GithubClient({ rootUrl: helper.rootUrl });
     await assert.rejects(
@@ -551,6 +569,20 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
       assert.equal(res.body.length, 5106);
     });
   });
+
+  for (const method of ['badge', 'latest']) {
+    test(`${method} reports a GitHub status failure without an upstream message`, async () => {
+      github.inst(9090).setStatuses({ owner: 'abc123', repo: 'errorRepo', ref: 'master', info: { errorStatus: 502 } });
+      await assert.rejects(helper.apiClient[method]('abc123', 'errorRepo', 'master'), {
+        statusCode: 500,
+        code: 'InternalServerError',
+        message: /^Could not fetch the build status from GitHub\./,
+      });
+      const monitor = await helper.load('monitor');
+      assert(monitor.manager.messages.some(({ Type, Fields }) => Type === 'monitor.error' && Fields.status === 502));
+      monitor.manager.reset();
+    });
+  }
 
   test('build badges - no such status', async () => {
     await testing.fakeauth.withAnonymousScopes(['github:get-badge:abc123:*'], async () => {
