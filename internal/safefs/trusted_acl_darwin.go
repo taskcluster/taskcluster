@@ -41,9 +41,10 @@ const (
 // to it, since that can grant access the mode bits don't show (e.g. chmod +a).
 // Deny entries, such as the "group:everyone deny delete" macOS puts on home
 // directories, are fine. Inherit-only entries don't apply to the path itself,
-// so they are fine on directories further up; but on leafDir, the directory
-// being checked or holding the checked file, they would be copied onto any
-// file created in it, such as a new signing key, so they are refused there.
+// so they are fine on directories further up. On leafDir, the directory being
+// checked or holding the checked file, any inheritable allow entry is refused:
+// a file_inherit entry would be copied onto a file created in it, such as a
+// new signing key, and a directory_inherit entry onto a new subdirectory.
 // It reads the ACL with getattrlist(2): neither golang.org/x/sys nor the
 // standard library wraps acl_get_link_np, and the ACL isn't visible as an
 // extended attribute.
@@ -66,10 +67,18 @@ func checkNoExtendedACL(fd int, path string, leafDir bool) error {
 	if errno != 0 {
 		return untrusted(path, "could not read its ACL: %v", errno)
 	}
+	return checkACLReply(buf, path, leafDir)
+}
+
+// checkACLReply checks a getattrlist(2) reply for ATTR_CMN_EXTENDED_SECURITY.
+func checkACLReply(buf []byte, path string, leafDir bool) error {
 	// The buffer holds the total length, then an attrreference_t (offset
-	// relative to itself, length) pointing at a kauth_filesec.
+	// relative to itself, length) pointing at a kauth_filesec. An ACL has at
+	// most 128 entries, so the reply always fits the buffer; anything that
+	// doesn't add up is refused rather than read past the reply.
 	le := binary.LittleEndian
-	if le.Uint32(buf) < 12 {
+	total := int(le.Uint32(buf))
+	if total < 12 || total > len(buf) {
 		return untrusted(path, "could not read its ACL: getattrlist returned no ACL reference")
 	}
 	offset, length := int32(le.Uint32(buf[4:])), int(le.Uint32(buf[8:]))
@@ -77,7 +86,7 @@ func checkNoExtendedACL(fd int, path string, leafDir bool) error {
 		return nil
 	}
 	start := 4 + int(offset)
-	if length < kauthFilesecHeader || start < 0 || start+length > len(buf) {
+	if length < kauthFilesecHeader || start < 12 || start+length > total {
 		return untrusted(path, "could not parse its ACL")
 	}
 	fsec := buf[start : start+length]
@@ -85,13 +94,14 @@ func checkNoExtendedACL(fd int, path string, leafDir bool) error {
 		return untrusted(path, "could not parse its ACL")
 	}
 	count := le.Uint32(fsec[kauthFilesecHeader-8:])
+	entries := int(count)
 	if count == kauthFilesecNoACL {
-		return nil
+		entries = 0
 	}
-	if kauthFilesecHeader+int(count)*kauthACESize > length {
+	if length != kauthFilesecHeader+entries*kauthACESize {
 		return untrusted(path, "could not parse its ACL")
 	}
-	for i := range int(count) {
+	for i := range entries {
 		ace := fsec[kauthFilesecHeader+i*kauthACESize:]
 		flags := le.Uint32(ace[16:])
 		if flags&kauthACEKindMask != kauthACEPermit {
@@ -101,7 +111,7 @@ func checkNoExtendedACL(fd int, path string, leafDir bool) error {
 			return untrusted(path, "has an ACL that allows access the mode doesn't show")
 		}
 		if leafDir && flags&(kauthACEFileInherit|kauthACEDirectoryInherit) != 0 {
-			return untrusted(path, "has an inheritable ACL entry that would give files created in it access the mode doesn't show")
+			return untrusted(path, "has an inheritable ACL entry that would give anything created in it access the mode doesn't show")
 		}
 	}
 	return nil
