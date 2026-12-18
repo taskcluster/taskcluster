@@ -180,6 +180,35 @@ helper.secrets.mockSuite(testing.suiteName(), [], function (mock, skipping) {
       assume(updatedHook.nextScheduledDate).is.not.equal(oldScheduledDate);
     });
 
+    test('preserves a schedule changed while firing', async () => {
+      const nextTaskId = helper.db.encrypt({ value: Buffer.from(taskcluster.slugid(), 'utf8') });
+      const nextScheduledDate = new Date('3001-01-01T00:00:00Z');
+      const fire = scheduler.taskcreator.fire;
+      scheduler.taskcreator.fire = async () => {
+        await helper.db.fns.update_hook(
+          'tests',
+          'test',
+          null,
+          null,
+          null,
+          null,
+          null,
+          nextTaskId,
+          nextScheduledDate,
+          null
+        );
+      };
+      try {
+        await scheduler.handleHook(hook);
+      } finally {
+        scheduler.taskcreator.fire = fire;
+      }
+
+      const updatedHook = hookUtils.fromDbRows(await helper.db.fns.get_hook('tests', 'test'));
+      assert.deepEqual(updatedHook.nextTaskId, nextTaskId);
+      assert.deepEqual(updatedHook.nextScheduledDate, nextScheduledDate);
+    });
+
     test('on error, sends an email and updates nextTaskId, lastFire, nextScheduledDate', async () => {
       const oldTaskId = hook.nextTaskId;
       const oldScheduledDate = hook.nextScheduledDate;

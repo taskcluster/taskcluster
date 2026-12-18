@@ -123,23 +123,16 @@ class Scheduler extends events.EventEmitter {
       }
 
       try {
-        const oldTaskId = hook.nextTaskId;
-        // only modify if another scheduler isn't racing with us
-        if (hook.nextTaskId === oldTaskId) {
-          hook = hookUtils.fromDbRows(
-            await this.db.fns.update_hook(
-              hook.hookGroupId,
-              hook.hookId,
-              null,
-              null,
-              null,
-              null,
-              null,
-              this.db.encrypt({ value: Buffer.from(taskcluster.slugid(), 'utf8') }) /* encrypted_next_task_id */,
-              nextDate(hook.schedule) /* next_scheduled_date */,
-              null
-            )
-          );
+        // Compare the exact ciphertext read from the database, atomically with the update.
+        const rows = await this.db.fns.update_hook_schedule_if_unchanged(
+          hook.hookGroupId,
+          hook.hookId,
+          hook.nextTaskId,
+          this.db.encrypt({ value: Buffer.from(taskcluster.slugid(), 'utf8') }),
+          nextDate(hook.schedule)
+        );
+        if (!rows.length) {
+          debug('Hook modified concurrently; skipping update: %s/%s', hook.hookGroupId, hook.hookId);
         }
       } catch (err) {
         debug('Failed to update hook (will re-fire): %s/%s, with err: %s', hook.hookGroupId, hook.hookId, err);

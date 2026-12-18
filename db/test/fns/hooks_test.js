@@ -58,6 +58,40 @@ suite(testing.suiteName(), () => {
     );
   };
 
+  helper.dbTest('conditionally updates a hook schedule only once', async db => {
+    const [hook] = await create_hook(db);
+    const nextTaskId = { v: 0, kid: 'azure', __bufchunks_val: 1 };
+    const nextScheduledDate = new Date('2030-01-01T00:00:00Z');
+    const update = () =>
+      db.fns.update_hook_schedule_if_unchanged(
+        hook.hook_group_id,
+        hook.hook_id,
+        hook.encrypted_next_task_id,
+        nextTaskId,
+        nextScheduledDate
+      );
+    assert.equal((await update()).length, 1);
+    assert.deepEqual(
+      await db.fns.update_hook_schedule_if_unchanged(
+        hook.hook_group_id,
+        hook.hook_id,
+        hook.encrypted_next_task_id,
+        { ...nextTaskId, kid: 'other' },
+        new Date('2040-01-01T00:00:00Z')
+      ),
+      []
+    );
+    const [updated] = await db.fns.get_hook(hook.hook_group_id, hook.hook_id);
+    assert.deepEqual(updated.encrypted_next_task_id, nextTaskId);
+    assert.deepEqual(updated.next_scheduled_date, nextScheduledDate);
+    assert.deepEqual(updated.metadata, hook.metadata);
+    assert.deepEqual(updated.schedule, hook.schedule);
+  });
+
+  helper.dbTest('conditional schedule update ignores missing hooks', async db => {
+    assert.deepEqual(await db.fns.update_hook_schedule_if_unchanged('missing', 'missing', {}, {}, new Date()), []);
+  });
+
   suite(`${testing.suiteName()} - hooks_last_fires`, () => {
     helper.dbTest('create_last_fire/get_last_fires_with_task_state', async db => {
       const now = new Date();

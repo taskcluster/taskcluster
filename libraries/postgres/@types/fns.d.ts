@@ -1359,6 +1359,22 @@ type HooksUpdateHookFn = {
   trigger_schema_in: JsonB;
  }): Promise<Array<{hook_group_id: string, hook_id: string, metadata: JsonB, task: JsonB, bindings: JsonB, schedule: JsonB, encrypted_trigger_token: JsonB, encrypted_next_task_id: JsonB, next_scheduled_date: Date, trigger_schema: JsonB}>>;
 };
+type HooksUpdateHookScheduleIfUnchangedFn = {
+ (
+   hook_group_id_in: string,
+   hook_id_in: string,
+   expected_next_task_id_in: JsonB,
+   encrypted_next_task_id_in: JsonB,
+   next_scheduled_date_in: Date
+ ): Promise<Array<{hook_group_id: string, hook_id: string}>>;
+ (params: {
+  hook_group_id_in: string;
+  hook_id_in: string;
+  expected_next_task_id_in: JsonB;
+  encrypted_next_task_id_in: JsonB;
+  next_scheduled_date_in: Date;
+ }): Promise<Array<{hook_group_id: string, hook_id: string}>>;
+};
 type HooksUpdateHooksQueueBindingsFn = {
  (
    hook_group_id_in: string,
@@ -6465,6 +6481,7 @@ export interface DbFunctions {
   get_last_fires_with_task_state: HooksGetLastFiresWithTaskStateFn;
   insert_hooks_audit_history: HooksInsertHooksAuditHistoryFn;
   update_hook: HooksUpdateHookFn;
+  update_hook_schedule_if_unchanged: HooksUpdateHookScheduleIfUnchangedFn;
   update_hooks_queue_bindings: HooksUpdateHooksQueueBindingsFn;
 
   // Index
