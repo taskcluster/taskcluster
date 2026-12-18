@@ -147,11 +147,13 @@ func (c *Command) Start() error {
 	socketPath := "/tmp/launch-agent.sock"
 
 	// Connect to the Launch Agent's Unix Domain Socket
+	connectStart := time.Now()
 	conn, err := connectWithRetry(socketPath, time.Minute)
 	if err != nil {
 		return fmt.Errorf("error connecting to launch agent: %w", err)
 	}
 	c.conn = conn
+	log.Printf("Connected to launch agent after %s", secs(time.Since(connectStart)))
 
 	fds := []int{}
 	gofuncs := []func(){}
@@ -235,16 +237,22 @@ func (c *Command) Start() error {
 
 	// Phase 1: Send FDs and handshake
 	rights := unix.UnixRights(fds...)
+	handshakeStart := time.Now()
 	_, _, err = conn.(*net.UnixConn).WriteMsgUnix(handshakeJSON, rights, nil)
 	if err != nil {
 		return fmt.Errorf("failed to write handshake to unix socket: %w", err)
 	}
+	handshakeSent := time.Now()
+	// TEMPORARY DIAGNOSTICS: trace the agent if the ACK is late (see agenttrace_darwin.go)
+	trace := startAgentTrace(conn.(*net.UnixConn), handshakeSent)
 
-	log.Printf("Sent handshake: %d FDs, %d byte payload", len(fds), len(payload))
+	log.Printf("Sent handshake: %d FDs, %d byte payload (write took %s)", len(fds), len(payload), secs(handshakeSent.Sub(handshakeStart)))
 
 	// Phase 2: Wait for ACK from agent (single byte confirming handshake received)
 	ackBuf := make([]byte, 1)
 	_, err = io.ReadFull(conn, ackBuf)
+	ackAt := time.Now()
+	trace.ack(ackAt, err)
 	if err != nil {
 		return fmt.Errorf("failed to read handshake ACK: %w", err)
 	}
@@ -252,7 +260,7 @@ func (c *Command) Start() error {
 		return fmt.Errorf("invalid ACK byte: expected %#x, got %#x", HandshakeAckByte, ackBuf[0])
 	}
 
-	log.Print("Received ACK, sending payload")
+	log.Printf("Received ACK after %s, sending payload", secs(ackAt.Sub(handshakeSent)))
 
 	// Phase 3: Send full command request using framed protocol
 	err = WriteFrame(conn, payload)
@@ -274,11 +282,12 @@ func (c *Command) Start() error {
 	if err != nil {
 		return fmt.Errorf("read failed: %w", err)
 	}
+	responseAt := time.Now()
 	var resp Result
 	if err := json.Unmarshal(frame, &resp); err != nil {
 		return fmt.Errorf("bad JSON: %w", err)
 	}
-	log.Printf("Response: %#v", resp)
+	log.Printf("Response after %s since ACK (%s since connect): %#v", secs(responseAt.Sub(ackAt)), secs(responseAt.Sub(connectStart)), resp)
 	// update value, not pointer, since other code may be holding onto pointer value
 	*c.result = resp
 	return c.result.SystemError
