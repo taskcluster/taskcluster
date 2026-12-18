@@ -14,16 +14,14 @@ You will need Node version 26.15.1 installed.
 We recommend using https://github.com/nvm-sh/nvm to support installing multiple Node versions.
 
 We use [pnpm](https://pnpm.io/) to install dependencies and run development commands.
-From the repository root, install the pinned version of [Corepack](https://github.com/nodejs/corepack) and enable pnpm.
+Install the pinned version from the repository root.
 
 ```sh
-npm install -g corepack@$(cat .corepack-version)
-corepack enable pnpm
+npm install -g "pnpm@$(cat .pnpm-version)"
 pnpm --version
 ```
 
-On first use, Corepack downloads the pnpm version pinned in the `packageManager` field of `package.json`.
-Check that `pnpm --version` prints that version, then [install the repository dependencies](#node-dependency-installation).
+Check that the version matches `.pnpm-version`, then [install the repository dependencies](#node-dependency-installation).
 
 ### Go
 

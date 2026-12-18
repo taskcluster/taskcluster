@@ -18,7 +18,7 @@ RUN mkdir -p /builds && \
     ca-certificates \
     curl \
     git && \
-    npm install -g corepack@0.37.0 && \
+    npm install -g pnpm@12.30.1 && \
     npx -y @playwright/test@${PLAYWRIGHT_VERSION} install --with-deps chromium firefox && \
     chmod -R a+rX "${PLAYWRIGHT_BROWSERS_PATH}" && \
     rm -rf /var/lib/apt/lists/*
