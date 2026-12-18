@@ -18,7 +18,8 @@ in the PR description.
 
 Runs Playwright tests in `test/smoke/` against a running dev server.
 The smoke suite visits unauthenticated routes, checks for page errors,
-failed requests, HTTP 4xx+, and NotFound renders, and screenshots each.
+failed requests, HTTP 4xx+, and NotFound renders. Local runs capture every
+route. CI captures screenshots only on failure.
 
 To add a route, add an entry to `ROUTES` in `test/smoke/routes.spec.mjs`.
 For page-specific interactions, add a new `test()` in the same file or a

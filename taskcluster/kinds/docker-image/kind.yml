@@ -4,6 +4,7 @@ transforms:
   # Fills {uv_version} in args from .uv-version; must precede docker_image.
   - src.transforms:docker_image_uv_version
   - taskgraph.transforms.docker_image:transforms
+  - src.transforms.release:skip_unused_ci_images
   - taskgraph.transforms.cached_tasks:transforms
   - taskgraph.transforms.task:transforms
 

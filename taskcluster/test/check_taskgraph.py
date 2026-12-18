@@ -562,7 +562,8 @@ def main():
     ):
         tasks = generate_target_graph(PARAMETERS_DIR / parameter_file, version)
         print(f"Generated {graph_name} task graph with {len(tasks)} tasks")
-        check_image_worker_pools(tasks, graph_name, level=3)
+        if images := sorted(label for label, task in tasks.items() if task["kind"] == "docker-image"):
+            raise RuntimeError(f"{graph_name} unexpectedly builds CI images: {images}")
         check_release_build(tasks, graph_name, staging)
         print(f"{graph_name} graph has the expected build tasks")
         check_release_pipeline(tasks, graph_name, staging)

@@ -14,6 +14,15 @@ from ..release import release_info, toolchain_setup
 transforms = TransformSequence()
 
 
+def skip_unused_ci_images(config, tasks):
+    """On releases, build only images pulled in by an actual dependency."""
+    release = release_info(config.params["head_ref"], config.params["tasks_for"], config.params["project"])
+    for task in tasks:
+        if release:
+            task["always-target"] = False
+        yield task
+
+
 @transforms.add
 def select_release_tasks(config, tasks):
     """Generate release tasks only for release or staging-release pushes, and
