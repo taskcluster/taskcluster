@@ -11,6 +11,7 @@ transforms:
   - taskgraph.transforms.run
   - taskgraph.transforms.task
   - src.transforms.release:pin_mount_sha256
+  - src.transforms.release:expire_build_outputs
 
 task-defaults:
   worker-type: release

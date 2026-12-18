@@ -154,6 +154,32 @@ def depend_on_kind_dependencies(config, tasks):
         yield task
 
 
+def expire_build_outputs(config, tasks):
+    """Set per-artifact expiry on the generated Generic Worker payload."""
+    for task in tasks:
+        staging = task["attributes"]["only-on"] == "staging-release"
+        expires = {"relative-datestamp": "14 days" if staging else "30 days"}
+        payload = task["task"]["payload"]
+        output = next(a for a in payload["artifacts"] if a["name"] == "public/build")
+        if task["label"].startswith("release-build-image-"):
+            # build-image.sh writes all three files together. Only the archive
+            # should expire early, so upload the files individually.
+            image = task["label"].removeprefix("release-build-image-")
+            payload["artifacts"].remove(output)
+            for suffix in ("tar.gz", "digest", "tag"):
+                artifact = {
+                    "type": "file",
+                    "path": f"{output['path']}/{image}.{suffix}",
+                    "name": f"{output['name']}/{image}.{suffix}",
+                }
+                if suffix == "tar.gz":
+                    artifact["expires"] = expires
+                payload["artifacts"].append(artifact)
+        else:
+            output["expires"] = expires
+        yield task
+
+
 pin_mount_sha256 = TransformSequence()
 
 TOOLCHAIN_SHA256_FILE = "toolchain-sha256.yml"
