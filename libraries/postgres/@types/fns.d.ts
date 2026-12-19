@@ -5777,25 +5777,25 @@ type WorkerManagerGetWorkerPoolErrorLaunchConfigs2Fn = {
 type WorkerManagerGetWorkerPoolErrorStatsDailyFn = {
  (
    worker_pool_id_in: string | null,
-   from_in: Date,
-   to_in: Date
+   from_in: Date | null,
+   to_in: Date | null
  ): Promise<Array<{day: Date, count: number}>>;
  (params: {
   worker_pool_id_in?: string | null;
-  from_in: Date;
-  to_in: Date;
+  from_in?: Date | null;
+  to_in?: Date | null;
  }): Promise<Array<{day: Date, count: number}>>;
 };
 type WorkerManagerGetWorkerPoolErrorStatsHourlyFn = {
  (
    worker_pool_id_in: string | null,
-   from_in: Date,
-   to_in: Date
+   from_in: Date | null,
+   to_in: Date | null
  ): Promise<Array<{hour: Date, count: number}>>;
  (params: {
   worker_pool_id_in?: string | null;
-  from_in: Date;
-  to_in: Date;
+  from_in?: Date | null;
+  to_in?: Date | null;
  }): Promise<Array<{hour: Date, count: number}>>;
 };
 /** @deprecated */

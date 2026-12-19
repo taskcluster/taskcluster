@@ -8482,8 +8482,8 @@ begin
     FROM worker_pool_errors
     WHERE
       (worker_pool_id = worker_pool_id_in or worker_pool_id_in is null)
-      and reported >= coalesce(from_in, now() - interval '6 days')
-      and reported <= coalesce(to_in, now())
+      and (from_in is null or reported >= from_in)
+      and (to_in is null or reported <= to_in)
     GROUP BY day
   ) worker_pool_errors ON worker_pool_errors.day = days.day;
 end
@@ -8533,8 +8533,8 @@ begin
     FROM worker_pool_errors
     WHERE
       (worker_pool_id = worker_pool_id_in or worker_pool_id_in is null)
-      and reported >= coalesce(from_in, now() - interval '23 hours')
-      and reported <= coalesce(to_in, now())
+      and (from_in is null or reported >= from_in)
+      and (to_in is null or reported <= to_in)
     GROUP BY hour
   ) worker_pool_errors ON worker_pool_errors.hour = hours.hour;
 end

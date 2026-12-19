@@ -17,8 +17,15 @@ export default (
     );
   }
 
+  const hourlyOmitted =
+    customRange && !!stats?.hourly && Object.keys(stats.hourly).length === 0;
+
   const dailyLabel = customRange ? 'Selected range (daily)' : 'Last 7 days';
-  const hourlyLabel = customRange ? 'Selected range (hourly)' : 'Last 24 hours';
+  const hourlyLabel = hourlyOmitted
+    ? 'Selected range (hourly omitted)'
+    : customRange
+      ? 'Selected range (hourly)'
+      : 'Last 24 hours';
   const totalHint = customRange
     ? 'Sum of errors over the selected daily range'
     : 'Usually means last 7 days, as errors are being deleted after that';
@@ -42,7 +49,7 @@ export default (
     },
     {
       title: customRange ? 'Total errors (hourly range)' : 'Total errors 24h',
-      value: loading ? '...' : format(hourlyTotal),
+      value: loading ? '...' : hourlyOmitted ? 'n/a' : format(hourlyTotal),
       link,
       error: error?.message,
       loading,

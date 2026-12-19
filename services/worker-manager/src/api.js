@@ -675,8 +675,11 @@ builder.declare(
       '',
       'The optional `from` and `to` query parameters accept ISO 8601 datetime strings',
       'to filter statistics to an arbitrary time range. When omitted, defaults to the',
-      'last 7 days (daily) and last 24 hours (hourly). When a custom range spans more',
-      'than 31 days, the hourly breakdown is omitted to bound response size.',
+      'last 7 days (daily) and last 24 hours (hourly). If only `from` is given, `to`',
+      'defaults to now; if only `to` is given, `from` defaults to 7 days before `to`.',
+      'Ranges must fall between 1970 and 9999 and span at most 3660 days. When the',
+      'resolved range spans more than 31 days, the hourly breakdown is omitted to',
+      'bound response size.',
       '',
       'The `total` field is always the sum over the daily series.',
     ].join('\n'),
@@ -713,11 +716,24 @@ builder.declare(
       return res.reportError('InputError', '`from` must be before `to`', {});
     }
 
-    // Mirror the DB defaults (now - 23 hours to now) when only one bound is given.
-    const hourMs = 60 * 60 * 1000;
-    const hourlyFrom = from ?? new Date(Date.now() - 23 * hourMs);
-    const hourlyTo = to ?? new Date();
-    const skipHourly = hourlyTo - hourlyFrom > 31 * 24 * hourMs;
+    const dayMs = 24 * 60 * 60 * 1000;
+    const rangeProvided = Boolean(from || to);
+    let queryFrom = from;
+    let queryTo = to;
+    if (rangeProvided) {
+      queryTo ??= new Date();
+      queryFrom ??= new Date(queryTo.getTime() - 7 * dayMs);
+      if (queryFrom >= queryTo) {
+        return res.reportError('InputError', '`from` must be before `to`', {});
+      }
+      if (queryFrom.getUTCFullYear() < 1970 || queryTo.getUTCFullYear() > 9999) {
+        return res.reportError('InputError', '`from`/`to` must be between 1970 and 9999', {});
+      }
+      if (queryTo - queryFrom > 3660 * dayMs) {
+        return res.reportError('InputError', '`from`/`to` range must not exceed 3660 days', {});
+      }
+    }
+    const skipHourly = rangeProvided && queryTo - queryFrom > 31 * dayMs;
 
     const out = {
       workerPoolId: workerPoolId || '',
@@ -743,12 +759,16 @@ builder.declare(
     };
 
     const [daily, hourly, titles, codes, pools, launchConfigs] = await Promise.all([
-      this.db.fns.get_worker_pool_error_stats_daily(workerPoolId || null, from, to),
-      skipHourly ? Promise.resolve([]) : this.db.fns.get_worker_pool_error_stats_hourly(workerPoolId || null, from, to),
-      this.db.fns.get_worker_pool_error_titles_2(workerPoolId || null, from, to),
-      this.db.fns.get_worker_pool_error_codes_2(workerPoolId || null, from, to),
-      this.db.fns.get_worker_pool_error_worker_pools_2(workerPoolId || null, from, to),
-      workerPoolId ? this.db.fns.get_worker_pool_error_launch_configs_2(workerPoolId, from, to) : [],
+      this.db.fns.get_worker_pool_error_stats_daily(workerPoolId || null, queryFrom ?? null, queryTo ?? null),
+      skipHourly
+        ? Promise.resolve([])
+        : this.db.fns.get_worker_pool_error_stats_hourly(workerPoolId || null, queryFrom ?? null, queryTo ?? null),
+      this.db.fns.get_worker_pool_error_titles_2(workerPoolId || null, queryFrom ?? null, queryTo ?? null),
+      this.db.fns.get_worker_pool_error_codes_2(workerPoolId || null, queryFrom ?? null, queryTo ?? null),
+      this.db.fns.get_worker_pool_error_worker_pools_2(workerPoolId || null, queryFrom ?? null, queryTo ?? null),
+      workerPoolId
+        ? this.db.fns.get_worker_pool_error_launch_configs_2(workerPoolId, queryFrom ?? null, queryTo ?? null)
+        : [],
     ]);
 
     for (const row of daily) {
