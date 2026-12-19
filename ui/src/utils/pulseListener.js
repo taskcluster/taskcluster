@@ -38,6 +38,11 @@ const getEventsWsUrl = endpointPath => {
 const RECONNECT_BASE_MS = 1000;
 const RECONNECT_MAX_MS = 30000;
 
+// Wait this long for a dropped connection to be re-established before
+// surfacing the error to the UI. A reconnect that succeeds within this window
+// (subscribe_ack) clears the error; a failed reconnect surfaces it immediately.
+const RECONNECT_ERROR_DEFER_MS = 10000;
+
 // The server closes with this code after rejecting connection_init for missing
 // the `web:read-pulse` scope. Retrying with the same credentials cannot
 // succeed, so it does not schedule a reconnect.
@@ -94,6 +99,67 @@ const openEventsSubscription = (
   let torn = false;
   let reconnectTimer = null;
   let reconnectAttempts = 0;
+  // An unexpected close/error is held here while a reconnect is attempted.
+  // It is discarded if the new subscription is acknowledged, or surfaced if a
+  // reconnect fails or the bounded defer window expires.
+  let deferredError = null;
+  let deferredErrorTimer = null;
+  let errorSurfaced = false;
+
+  const clearDeferredError = () => {
+    if (deferredErrorTimer) {
+      clearTimeout(deferredErrorTimer);
+      deferredErrorTimer = null;
+    }
+    deferredError = null;
+  };
+
+  const surfaceDeferredError = () => {
+    if (deferredErrorTimer) {
+      clearTimeout(deferredErrorTimer);
+      deferredErrorTimer = null;
+    }
+    if (deferredError) {
+      const error = deferredError;
+      deferredError = null;
+      errorSurfaced = true;
+      onError(error);
+    }
+  };
+
+  const reportImmediateError = error => {
+    clearDeferredError();
+    onError(error);
+  };
+
+  const markRecovered = () => {
+    clearDeferredError();
+    errorSurfaced = false;
+  };
+
+  const handleRecoverableFailure = error => {
+    if (torn) {
+      return;
+    }
+
+    if (errorSurfaced) {
+      onError(error);
+      return;
+    }
+
+    if (deferredError) {
+      // The reconnect attempt failed before re-establishing the
+      // subscription, so the deferred error must surface now.
+      surfaceDeferredError();
+      return;
+    }
+
+    deferredError = error;
+    deferredErrorTimer = setTimeout(() => {
+      deferredErrorTimer = null;
+      surfaceDeferredError();
+    }, RECONNECT_ERROR_DEFER_MS);
+  };
 
   const scheduleReconnect = () => {
     if (torn) {
@@ -106,7 +172,10 @@ const openEventsSubscription = (
     );
 
     reconnectAttempts += 1;
-    reconnectTimer = setTimeout(connect, delay);
+    reconnectTimer = setTimeout(() => {
+      reconnectTimer = null;
+      connect();
+    }, delay);
   };
 
   function connect() {
@@ -134,7 +203,7 @@ const openEventsSubscription = (
       } catch (error) {
         if (!torn && ws === socket) {
           failureReported = true;
-          onError(error);
+          reportImmediateError(error);
           socket.close();
         }
       }
@@ -158,12 +227,15 @@ const openEventsSubscription = (
           break;
         case 'subscribe_ack':
           subscriptionId = frame.subscriptionId;
+          markRecovered();
           break;
         case 'data':
           onMessage(frame.message);
           break;
         case 'error':
-          onError(new Error(frame.message ?? 'Pulse subscription error'));
+          reportImmediateError(
+            new Error(frame.message ?? 'Pulse subscription error')
+          );
           break;
         default:
           break;
@@ -173,22 +245,33 @@ const openEventsSubscription = (
     socket.onerror = () => {
       if (!torn && !failureReported) {
         failureReported = true;
-        onError(new Error('WebSocket connection error'));
+        handleRecoverableFailure(new Error('WebSocket connection error'));
       }
     };
 
     socket.onclose = event => {
+      const reconnectable = !NO_RECONNECT_CLOSE_CODES.has(event.code);
       if (!torn && !event.wasClean && !failureReported) {
         failureReported = true;
-        onError(
-          new Error(`WebSocket closed unexpectedly (code ${event.code})`)
+        const error = new Error(
+          `WebSocket closed unexpectedly (code ${event.code})`
         );
+        if (reconnectable) {
+          handleRecoverableFailure(error);
+        } else {
+          reportImmediateError(error);
+        }
       }
 
       // Reconnect after any close we didn't initiate, clean or not, unless the
       // server rejected our credentials outright (missing scope or expired credentials)
       // The error frame that precedes those closes has already reached onError
-      if (!torn && !NO_RECONNECT_CLOSE_CODES.has(event.code)) {
+      if (!torn && !reconnectable && deferredError) {
+        // There will be no reconnect to recover this outage; surface now.
+        surfaceDeferredError();
+      }
+
+      if (!torn && reconnectable) {
         scheduleReconnect();
       }
     };
@@ -201,7 +284,14 @@ const openEventsSubscription = (
 
     if (reconnectTimer) {
       clearTimeout(reconnectTimer);
+      reconnectTimer = null;
     }
+    if (deferredErrorTimer) {
+      clearTimeout(deferredErrorTimer);
+      deferredErrorTimer = null;
+    }
+    deferredError = null;
+    errorSurfaced = false;
 
     // Send an explicit unsubscribe only once the server has assigned an id.
     // If teardown happens before subscribe_ack, closing the socket is enough:

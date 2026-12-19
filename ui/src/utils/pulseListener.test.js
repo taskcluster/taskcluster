@@ -189,7 +189,7 @@ describe('subscribeToPulseMessages', () => {
     expect(onError).toHaveBeenCalledWith(new Error('boom'));
   });
 
-  it('calls onError on WebSocket error', () => {
+  it('defers onError on WebSocket error until the recovery window expires', () => {
     const onError = vi.fn();
 
     subscribeToPulseMessages([{ exchange: 'e', pattern: '#' }], {
@@ -198,11 +198,13 @@ describe('subscribeToPulseMessages', () => {
     });
 
     FakeWebSocket._lastInstance.simulateError();
+    expect(onError).not.toHaveBeenCalled();
 
+    vi.advanceTimersByTime(10000);
     expect(onError).toHaveBeenCalledWith(expect.any(Error));
   });
 
-  it('calls onError on unexpected close', () => {
+  it('defers onError on unexpected close until the recovery window expires', () => {
     const onError = vi.fn();
 
     subscribeToPulseMessages([{ exchange: 'e', pattern: '#' }], {
@@ -211,7 +213,9 @@ describe('subscribeToPulseMessages', () => {
     });
 
     FakeWebSocket._lastInstance.simulateClose(1006, false);
+    expect(onError).not.toHaveBeenCalled();
 
+    vi.advanceTimersByTime(10000);
     expect(onError).toHaveBeenCalledWith(expect.any(Error));
   });
 
@@ -316,7 +320,9 @@ describe('error and reconnection handling', () => {
     // A failed connect fires onerror and then onclose(1006, wasClean:false).
     ws.simulateError();
     ws.simulateClose(1006, false);
+    expect(onError).not.toHaveBeenCalled();
 
+    vi.advanceTimersByTime(10000);
     expect(onError).toHaveBeenCalledTimes(1);
   });
 
@@ -492,6 +498,143 @@ describe('error and reconnection handling', () => {
     vi.runOnlyPendingTimers();
 
     expect(FakeWebSocket._lastInstance).toBe(first);
+  });
+
+  it('does not report an error when a quick reconnect succeeds', () => {
+    const onError = vi.fn();
+
+    subscribeToPulseMessages([{ exchange: 'e', pattern: '#' }], {
+      onMessage: vi.fn(),
+      onError,
+    });
+
+    const first = FakeWebSocket._lastInstance;
+    first.simulateOpen();
+    first.simulateMessage({ type: 'connection_ack' });
+    first.simulateMessage({ type: 'subscribe_ack', subscriptionId: 'srv-1' });
+    first.simulateClose(1006, false);
+    expect(onError).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(1000);
+    const second = FakeWebSocket._lastInstance;
+    expect(second).not.toBe(first);
+    second.simulateOpen();
+    second.simulateMessage({ type: 'connection_ack' });
+    second.simulateMessage({ type: 'subscribe_ack', subscriptionId: 'srv-2' });
+
+    expect(onError).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(60000);
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('reports the error when a reconnect attempt fails', () => {
+    const onError = vi.fn();
+
+    subscribeToPulseMessages([{ exchange: 'e', pattern: '#' }], {
+      onMessage: vi.fn(),
+      onError,
+    });
+
+    const first = FakeWebSocket._lastInstance;
+    first.simulateOpen();
+    first.simulateMessage({ type: 'connection_ack' });
+    first.simulateClose(1006, false);
+    expect(onError).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(1000);
+    const second = FakeWebSocket._lastInstance;
+    expect(second).not.toBe(first);
+    second.simulateClose(1006, false);
+
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.calls[0][0].message).toContain(
+      'WebSocket closed unexpectedly (code 1006)'
+    );
+  });
+
+  it('surfaces a deferred error after the bounded recovery window', () => {
+    const onError = vi.fn();
+
+    subscribeToPulseMessages([{ exchange: 'e', pattern: '#' }], {
+      onMessage: vi.fn(),
+      onError,
+    });
+
+    const first = FakeWebSocket._lastInstance;
+    first.simulateOpen();
+    first.simulateMessage({ type: 'connection_ack' });
+    first.simulateClose(1006, false);
+    expect(onError).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(1000);
+    expect(FakeWebSocket._lastInstance).not.toBe(first);
+    expect(onError).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(9000);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.calls[0][0].message).toContain(
+      'WebSocket closed unexpectedly (code 1006)'
+    );
+  });
+
+  it('does not hide a real server error while a transient error is pending', () => {
+    const onError = vi.fn();
+
+    subscribeToPulseMessages([{ exchange: 'e', pattern: '#' }], {
+      onMessage: vi.fn(),
+      onError,
+    });
+
+    const first = FakeWebSocket._lastInstance;
+
+    first.simulateOpen();
+    first.simulateMessage({ type: 'connection_ack' });
+    first.simulateMessage({ type: 'subscribe_ack', subscriptionId: 'srv-1' });
+    first.simulateClose(1006, false);
+    expect(onError).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(1000);
+    const second = FakeWebSocket._lastInstance;
+    expect(second).not.toBe(first);
+    second.simulateOpen();
+    second.simulateMessage({ type: 'connection_ack' });
+    second.simulateMessage({
+      type: 'error',
+      code: 'SubscriptionError',
+      message: 'server boom',
+    });
+
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledWith(new Error('server boom'));
+
+    vi.advanceTimersByTime(60000);
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
+
+  it('clears reconnect and error-defer timers on teardown', () => {
+    const onError = vi.fn();
+    const teardown = subscribeToPulseMessages(
+      [{ exchange: 'e', pattern: '#' }],
+      { onMessage: vi.fn(), onError }
+    );
+
+    const first = FakeWebSocket._lastInstance;
+
+    first.simulateOpen();
+    first.simulateMessage({ type: 'connection_ack' });
+    first.simulateClose(1006, false);
+    // Fire the reconnect timer; the deferred-error timer remains pending.
+    vi.advanceTimersByTime(1000);
+    const second = FakeWebSocket._lastInstance;
+    expect(second).not.toBe(first);
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+
+    teardown();
+    expect(vi.getTimerCount()).toBe(0);
+
+    vi.advanceTimersByTime(60000);
+    expect(FakeWebSocket._lastInstance).toBe(second);
+    expect(onError).not.toHaveBeenCalled();
   });
 });
 
