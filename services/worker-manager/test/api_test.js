@@ -1955,6 +1955,26 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
     assert(Object.keys(data.totals.daily).length > 0, 'daily series should remain present');
   });
 
+  test('get worker pool error stats - from-only range over 31 days omits hourly series', async () => {
+    const workerPoolId = 'foobar/range32-from-only';
+    const input = {
+      providerId: 'testing1',
+      description: 'bar',
+      config: {},
+      owner: 'example@example.com',
+      emailOnError: false,
+    };
+    await helper.workerManager.createWorkerPool(workerPoolId, input);
+
+    const from = new Date(Date.now() - 32 * 24 * 60 * 60 * 1000).toISOString();
+    const data = await helper.workerManager.workerPoolErrorStats({
+      workerPoolId,
+      from,
+    });
+    assert.deepEqual(data.totals.hourly, {});
+    assert(Object.keys(data.totals.daily).length > 0, 'daily series should remain present');
+  });
+
   const googleInput = {
     providerId: 'google',
     description: 'bar',

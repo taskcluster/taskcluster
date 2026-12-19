@@ -713,8 +713,11 @@ builder.declare(
       return res.reportError('InputError', '`from` must be before `to`', {});
     }
 
-    const rangeSpansDays = from && to ? (to - from) / (1000 * 60 * 60 * 24) : 7;
-    const skipHourly = rangeSpansDays > 31;
+    // Mirror the DB defaults (now - 23 hours to now) when only one bound is given.
+    const hourMs = 60 * 60 * 1000;
+    const hourlyFrom = from ?? new Date(Date.now() - 23 * hourMs);
+    const hourlyTo = to ?? new Date();
+    const skipHourly = hourlyTo - hourlyFrom > 31 * 24 * hourMs;
 
     const out = {
       workerPoolId: workerPoolId || '',
