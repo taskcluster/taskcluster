@@ -13,10 +13,10 @@ import (
 	"testing"
 
 	"github.com/distribution/reference"
-	"github.com/taskcluster/taskcluster/v119/internal/scopes"
-	"github.com/taskcluster/taskcluster/v119/internal/slugid"
-	"github.com/taskcluster/taskcluster/v119/tools/d2g/dockerworker"
-	"github.com/taskcluster/taskcluster/v119/tools/d2g/genericworker"
+	"github.com/taskcluster/taskcluster/v120/internal/scopes"
+	"github.com/taskcluster/taskcluster/v120/internal/slugid"
+	"github.com/taskcluster/taskcluster/v120/tools/d2g/dockerworker"
+	"github.com/taskcluster/taskcluster/v120/tools/d2g/genericworker"
 
 	"slices"
 

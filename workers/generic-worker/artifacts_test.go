@@ -12,10 +12,10 @@ import (
 
 	"github.com/mcuadros/go-defaults"
 	"github.com/taskcluster/httpbackoff/v3"
-	tcclient "github.com/taskcluster/taskcluster/v119/clients/client-go"
-	"github.com/taskcluster/taskcluster/v119/clients/client-go/tcqueue"
-	"github.com/taskcluster/taskcluster/v119/internal/slugid"
-	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/artifacts"
+	tcclient "github.com/taskcluster/taskcluster/v120/clients/client-go"
+	"github.com/taskcluster/taskcluster/v120/clients/client-go/tcqueue"
+	"github.com/taskcluster/taskcluster/v120/internal/slugid"
+	"github.com/taskcluster/taskcluster/v120/workers/generic-worker/artifacts"
 )
 
 var (

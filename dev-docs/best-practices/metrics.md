@@ -161,4 +161,4 @@ See `libraries/monitor/README.md` for full details on all options.
 3. Ensure the process calls `monitor.exposeMetrics('<registry>')` in its loader.
 4. Set `metrics: true` on the process in `procs.yml`.
 5. Grep for existing metrics with the same name to avoid duplicates.
-6. Run `yarn generate` to update generated docs, then `yarn test` in the service directory.
+6. Run `pnpm generate` to update generated docs, then `pnpm test` in the service directory.

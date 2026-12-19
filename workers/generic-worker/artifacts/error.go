@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/taskcluster/taskcluster/v119/clients/client-go/tcqueue"
-	"github.com/taskcluster/taskcluster/v119/internal/mocktc/tc"
-	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/gwconfig"
+	"github.com/taskcluster/taskcluster/v120/clients/client-go/tcqueue"
+	"github.com/taskcluster/taskcluster/v120/internal/mocktc/tc"
+	"github.com/taskcluster/taskcluster/v120/workers/generic-worker/gwconfig"
 )
 
 type ErrorArtifact struct {

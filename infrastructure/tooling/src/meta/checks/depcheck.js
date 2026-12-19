@@ -127,7 +127,6 @@ if (isMainThread) {
         'services/*/test/**.js',
         'libraries/*/test/**.js',
         'db/test/**.js',
-        'infrastructure/tooling/**.js',
         'libraries/testing/src/**.js',
         'test/**.js',
       ],
@@ -163,6 +162,42 @@ if (isMainThread) {
       throw new Error(
         `Extra development dependencies! Remove ${stringify(extraDev)} from devDependencies in package.json (or add to metatests.specialImports if required)`
       );
+    }
+
+    // infrastructure/tooling is its own workspace package, so CI can install
+    // just its dependencies with `pnpm install --filter "@taskcluster/tooling>:prod"`
+    status('checking infrastructure/tooling');
+    const toolingPkgFile = 'infrastructure/tooling/package.json';
+    const toolingPkg = await readRepoJSON(toolingPkgFile);
+    const toolingDeps = Object.keys(toolingPkg.dependencies);
+    const toolingDevDeps = Object.keys(toolingPkg.devDependencies).concat(toolingDeps);
+    const toolingSection = `dependencies in ${toolingPkgFile}`;
+    const toolingDevSection = `devDependencies in ${toolingPkgFile}`;
+    const toolingUsedInProd = new Set();
+    const toolingUsedInDev = new Set();
+    const toolingProdFiles = await gitLsFiles({ patterns: ['infrastructure/tooling/src/**.js'] });
+    const toolingDevFiles = await gitLsFiles({ patterns: ['infrastructure/tooling/test/**.js'] });
+    await Promise.all(toolingProdFiles.map(f => handleFile(f, toolingDeps, toolingUsedInProd, toolingSection)));
+    await Promise.all(toolingDevFiles.map(f => handleFile(f, toolingDevDeps, toolingUsedInDev, toolingDevSection)));
+
+    const toolingExtraProd = _.difference(toolingDeps, [...toolingUsedInProd]);
+    if (toolingExtraProd.length) {
+      throw new Error(`Extra dependencies! Remove ${stringify(toolingExtraProd)} from ${toolingSection}`);
+    }
+    const toolingExtraDev = _.difference(Object.keys(toolingPkg.devDependencies), [...toolingUsedInDev, 'mocha']);
+    if (toolingExtraDev.length) {
+      throw new Error(`Extra development dependencies! Remove ${stringify(toolingExtraDev)} from ${toolingDevSection}`);
+    }
+
+    // a dependency of both package.json files must use the same range, so the
+    // lockfile resolves it to a single version
+    const rootSpecs = { ...rootPkg.dependencies, ...rootPkg.devDependencies };
+    const toolingSpecs = { ...toolingPkg.dependencies, ...toolingPkg.devDependencies };
+    for (const [name, spec] of Object.entries(toolingSpecs)) {
+      const rootSpec = rootSpecs[name];
+      if (rootSpec && !spec.startsWith('link:') && rootSpec !== spec) {
+        throw new Error(`${name} is ${spec} in ${toolingPkgFile} but ${rootSpec} in package.json, make them match`);
+      }
     }
   };
 

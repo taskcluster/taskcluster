@@ -893,6 +893,44 @@ tasks: []
       });
       assert.deepEqual(tasks, []);
     });
+    const brokenFakeEvents = [
+      {
+        name: 'pull request without pull_request.base',
+        fakeEvent: { type: 'github-pull-request-untrusted', action: 'unassigned', overrides: { pull_request: {} } },
+      },
+      { name: 'push with a non-string ref', fakeEvent: { type: 'github-push', overrides: { ref: 42 } } },
+      {
+        name: 'release without a release',
+        fakeEvent: { type: 'github-release', action: 'published', overrides: { release: null } },
+      },
+      {
+        name: 'issue comment with details null',
+        fakeEvent: { type: 'github-issue-comment', action: 'created', overrides: { details: null } },
+      },
+      {
+        name: 'issue comment with a string body',
+        fakeEvent: { type: 'github-issue-comment', action: 'created', overrides: { body: 'x' } },
+      },
+    ];
+    brokenFakeEvents.forEach(({ name, fakeEvent }) => {
+      test(`incomplete fake event (${name}) returns a 400`, async () => {
+        await assert.rejects(
+          () =>
+            helper.apiClient.renderTaskclusterYml({
+              body: 'version: 1\nreporting: checks-v1\ntasks: []\n',
+              fakeEvent,
+              repository: 'repo',
+              organization: 'org',
+            }),
+          err => {
+            assert.equal(err.code, 'InputError');
+            assert.equal(err.statusCode, 400);
+            assert.match(err.message, new RegExp(`Unable to build a ${fakeEvent.type} event`));
+            return true;
+          }
+        );
+      });
+    });
     test('invalid template returns a 400', async () => {
       const tcYaml = `version: 1
 reporting: checks-v1

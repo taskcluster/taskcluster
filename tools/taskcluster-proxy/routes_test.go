@@ -11,7 +11,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	tcclient "github.com/taskcluster/taskcluster/v119/clients/client-go"
+	tcclient "github.com/taskcluster/taskcluster/v120/clients/client-go"
 )
 
 func TestHttpRedirects(t *testing.T) {

@@ -120,7 +120,7 @@ export const shouldSkipPullRequest = ({ pull_request }) => {
   return pull_request !== undefined && ciSkipRegexp.test(pull_request.title);
 };
 
-export const taskclusterCommandRegExp = /^\s*\/taskcluster\s+(.+)$/m;
+export const taskclusterCommandRegExp = /^[^\S\r\n]*\/taskcluster[^\S\r\n]+(\S.*)$/m;
 
 /**
  * Check if comment event should be skipped.
@@ -155,7 +155,7 @@ export const shouldSkipComment = ({ action, comment, issue }) => {
 /**
  * Extract taskcluster command from the comment body
  *
- * Command is anything after `/taskcluster` keyword and before the next whitespace
+ * Command is the rest of the line after the `/taskcluster` keyword
  *
  * @param {comment} object
  * @param {comment.body} string

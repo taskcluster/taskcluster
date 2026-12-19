@@ -6,6 +6,8 @@ steps:
       - -c
       - docker pull ${_DEPLOY_IMAGE_NAME}:latest || exit 0
   - name: gcr.io/cloud-builders/docker
+    env:
+      - DOCKER_BUILDKIT=1
     args:
       - build
       - --build-arg
@@ -14,7 +16,7 @@ steps:
       - ${_IMAGE_NAME}:${_IMAGE_VERSION}
       - -t
       - ${_IMAGE_NAME}:latest
-      - .
+      - '.'
     id: Build
   - name: gcr.io/cloud-builders/docker
     args:
@@ -66,9 +68,9 @@ steps:
       - -c
       - |
         gcloud container clusters get-credentials ${PROJECT_ID} --region us-east1 --project ${PROJECT_ID} \
-        && yarn \
-        && yarn dev:db:upgrade \
-        && yarn dev:apply > /dev/null
+        && pnpm install --frozen-lockfile \
+        && pnpm dev:db:upgrade \
+        && pnpm dev:apply > /dev/null
     id: Deploy
     entrypoint: bash
   - name: ${_DEPLOY_IMAGE_NAME}
@@ -83,7 +85,7 @@ steps:
   - name: node:${_NODE_VERSION}
     args:
       - -c
-      - sleep 10 && npm install -g corepack@0.37.0 && yarn && yarn smoketest
+      - sleep 10 && npm install -g corepack@0.37.0 && pnpm install --frozen-lockfile && pnpm smoketest
     id: Smoketest
     entrypoint: bash
     env:
@@ -102,7 +104,7 @@ options:
   env:
     - USE_GKE_GCLOUD_AUTH_PLUGIN=True
 substitutions:
-  _NODE_VERSION: 26.15.0
+  _NODE_VERSION: 26.15.1
   _VERSION: '{"version":"${BRANCH_NAME}_${SHORT_SHA}","commit":"${SHORT_SHA}","source":"https://github.com/taskcluster/taskcluster","build":"${BUILD_ID}"}'
   _IMAGE_NAME: gcr.io/${PROJECT_ID}/${PROJECT_ID}/${BRANCH_NAME}
   _DEPLOY_IMAGE_NAME: gcr.io/${PROJECT_ID}/${PROJECT_ID}/${BRANCH_NAME}-deploy

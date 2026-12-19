@@ -15,10 +15,10 @@ import (
 	"maps"
 
 	"github.com/taskcluster/shell"
-	"github.com/taskcluster/taskcluster/v119/tools/d2g"
-	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/gwconfig"
-	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/host"
-	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/process"
+	"github.com/taskcluster/taskcluster/v120/tools/d2g"
+	"github.com/taskcluster/taskcluster/v120/workers/generic-worker/gwconfig"
+	"github.com/taskcluster/taskcluster/v120/workers/generic-worker/host"
+	"github.com/taskcluster/taskcluster/v120/workers/generic-worker/process"
 )
 
 const (
@@ -77,8 +77,11 @@ func (task *TaskRun) newCommandForInteractive(cmd []string, env []string, ctx co
 	} else {
 		processCmd, err = process.NewCommandContext(ctx, cmd, task.TaskDir(), env)
 	}
-
-	return processCmd.Cmd, err
+	if err != nil {
+		return nil, err
+	}
+	resolveProgramAsTaskUser(processCmd.Cmd, task.pd, nil)
+	return processCmd.Cmd, nil
 }
 
 func (task *TaskRun) formatCommand(index int) string {
@@ -140,6 +143,7 @@ func (task *TaskRun) generateCommand(index int) error {
 }
 
 func (task *TaskRun) prepareCommand(index int) *CommandExecutionError {
+	task.resolveCommandProgram(index)
 	return nil
 }
 

@@ -1,6 +1,6 @@
 {
   "name": "@taskcluster/hooks",
-  "version": "119.0.0",
+  "version": "120.0.0",
   "private": true,
   "exports": "./src/main.js",
   "type": "module",
@@ -10,9 +10,5 @@
     "format": "biome format --write",
     "test": "mocha test/*_test.js"
   },
-  "license": "MPL-2.0",
-  "devDependencies": {
-    "@biomejs/biome": "^2.6.6",
-    "mocha": "^12.0.3"
-  }
+  "license": "MPL-2.0"
 }

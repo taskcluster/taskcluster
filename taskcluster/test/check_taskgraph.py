@@ -471,6 +471,35 @@ def check_no_release_tasks(tasks, graph_name):
         raise RuntimeError(f"{graph_name} graph contains release tasks: " + ", ".join(release))
 
 
+def check_package_manager_caches(tasks, graph_name, level, trusted):
+    checkout = "/builds/worker/checkouts"
+    checked = 0
+    for label, task in tasks.items():
+        payload = task["task"].get("payload", {})
+        caches = payload.get("cache", {})
+        caches = caches.get("task-reference", caches)
+        env = payload.get("env", {})
+        for name, mount in caches.items():
+            if mount != checkout:
+                continue
+            checked += 1
+            if not name.startswith(f"taskcluster-level-{level}-"):
+                raise RuntimeError(f"{graph_name} task {label} uses the wrong cache: {name}")
+            expected_env = {
+                "PNPM_CONFIG_STORE_DIR": (
+                    "/builds/worker/.pnpm-store" if level == 1 and trusted else f"{checkout}/.pnpm-store"
+                ),
+                "COREPACK_HOME": f"{checkout}/corepack" if level == 3 else None,
+            }
+            for key, expected in expected_env.items():
+                if env.get(key) != expected:
+                    raise RuntimeError(
+                        f"{graph_name} task {label} has {key}={env.get(key)!r}, expected {expected!r}"
+                    )
+    if not checked:
+        raise RuntimeError(f"{graph_name} has no checkout caches")
+
+
 def check_image_worker_pools(tasks, graph_name, level):
     pools = {
         (task["task"]["provisionerId"], task["task"]["workerType"])
@@ -507,6 +536,7 @@ def main():
         tasks = generate_target_graph(PARAMETERS_DIR / parameter_file, version)
         print(f"Generated task graph with {len(tasks)} tasks")
         check_image_worker_pools(tasks, graph_name, level=1)
+        check_package_manager_caches(tasks, graph_name, level=1, trusted=trusted)
         check_no_test_skip(tasks, graph_name)
         check_no_release_tasks(tasks, graph_name)
         if trusted:
@@ -535,6 +565,7 @@ def main():
 
     tasks = generate_target_graph(PARAMETERS_DIR / MAIN_PUSH_PARAMETERS, version)
     check_image_worker_pools(tasks, "main push", level=3)
+    check_package_manager_caches(tasks, "main push", level=3, trusted=True)
     check_no_release_tasks(tasks, "main push")
     check_malformed_release_ref(version)
     print("Non-release graphs contain no release tasks; malformed release refs are rejected")

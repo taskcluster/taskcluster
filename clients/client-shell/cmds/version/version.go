@@ -10,7 +10,7 @@ import (
 	s "strings"
 
 	"github.com/spf13/cobra"
-	"github.com/taskcluster/taskcluster/v119/clients/client-shell/cmds/root"
+	"github.com/taskcluster/taskcluster/v120/clients/client-shell/cmds/root"
 )
 
 // Asset describes a download url for a published releases.
@@ -43,8 +43,8 @@ var (
 	}
 
 	// VersionNumber is a formatted string with the version information. This is
-	// filled in by `yarn release`
-	VersionNumber = "119.0.0"
+	// filled in by `pnpm release`
+	VersionNumber = "120.0.0"
 )
 
 var (

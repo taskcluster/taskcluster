@@ -6,7 +6,6 @@ clients/client-py/taskcluster/generated/** linguist-generated=true
 clients/client-py/README.md linguist-generated=true
 clients/client/src/apis.js linguist-generated=true
 clients/client-rust/client/src/generated/** linguist-generated=true
-/.yarn/** linguist-generated=true
 infrastructure/k8s/templates/** linguist-generated=true
 clients/client-shell/apis/services.go linguist-generated=true
 dev-docs/dev-config-example.yml linguist-generated=true

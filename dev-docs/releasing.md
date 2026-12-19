@@ -3,7 +3,7 @@
 In normal circumstances, releasing Taskcluster is as simple as
 
 ```shell
-yarn release
+pnpm release
 ```
 
 This will calculate the next revision, make some in-repo changes, and tag and push.
@@ -11,9 +11,9 @@ From there, automation will take over and build the necessary bits to represent 
 
 ## Implementation
 
-Releasing is in two parts: `yarn release` (run from the command line, above) and a release
+Releasing is in two parts: `pnpm release` (run from the command line, above) and a release
 task graph that CI generates when the `vX.Y.Z` tag is pushed.
-`yarn release` prints the checks URL where you can watch the graph.
+`pnpm release` prints the checks URL where you can watch the graph.
 
 The graph has five stages, defined in `taskcluster/kinds/release-*`:
 
@@ -33,7 +33,7 @@ raises an exception, so you do not need to wait for `release-notify` to learn ab
 
 ### When a release task fails
 
-Open the task group linked from the commit's checks page (`yarn release` prints the URL).
+Open the task group linked from the commit's checks page (`pnpm release` prints the URL).
 Fix the cause if needed, then use **Rerun** on the failed task. Do **not** use Retrigger:
 it creates a new task that nothing downstream waits for. When the rerun succeeds, the
 waiting tasks continue automatically. Release tasks have a 4-day deadline; after that,
@@ -45,7 +45,7 @@ Re-pushing the tag only works if no `push-image-*` task has succeeded yet and
 tasks for those images will fail by design (the rebuilt image has a different digest). If
 `github-release-publish` has run, the GitHub release is public and the new graph's
 `github-release-draft` task refuses to change its assets (the rebuilt binaries differ). In either
-case the way forward is a new patch release (`yarn release` again, which bumps the version)
+case the way forward is a new patch release (`pnpm release` again, which bumps the version)
 rather than re-tagging.
 
 Once `pypi` or `crates` has succeeded, a re-pushed tag must point at the same commit. Those
@@ -64,12 +64,12 @@ trigger it again, because the release is already published.
 ## Staging Releases
 
 If you are modifying the publish code, it can be very difficult to effectively test things locally.
-To run a "staging release", run `yarn staging-release`.
+To run a "staging release", run `pnpm staging-release`.
 This will push a specially-named branch to the `taskcluster/staging-releases` repository, where CI will run the same release graph described above.
 
-So that staging builds exactly what a real release builds, `yarn staging-release` makes the same version bump and changelog update as `yarn release`, but commits them on a throwaway detached commit.
+So that staging builds exactly what a real release builds, `pnpm staging-release` makes the same version bump and changelog update as `pnpm release`, but commits them on a throwaway detached commit.
 It pushes that commit to `staging-release/vX.Y.Z` and then returns you to your branch, which is not modified (if the run fails, the partial changes are discarded and you are still returned to your branch).
-It requires a clean working copy, and the same local tools as `yarn release` (for example, `uv` for the Python client lockfile update).
+It requires a clean working copy, and the same local tools as `pnpm release` (for example, `uv` for the Python client lockfile update).
 Unlike a real release, it does not require your branch to match upstream `main`, and it never creates or pushes a tag.
 Staging build tasks do create a local (never pushed) `vX.Y.Z` tag at the checked-out commit, so Go binaries and goreleaser behave exactly as in a real release.
 

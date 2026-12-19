@@ -25,7 +25,7 @@ Instead of running web-server locally you can use existing Taskcluster installat
 To point proxy endpoints, you need to set `TASKCLUSTER_ROOT_URL` environment variable:
 
 ```bash
-TASKCLUSTER_ROOT_URL=https://firefox-ci-tc.services.mozilla.com/ yarn start
+TASKCLUSTER_ROOT_URL=https://firefox-ci-tc.services.mozilla.com/ pnpm start
 ```
 
 ## Development
@@ -34,8 +34,8 @@ To get started local development, just:
 
 * ensure web-server is running as suggested above
 * change to the `ui/` directory
-* install the dependencies with `yarn`
-* start the UI server with `yarn start`
+* install the dependencies with `pnpm install`
+* start the UI server with `pnpm start`
 
 ## Configuration
 
@@ -43,7 +43,7 @@ You can customize the settings if you'd like, but this is not required for most 
 To pass one of these values during development, specify it in the environment, e.g.,
 ```bash
 export APPLICATION_NAME="My UI"
-yarn start
+pnpm start
 ```
 
 _IMPORTANT_: All configuration for the UI is passed to the browser of every user.
@@ -52,7 +52,7 @@ Do not send secret data!
 ### Implementation
 
 The frontend reads configuraiton variables from relative URL `./static/env.js` on page load.
-This file is written during `yarn start`, based on environment variables.
+This file is written during `pnpm start`, based on environment variables.
 In a real deployment, this file is written during the docker-container startup process, based on deployment configuration.
 
 ### Application Name

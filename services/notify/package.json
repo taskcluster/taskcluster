@@ -1,6 +1,6 @@
 {
   "name": "@taskcluster/notify",
-  "version": "119.0.0",
+  "version": "120.0.0",
   "private": true,
   "description": "Collect all of the ways of notifying users into one place for other tc services.",
   "license": "MPL-2.0",
@@ -11,11 +11,5 @@
     "lint": "biome check --error-on-warnings",
     "lint:fix": "biome check --write",
     "format": "biome format --write"
-  },
-  "devDependencies": {
-    "@aws-sdk/client-sns": "^3.1176.0",
-    "@aws-sdk/client-sqs": "^3.1176.0",
-    "@biomejs/biome": "^2.6.6",
-    "mocha": "^12.0.3"
   }
 }

@@ -24,11 +24,11 @@ tasks:
     description: db library tests
     run:
       command: >-
-        corepack yarn --immutable &> /dev/null &&
-        corepack yarn workspace @taskcluster/db test
+        corepack pnpm install --frozen-lockfile &&
+        corepack pnpm --filter @taskcluster/db test
   upgrade:
-    description: yarn db:upgrade tests
+    description: pnpm db:upgrade tests
     run:
       command: >-
-        corepack yarn --immutable &> /dev/null &&
-        corepack yarn workspace @taskcluster/db test:upgrade
+        corepack pnpm install --frozen-lockfile &&
+        corepack pnpm --filter @taskcluster/db test:upgrade

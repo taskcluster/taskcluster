@@ -12,7 +12,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/taskcluster/taskcluster/v119/tools/jsonschema2go"
+	"github.com/taskcluster/taskcluster/v120/tools/jsonschema2go"
 	"golang.org/x/tools/imports"
 )
 
@@ -182,9 +182,9 @@ func FormatSourceAndSave(sourceFile string, sourceCode []byte) {
 
 	// goimports often gets confused about versions based on whatever it finds
 	// in GOPATH, so reset the TC version to the appropriate value.  Note that
-	// the last argument here will be updated to the current version by `yarn
+	// the last argument here will be updated to the current version by `pnpm
 	// release`, so this will always substitute the correct version.
-	formattedContent = regexp.MustCompile(`github\.com/taskcluster/taskcluster/v[0-9]+/`).ReplaceAll(formattedContent, []byte("github.com/taskcluster/taskcluster/v119/"))
+	formattedContent = regexp.MustCompile(`github\.com/taskcluster/taskcluster/v[0-9]+/`).ReplaceAll(formattedContent, []byte("github.com/taskcluster/taskcluster/v120/"))
 
 	// only perform general format, if that worked...
 	formattedContent, err = format.Source(formattedContent)
@@ -268,10 +268,10 @@ func (apiDefs APIDefinitions) GenerateCode(goOutputDir string) {
 
 	for i := range apiDefs {
 		if strings.Contains(apiDefs[i].PackageName, "events") {
-			amqpApiLinks.WriteString("\n" + "* https://pkg.go.dev/github.com/taskcluster/taskcluster/v119/clients/client-go/" + apiDefs[i].PackageName + "\n")
+			amqpApiLinks.WriteString("\n" + "* https://pkg.go.dev/github.com/taskcluster/taskcluster/v120/clients/client-go/" + apiDefs[i].PackageName + "\n")
 
 		} else {
-			httpApiLinks.WriteString("\n" + "* https://pkg.go.dev/github.com/taskcluster/taskcluster/v119/clients/client-go/" + apiDefs[i].PackageName + "\n")
+			httpApiLinks.WriteString("\n" + "* https://pkg.go.dev/github.com/taskcluster/taskcluster/v120/clients/client-go/" + apiDefs[i].PackageName + "\n")
 
 		}
 	}

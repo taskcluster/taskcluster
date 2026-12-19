@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/gwconfig"
+	"github.com/taskcluster/taskcluster/v120/workers/generic-worker/gwconfig"
 )
 
 const unreachableMB = math.MaxUint32
