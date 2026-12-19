@@ -142,8 +142,11 @@ export default class WorkerManager extends Client {
   // If `workerPoolId` is not specified, it will return the count of all errors.
   // The optional `from` and `to` query parameters accept ISO 8601 datetime strings
   // to filter statistics to an arbitrary time range. When omitted, defaults to the
-  // last 7 days (daily) and last 24 hours (hourly). When a custom range spans more
-  // than 31 days, the hourly breakdown is omitted to bound response size.
+  // last 7 days (daily) and last 24 hours (hourly). If only `from` is given, `to`
+  // defaults to now; if only `to` is given, `from` defaults to 7 days before `to`.
+  // Ranges must fall between 1970 and 9999 and span at most 3660 days. When the
+  // resolved range spans more than 31 days, the hourly breakdown is omitted to
+  // bound response size.
   // The `total` field is always the sum over the daily series.
   workerPoolErrorStats(...args) {
     this.validate(this.workerPoolErrorStats.entry, args);

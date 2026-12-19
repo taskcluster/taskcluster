@@ -1975,6 +1975,59 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
     assert(Object.keys(data.totals.daily).length > 0, 'daily series should remain present');
   });
 
+  test('get worker pool error stats - to-only range is consistent across totals and breakdowns', async () => {
+    const workerPoolId = 'foobar/range-to-only';
+    const input = {
+      providerId: 'testing1',
+      description: 'bar',
+      config: {},
+      owner: 'example@example.com',
+      emailOnError: false,
+    };
+    await helper.workerManager.createWorkerPool(workerPoolId, input);
+
+    const reported = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000);
+    await helper.db.fns.create_worker_pool_error_launch_config(
+      'to-only-error',
+      workerPoolId,
+      reported,
+      'to-only-kind',
+      'To Only Error',
+      'An error inside the implied range',
+      { code: 'to-only-code' },
+      null
+    );
+    const to = new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString();
+    const data = await helper.workerManager.workerPoolErrorStats({
+      workerPoolId,
+      to,
+    });
+    assert.equal(data.totals.total, 1);
+    assert.deepEqual(data.totals.title, { 'To Only Error': 1 });
+    assert.deepEqual(data.totals.code, { 'to-only-code': 1 });
+  });
+
+  test('get worker pool error stats - range over 3660 days returns error', async () => {
+    const from = new Date(Date.now() - 3661 * 24 * 60 * 60 * 1000).toISOString();
+    await assert.rejects(
+      () => helper.workerManager.workerPoolErrorStats({ from }),
+      err => {
+        assert.equal(err.statusCode, 400);
+        return true;
+      }
+    );
+  });
+
+  test('get worker pool error stats - out-of-range year returns error', async () => {
+    await assert.rejects(
+      () => helper.workerManager.workerPoolErrorStats({ to: '0001-01-01T00:00:00Z' }),
+      err => {
+        assert.equal(err.statusCode, 400);
+        return true;
+      }
+    );
+  });
+
   const googleInput = {
     providerId: 'google',
     description: 'bar',

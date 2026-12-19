@@ -54,8 +54,15 @@ export default class WMViewErrors extends Component {
     to: null,
   };
 
+  // Guards against out-of-order responses when the range changes.
+  statsRequestId = 0;
+
   componentDidMount() {
     this.loadErrorStats();
+  }
+
+  componentWillUnmount() {
+    this.statsRequestId++;
   }
 
   componentDidUpdate(prevProps) {
@@ -72,6 +79,7 @@ export default class WMViewErrors extends Component {
   }
 
   loadErrorStats = async () => {
+    const requestId = ++this.statsRequestId;
     const workerPoolId = decodeURIComponent(
       this.props.match.params.workerPoolId
     );
@@ -86,8 +94,16 @@ export default class WMViewErrors extends Component {
         ...(to ? { to } : {}),
       });
 
+      if (requestId !== this.statsRequestId) {
+        return;
+      }
+
       this.setState({ stats, statsLoading: false, statsError: null });
     } catch (statsError) {
+      if (requestId !== this.statsRequestId) {
+        return;
+      }
+
       this.setState({ statsLoading: false, statsError });
     }
   };
