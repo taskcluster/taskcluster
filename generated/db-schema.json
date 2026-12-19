@@ -8241,6 +8241,21 @@
         }
       },
       "version": 135
+    },
+    {
+      "description": "Atomically guard hook schedule updates against concurrent changes",
+      "methods": {
+        "update_hook_schedule_if_unchanged": {
+          "args": "hook_group_id_in text, hook_id_in text, expected_next_task_id_in jsonb, encrypted_next_task_id_in jsonb, next_scheduled_date_in timestamptz",
+          "body": "begin\n  return query update hooks\n  set\n    encrypted_next_task_id = encrypted_next_task_id_in,\n    next_scheduled_date = next_scheduled_date_in\n  where\n    hooks.hook_group_id = hook_group_id_in and\n    hooks.hook_id = hook_id_in and\n    hooks.encrypted_next_task_id = expected_next_task_id_in\n  returning hooks.hook_group_id, hooks.hook_id;\nend",
+          "deprecated": false,
+          "description": "Update a hook's next task ID and scheduled date only if its stored encrypted\nnext task ID still matches the value read by the scheduler. Returns an empty\nset if the hook was deleted or its next task ID changed.",
+          "mode": "write",
+          "returns": "table(hook_group_id text, hook_id text)",
+          "serviceName": "hooks"
+        }
+      },
+      "version": 136
     }
   ]
 }
