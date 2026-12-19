@@ -9,10 +9,10 @@ import (
 	"runtime"
 	"testing"
 
-	tcclient "github.com/taskcluster/taskcluster/v119/clients/client-go"
-	"github.com/taskcluster/taskcluster/v119/clients/client-go/tcauth"
-	"github.com/taskcluster/taskcluster/v119/internal/scopes"
-	"github.com/taskcluster/taskcluster/v119/internal/testrooturl"
+	tcclient "github.com/taskcluster/taskcluster/v120/clients/client-go"
+	"github.com/taskcluster/taskcluster/v120/clients/client-go/tcauth"
+	"github.com/taskcluster/taskcluster/v120/internal/scopes"
+	"github.com/taskcluster/taskcluster/v120/internal/testrooturl"
 )
 
 func getFreePort(t *testing.T) uint16 {

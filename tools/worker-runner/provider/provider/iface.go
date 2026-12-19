@@ -1,8 +1,8 @@
 package provider
 
 import (
-	"github.com/taskcluster/taskcluster/v119/tools/worker-runner/run"
-	"github.com/taskcluster/taskcluster/v119/tools/workerproto"
+	"github.com/taskcluster/taskcluster/v120/tools/worker-runner/run"
+	"github.com/taskcluster/taskcluster/v120/tools/workerproto"
 )
 
 // Provider is responsible for determining the identity of this worker and gathering

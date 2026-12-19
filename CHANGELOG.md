@@ -3,6 +3,74 @@
 <!-- `yarn release` will insert the existing changelog snippets here: -->
 <!-- NEXT RELEASE HERE -->
 
+## v120.0.0
+
+### GENERAL
+
+▶ [patch]
+Upgrades to Node.js v26.15.1.
+
+### DEPLOYERS
+
+▶ [MAJOR]
+The Taskcluster monoimage no longer includes Yarn. Before upgrading, replace any custom `yarn <script>` commands in the image with `pnpm run <script>`. The bundled `script/*` commands already use pnpm.
+
+If you build the monoimage yourself, enable BuildKit and use Dockerfile syntax 1.20 or later.
+
+### WORKER-DEPLOYERS
+
+▶ [patch] [bug 2104723](http://bugzil.la/2104723)
+Generic Worker (Windows multiuser): task directories and caches no longer grant read/execute to `NT AUTHORITY\RESTRICTED`, reverting the v118.1.0 change for bug 2100393. When the task directory is the task user's profile, as it is with the default `tasksDir`, any sandboxed process could read the whole profile, which Windows doesn't allow by default.
+
+Tasks whose sandboxed child processes need to read the task's files can grant `RESTRICTED` access themselves, since the task user owns its task directory. For example, Firefox CI's Talos jobs, whose task directory is outside the user profile, grant it read access on the task directory itself, not inherited (`icacls %TASK_WORKDIR% /grant *S-1-5-12:RX`), to avoid ~280 ms slower cold starts; see [bug 2100393](https://bugzilla.mozilla.org/show_bug.cgi?id=2100393).
+
+### USERS
+
+▶ [MAJOR] [bug 2103287](http://bugzil.la/2103287)
+Generic Worker (Linux, macOS): a program named without a `/` in a task command, e.g. `ls` in `["ls", "-la"]`, is now looked up in the task's `PATH`, by the task user, as on Windows. Previously the worker's own `PATH` was used. The interactive shell is looked up the same way. Programs named with a `/`, and the `docker` command of tasks converted from Docker Worker payloads, are unchanged.
+
+**Upgrading:** task commands must name programs that are on the task's own `PATH`, or name them by path (e.g. `/bin/chmod`). This includes tasks that don't set `PATH`: on the multiuser engine their `PATH` is `/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin`, so programs that were only on the worker's `PATH` (e.g. `go` in `/usr/local/go/bin`) are no longer found.
+
+▶ [patch] [bug 2103287](http://bugzil.la/2103287)
+Generic Worker (Linux, macOS): a task that is cancelled, or exceeds its `maxRunTime`, while generic-worker is looking up the program of one of its commands in the task's `PATH` is now aborted straight away, rather than once the lookup completes or times out.
+
+▶ [patch]
+Improve readability of disabled actions in speed dial menus
+
+▶ [patch] [#6574](https://github.com/taskcluster/taskcluster/issues/6574)
+The GitHub service's `renderTaskclusterYml` endpoint no longer returns a 500 when the `fakeEvent` overrides leave out data the event needs; it responds with an `InputError` instead.
+
+### DEVELOPERS
+
+▶ [patch]
+The monorepo now uses pnpm 12 instead of Yarn. Install dependencies with `pnpm install` (Corepack provides the version pinned in `package.json`) and run scripts with `pnpm <script>`, for example `pnpm generate` or `pnpm --filter @taskcluster/queue test`.
+
+CI tasks now cache pnpm dependencies and use filtered installs where possible to reduce installation time.
+
+### OTHER
+
+▶ Additional change not described here: [bug 2102789](http://bugzil.la/2102789).
+
+### Automated Package Updates
+
+<details>
+<summary>12 Dependabot updates</summary>
+
+* build(deps-dev): bump the client-web-vitest group across 1 directory with 4 updates (3da03d11d5)
+* build(deps): bump the client-rust-deps group across 1 directory with 4 updates (c79d1a56de)
+* build(deps): bump the client-node-deps group across 1 directory with 2 updates (6eb74ea511)
+* build(deps): bump the gh-actions-deps group across 1 directory with 4 updates (286873a3cc)
+* build(deps-dev): bump the ui-vitest group across 1 directory with 3 updates (3604af31fd)
+* build(deps): bump the go-deps group across 1 directory with 3 updates (e9cd3cdb8a)
+* build(deps): bump the ui-node-deps group across 1 directory with 8 updates (5416775cf2)
+* build(deps): bump glob from 13.0.6 to 13.0.7 in /clients/client-test (a325d34364)
+* build(deps): bump glob from 13.0.6 to 13.0.7 in /clients/client (f694c4e900)
+* build(deps): bump the node-deps group across 1 directory with 17 updates (94beb4d9e3)
+* build(deps-dev): bump @biomejs/biome (70af31b0af)
+* build(deps): bump @taskcluster/client-web (e9bad4b6cc)
+
+</details>
+
 ## v119.0.0
 
 ### GENERAL

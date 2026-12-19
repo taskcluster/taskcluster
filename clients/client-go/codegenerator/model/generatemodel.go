@@ -11,8 +11,8 @@ import (
 	"regexp"
 
 	docopt "github.com/docopt/docopt-go"
-	"github.com/taskcluster/taskcluster/v119/clients/client-go/codegenerator/model"
-	"github.com/taskcluster/taskcluster/v119/tools/jsonschema2go"
+	"github.com/taskcluster/taskcluster/v120/clients/client-go/codegenerator/model"
+	"github.com/taskcluster/taskcluster/v120/tools/jsonschema2go"
 )
 
 var (

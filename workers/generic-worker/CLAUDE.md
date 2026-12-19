@@ -29,13 +29,13 @@ cd workers/generic-worker
 # Quick test (insecure engine, current platform)
 # Note: the module version in the ldflags path changes with each major release.
 # Check go.mod for the current version.
-go test -tags insecure -count 1 -ldflags "-X github.com/taskcluster/taskcluster/v119/workers/generic-worker.revision=$(git rev-parse HEAD)" -v ./...
+go test -tags insecure -count 1 -ldflags "-X github.com/taskcluster/taskcluster/v120/workers/generic-worker.revision=$(git rev-parse HEAD)" -v ./...
 
 # Quick build (insecure engine, current platform)
 go build -tags insecure -ldflags "-X main.revision=$(git rev-parse HEAD)" .
 
 # Full build (both engines, current platform, includes go vet + test compilation)
-bash build.sh -s          # -s skips code generation (use if you already ran yarn generate)
+bash build.sh -s          # -s skips code generation (use if you already ran pnpm generate)
 
 # Full build + tests
 bash build.sh -st         # -s skips codegen, -t runs tests
@@ -67,10 +67,10 @@ golangci-lint run --build-tags multiuser --timeout=5m workers/generic-worker/...
 
 The golangci-lint config is at the repo root (`.golangci.yml`). Required version is in `.golangci-lint-version`.
 
-### yarn generate
+### pnpm generate
 
 Required when changing generic-worker schemas, exit codes, or payload definitions (generates `generated_*.go` files).
-See the root [CLAUDE.md](/CLAUDE.md) for Postgres setup and `yarn generate` instructions.
+See the root [CLAUDE.md](/CLAUDE.md) for Postgres setup and `pnpm generate` instructions.
 
 ## Architecture Notes
 

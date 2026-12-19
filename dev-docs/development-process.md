@@ -10,21 +10,25 @@ You will probably be working on only one of these pieces, so read carefully belo
 ### Node
 
 <!-- the next line is automatically edited; do not change -->
-You will need Node version 26.15.0 installed.
+You will need Node version 26.15.1 installed.
 We recommend using https://github.com/nvm-sh/nvm to support installing multiple Node versions.
 
-We use `yarn` to run most development commands. The repository pins its Yarn
-version, and [corepack](https://github.com/nodejs/corepack) runs that version.
-Node.js no longer bundles corepack, so install the version in `.corepack-version`:
+We use [pnpm](https://pnpm.io/) to install dependencies and run development commands.
+From the repository root, install the pinned version of [Corepack](https://github.com/nodejs/corepack) and enable pnpm.
 
 ```sh
 npm install -g corepack@$(cat .corepack-version)
+corepack enable pnpm
+pnpm --version
 ```
+
+On first use, Corepack downloads the pnpm version pinned in the `packageManager` field of `package.json`.
+Check that `pnpm --version` prints that version, then [install the repository dependencies](#node-dependency-installation).
 
 ### Go
 
 <!-- the next line is automatically edited; do not change -->
-Go version go1.27.5 is required for some development tasks, in particular to run `yarn generate`.
+Go version go1.27.5 is required for some development tasks, in particular to run `pnpm generate`.
 For new contributors not familiar with Go, it's probably safe to skip installing Go for now -- you will see a helpful error if and when it is needed.
 We recommend using https://github.com/moovweb/gvm to support installing multiple Go versions.
 
@@ -42,16 +46,16 @@ Do not run these tests against a database instance that contains any useful data
 
 If you want to run against another major version locally, set
 `TASKCLUSTER_SKIP_DB_VERSION_CHECK=1` to skip the version check performed on
-startup. Just be aware that `yarn generate` might generate unrelated changes
+startup. Just be aware that `pnpm generate` might generate unrelated changes
 and that you might unknowingly be using features not available yet.
 
 `pg_dump` is being used to detect schema changes. If it is not present on your system,
-`yarn generate` might attempt to run this inside the `postgres` docker container, which is one of the `docker-compose.yml` services.
+`pnpm generate` might attempt to run this inside the `postgres` docker container, which is one of the `docker-compose.yml` services.
 
-The tests of every service and library that uses the database, the `db/` tests (`yarn workspace @taskcluster/db test` and `yarn workspace @taskcluster/db test:upgrade`), and `yarn generate` all need a Postgres server, found through `TEST_DB_URL`.
+The tests of every service and library that uses the database, the `db/` tests (`pnpm --filter @taskcluster/db test` and `pnpm --filter @taskcluster/db test:upgrade`), and `pnpm generate` all need a Postgres server, found through `TEST_DB_URL`.
 They fail with instructions if `TEST_DB_URL` is not set.
 They create the per-service `test_*` users they need, so an empty server is enough.
-In CI, the `ci` docker image starts its own Postgres server and sets `TEST_DB_URL`, so CI tasks run the same yarn commands as you do locally.
+In CI, the `ci` docker image starts its own Postgres server and sets `TEST_DB_URL`, so CI tasks run the same pnpm commands as you do locally.
 
 The simplest way to start a server is the `postgres` service in `docker-compose.yml`:
 
@@ -89,8 +93,8 @@ docker exec -ti $CONTAINER_ID psql -U postgres
 
 ### Node Dependency Installation
 
-To set up the repository, run `yarn` in the root directory.
-This will install all required dependencies from the Yarn registry.
+To set up the repository, run `pnpm install` in the root directory.
+The standalone workspaces in `ui` and `clients/client-web` install their own dependencies, but their lint and format scripts use Biome from the root installation.
 
 For some of the commands below, such as `mocha`, you will need to make sure that `node_modules/.bin` is in your PATH.
 To set this up, in the root directory, run
@@ -114,16 +118,16 @@ These checks will help keep the code clean and will potentially save CI resource
 To be able to run the UI locally, you will need to set up a Taskcluster deployment to point to.
 This can either be a local deployment using [docker compose](#development-mode) or a remote deployment such as [firefox-ci](https://firefox-ci-tc.services.mozilla.com/).
 
-If you just want to change the UI without changing the backend, then you will only need the [latest node](#node) version and `yarn` installed:
+If you just want to change the UI without changing the backend, then you will only need the [latest node](#node) version and `pnpm` installed:
 
 ```sh
 cd ui
 # install dependencies if needed
-yarn
+pnpm install
 # set the Taskcluster deployment to point to
 export TASKCLUSTER_ROOT_URL=https://firefox-ci-tc.services.mozilla.com
 # start the UI
-yarn start
+pnpm start
 ```
 
 You will can now open the UI at <http://localhost:5080>. It will automatically reload when you make changes to the code.
@@ -134,9 +138,9 @@ If your changes require updating backend APIs, you can start the services locall
 ```sh
 # from the root project directory
 # this will pull latest images if they are not available and start containers in development mode
-yarn start
+pnpm start
 # start few services in development mode to be able to make changes to the services
-yarn dev:start queue-web web-server-web
+pnpm dev:start queue-web web-server-web
 ```
 
 Please check the instructions on how to run the [development mode](#development-mode) for more details.
@@ -148,7 +152,7 @@ Now you should be able to run the UI with services locally:
 ```sh
 cd ui
 export TASKCLUSTER_ROOT_URL=http://localhost:5080
-yarn start
+pnpm start
 ```
 
 ## Hacking on the UI (old approach)
@@ -177,7 +181,7 @@ To run the Taskcluster UI:
     ```sh
     export TASKCLUSTER_ROOT_URL=https://firefox-ci-tc.services.mozilla.com
     ```
-  * Change to the `services/web-server` directory and run `yarn start`.
+  * Change to the `services/web-server` directory and run `pnpm start`.
     This will start a web server on port 3050.
 
     > *Note 1*: It will warn "No Pulse namespace defined". <br />
@@ -186,14 +190,14 @@ To run the Taskcluster UI:
 
 * In another shell window for taskcluster-ui:
   * Change to the `ui/` directory.
-  * Run `yarn` to install the user interface's dependencies.
+  * Run `pnpm install` to install the user interface's dependencies.
     You will only need to do this when the dependencies change.
-  * Run `yarn start` to start the development server.
+  * Run `pnpm start` to start the development server.
     It will output a localhost URL on which you can see the site.
 
 ## Hacking on Services and Libraries
 
-To run all of the tests for a service, change into the directory containing the service (for example, `cd services/queue`) and run `yarn test`.
+To run all of the tests for a service, change into the directory containing the service (for example, `cd services/queue`) and run `pnpm test`.
 Unless you provide additional credentials, some tests will be skipped, but unless you are working on the specific feature addressed by those tests, this is probably OK.
 To be sure, follow the TDD practice of writing your tests first, ensuring that they fail before you fix the bug or add the feature.
 If your new test is skipped, then consult with one of the Taskcluster team members to see how you can get some credentials.
@@ -210,7 +214,7 @@ mocha test/api_test.js
 mocha -b test/api_test.js
 ```
 
-All of the server-side code runs in Node, and uses the [debug](https://yarnpkg.com/en/package/debug) module to log debugging information.
+All of the server-side code runs in Node, and uses the [debug](https://www.npmjs.com/package/debug) module to log debugging information.
 You can see all debugging output with
 
 ```sh
@@ -223,7 +227,7 @@ and can filter out specific debugging output with other values, as described in 
 
 If you change the API for a service (even changing documentation), you will need to regenerate the API references.
 Happily, this is easy.
-In the root directory of the repository, run `yarn generate`.
+In the root directory of the repository, run `pnpm generate`.
 It will change a few files, and you should include those changes in your Git commit.
 
 Generation requires database to be running in order to properly generate schema migrations. You can start it using `docker compose`:
@@ -235,7 +239,7 @@ docker compose up -d postgres pg_init_db
 # export test database that can be used for generation
 export TEST_DB_URL=postgresql://postgres@localhost:5432/taskcluster-test
 
-yarn generate
+pnpm generate
 ```
 
 ## Running Services Locally
@@ -268,7 +272,7 @@ You can find a template for `user-config.yml` in `user-config-example.yml`: just
 The client libraries are in `clients/`.
 
 All clients contain a great deal of generated code.
-Use `yarn generate`, as described above, to ensure that any changes you make are not overwritten by the code-generation system.
+Use `pnpm generate`, as described above, to ensure that any changes you make are not overwritten by the code-generation system.
 
 ## Building the Taskcluster Docker Image
 
@@ -276,7 +280,7 @@ A Taskcluster deployment is based on a Docker image that contains all Taskcluste
 It's rare to use this image during development, as running the image requires lots of credentials and a special environment.
 
 But you're welcome to build the image!
-It's easy: `yarn build` in the root directory.
+It's easy: `pnpm build` in the root directory.
 
 ## Running everything locally using `docker compose`
 
@@ -286,7 +290,7 @@ It's easy: `yarn build` in the root directory.
 
 It is possible to run all web services locally using `docker compose`.
 
-[`docker-compose.yml`](../docker-compose.yml) is being autogenerated with `yarn generate`
+[`docker-compose.yml`](../docker-compose.yml) is being autogenerated with `pnpm generate`
 
 It defines dependencies: `postgres`, `rabbitmq`, `localstack` (for S3 artifacts) and all web services.
 
@@ -294,10 +298,10 @@ User names and passwords can be seen in [`docker-compose.yml`](../docker-compose
 
 ```shell
 # to run all containers
-yarn start
+pnpm start
 
 # to stop them
-yarn stop
+pnpm stop
 
 # to run only some
 docker compose up -d auth-web
@@ -335,30 +339,30 @@ It might take longer for `ui` service to start, as it needs to compile applicati
 
 ```sh
 # run ALL containers with local source code mounts as volumes
-yarn dev:start
+pnpm dev:start
 
 # stop
-yarn dev:stop
+pnpm dev:stop
 ```
 
 > Note: starting all services in developer mode might be slower and will require extra resources. As alternative you can only start some of the services in development mode:
 
 ```sh
 # first run everything
-yarn start
+pnpm start
 
 # then start some of the services you want to develop
-yarn dev:start queue-web auth-web
+pnpm dev:start queue-web auth-web
 
 # now queue-web and auth-web are started with nodemon and will be live-reloaded when source file will change
 
 # to stop everything
-yarn stop
+pnpm stop
 ```
 
 ### Using compose profiles
 
-By default `yarn start` (`docker compose up`) will only start web services and workers. Background tasks and cron jobs do not start with the rest of the services.
+By default `pnpm start` (`docker compose up`) will only start web services and workers. Background tasks and cron jobs do not start with the rest of the services.
 
 If you need to run those services you can use [profiles](https://docs.docker.com/compose/profiles/) functionality of `docker compose`.
 
@@ -373,24 +377,24 @@ That can help to run only what is needed:
 ```sh
 # start all services + all queue background and cron jobs
 export COMPOSE_PROFILES=queue
-yarn start
+pnpm start
 # stop all
-yarn stop
+pnpm stop
 
 # start all services + all cron jobs in development mode
 export COMPOSE_PROFILES=cron
-yarn dev:start
+pnpm dev:start
 # stop all
-yarn dev:stop
+pnpm dev:stop
 
 # start all services + background tasks of worker-manager
 export COMPOSE_PROFILES=worker-manager-background
-yarn start
+pnpm start
 # stop all
-yarn stop
+pnpm stop
 
 # start only one specific background job by name
-yarn start notify-background-handler
+pnpm start notify-background-handler
 ```
 
 > Note: although `docker compose` command allows passing profile names through arguments like `docker compose --profile cron up -d`, those services will not be stopped if you run `docker compose down` afterwards. To stop them you would need to use same arguments `docker compose --profile cron down`.
@@ -463,10 +467,10 @@ services:
 
 ```sh
 # start everything
-yarn start
+pnpm start
 
 # start github api handler and background worker in development mode
-yarn dev:start github-web github-background-worker
+pnpm dev:start github-web github-background-worker
 
 # follow logs
 docker compose logs -f github-web github-background-worker

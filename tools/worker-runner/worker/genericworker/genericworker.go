@@ -6,11 +6,11 @@ import (
 	"log"
 	"strings"
 
-	"github.com/taskcluster/taskcluster/v119/tools/worker-runner/cfg"
-	"github.com/taskcluster/taskcluster/v119/tools/worker-runner/perms"
-	"github.com/taskcluster/taskcluster/v119/tools/worker-runner/run"
-	"github.com/taskcluster/taskcluster/v119/tools/worker-runner/worker/worker"
-	"github.com/taskcluster/taskcluster/v119/tools/workerproto"
+	"github.com/taskcluster/taskcluster/v120/tools/worker-runner/cfg"
+	"github.com/taskcluster/taskcluster/v120/tools/worker-runner/perms"
+	"github.com/taskcluster/taskcluster/v120/tools/worker-runner/run"
+	"github.com/taskcluster/taskcluster/v120/tools/worker-runner/worker/worker"
+	"github.com/taskcluster/taskcluster/v120/tools/workerproto"
 )
 
 type genericworkerConfig struct {

@@ -17,6 +17,9 @@ from ..scopes import is_secret_scope
 
 transforms = TransformSequence()
 
+# where docker-worker CI tasks mount the shared `taskcluster` cache
+CHECKOUT_CACHE_DIR = "/builds/worker/checkouts"
+
 
 def _dependency_versions():
     pg_version = 15
@@ -159,6 +162,33 @@ def configure_task(config, tasks):
 # and worker) and before the payload is built.
 if configure_task not in task_transforms._transforms:
     task_transforms._transforms.insert(0, configure_task)
+
+
+def add_pnpm_cache_env(config, tasks):
+    """Reuse the pnpm store in Taskgraph's level-scoped checkout caches."""
+    # Untrusted PRs can write any level-1 cache. On a separate checkout
+    # filesystem pnpm defaults to a store at the mount root, so trusted PRs
+    # and approved comments must explicitly select a task-local store.
+    protected = config.params["level"] == "3"
+    share_store = protected or config.params["tasks_for"] == UNTRUSTED_PULL_REQUEST
+    store_root = CHECKOUT_CACHE_DIR if share_store else "/builds/worker"
+
+    for task in tasks:
+        worker = task.get("worker") or {}
+        caches = worker.get("caches", [])
+        if any(cache.get("mount-point") == CHECKOUT_CACHE_DIR for cache in caches):
+            env = worker.setdefault("env", {})
+            env["PNPM_CONFIG_STORE_DIR"] = f"{store_root}/.pnpm-store"
+            # Never reuse downloaded executables across untrusted forks.
+            if protected:
+                env["COREPACK_HOME"] = f"{CHECKOUT_CACHE_DIR}/corepack"
+        yield task
+
+
+# Like configure_task, apply this to every kind, so eligible tasks
+# get the pnpm cache without listing a transform.
+if add_pnpm_cache_env not in task_transforms._transforms:
+    task_transforms._transforms.insert(0, add_pnpm_cache_env)
 
 
 @transforms.add

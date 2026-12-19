@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/gdm3"
-	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/host"
+	"github.com/taskcluster/taskcluster/v120/workers/generic-worker/gdm3"
+	"github.com/taskcluster/taskcluster/v120/workers/generic-worker/host"
 )
 
 func (user *OSUser) CreateNew(okIfExists bool) (err error) {

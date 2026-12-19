@@ -6,10 +6,10 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
-	"github.com/taskcluster/taskcluster/v119/tools/workerproto"
-	wptesting "github.com/taskcluster/taskcluster/v119/tools/workerproto/testing"
-	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/graceful"
-	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/gwconfig"
+	"github.com/taskcluster/taskcluster/v120/tools/workerproto"
+	wptesting "github.com/taskcluster/taskcluster/v120/tools/workerproto/testing"
+	"github.com/taskcluster/taskcluster/v120/workers/generic-worker/graceful"
+	"github.com/taskcluster/taskcluster/v120/workers/generic-worker/gwconfig"
 )
 
 func setupWorkerRunnerTest(t *testing.T, runnerCapabilities ...string) *workerproto.Protocol {

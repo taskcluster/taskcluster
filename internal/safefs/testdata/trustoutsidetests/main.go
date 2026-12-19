@@ -2,7 +2,7 @@
 // test binary, which must panic.
 package main
 
-import "github.com/taskcluster/taskcluster/v119/internal/safefs"
+import "github.com/taskcluster/taskcluster/v120/internal/safefs"
 
 func main() {
 	safefs.TrustCurrentUserForTests()

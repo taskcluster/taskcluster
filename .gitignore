@@ -1,4 +1,5 @@
 node_modules
+.pnpm-store/
 install-state.gz
 .eslintcache
 user-build-config.yml
@@ -88,7 +89,7 @@ __pycache__
 docker-compose.override.yml
 
 dist/
-# release task artifact directory (taskcluster/scripts/release, yarn release:step)
+# release task artifact directory (taskcluster/scripts/release, pnpm release:step)
 /release-out/
 .DS_Store
 .worktrees/

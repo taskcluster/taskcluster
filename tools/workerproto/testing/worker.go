@@ -3,7 +3,7 @@ package testing
 import (
 	"sync"
 
-	"github.com/taskcluster/taskcluster/v119/tools/workerproto"
+	"github.com/taskcluster/taskcluster/v120/tools/workerproto"
 )
 
 // FakeWorker implements a fake worker, in terms of the protocol at least

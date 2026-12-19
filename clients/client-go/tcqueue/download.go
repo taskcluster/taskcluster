@@ -6,10 +6,10 @@ import (
 	"io"
 	"os"
 
-	tcclient "github.com/taskcluster/taskcluster/v119/clients/client-go"
-	"github.com/taskcluster/taskcluster/v119/clients/client-go/internal"
-	"github.com/taskcluster/taskcluster/v119/clients/client-go/readwriteseeker"
-	"github.com/taskcluster/taskcluster/v119/clients/client-go/tcobject"
+	tcclient "github.com/taskcluster/taskcluster/v120/clients/client-go"
+	"github.com/taskcluster/taskcluster/v120/clients/client-go/internal"
+	"github.com/taskcluster/taskcluster/v120/clients/client-go/readwriteseeker"
+	"github.com/taskcluster/taskcluster/v120/clients/client-go/tcobject"
 )
 
 type HTTPRetryError = internal.HTTPRetryError

@@ -1,4 +1,4 @@
-FROM node:26.15.0-trixie-slim
+FROM node:26.15.1-trixie-slim
 
 VOLUME /builds/worker/checkouts
 
@@ -6,7 +6,7 @@ VOLUME /builds/worker/checkouts
 # don't re-download them every time. Must match the playwright version in
 # ui/package.json and clients/client-web/package.json.
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
-ENV PLAYWRIGHT_VERSION=1.65.1
+ENV PLAYWRIGHT_VERSION=1.66.0
 
 # Add worker user
 RUN mkdir -p /builds && \

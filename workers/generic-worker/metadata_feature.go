@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"sync"
 
-	"github.com/taskcluster/taskcluster/v119/internal/scopes"
-	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/fileutil"
+	"github.com/taskcluster/taskcluster/v120/internal/scopes"
+	"github.com/taskcluster/taskcluster/v120/workers/generic-worker/fileutil"
 )
 
 var (

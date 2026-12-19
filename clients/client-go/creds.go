@@ -14,8 +14,8 @@ import (
 	"time"
 
 	"github.com/taskcluster/httpbackoff/v3"
-	"github.com/taskcluster/taskcluster/v119/internal/slugid"
-	"github.com/taskcluster/taskcluster/v119/tools/jsonschema2go/text"
+	"github.com/taskcluster/taskcluster/v120/internal/slugid"
+	"github.com/taskcluster/taskcluster/v120/tools/jsonschema2go/text"
 )
 
 // Credentials represents the set of credentials required to access protected

@@ -1,7 +1,7 @@
 {
   "name": "@taskcluster/lib-postgres",
   "private": true,
-  "version": "119.0.0",
+  "version": "120.0.0",
   "license": "MPL-2.0",
   "type": "module",
   "scripts": {
@@ -16,9 +16,5 @@
       "types": "./@types/index.d.ts"
     }
   },
-  "types": "./@types/index.d.ts",
-  "devDependencies": {
-    "@biomejs/biome": "^2.6.6",
-    "mocha": "^12.0.3"
-  }
+  "types": "./@types/index.d.ts"
 }

@@ -18,10 +18,13 @@ Tier one platforms are "guaranteed to work". That means:
 
 The Tier-1 platforms are:
 
+{/* BEGIN TIER 1 PLATFORMS: generated from .platforms.yml by `pnpm generate` */}
   * generic-worker-multiuser-darwin-arm64
   * generic-worker-multiuser-linux-amd64
   * generic-worker-multiuser-windows-amd64
   * generic-worker-insecure-linux-amd64
+
+{/* END TIER 1 PLATFORMS */}
 
 ## Tier 2
 
@@ -34,6 +37,7 @@ Tier 2 platforms are "guaranteed to build". That means:
 
 The Tier-2 platforms are:
 
+{/* BEGIN TIER 2 PLATFORMS: generated from .platforms.yml by `pnpm generate` */}
   * generic-worker-multiuser-darwin-amd64
   * generic-worker-multiuser-linux-arm64
   * generic-worker-multiuser-windows-arm64
@@ -42,6 +46,8 @@ The Tier-2 platforms are:
   * generic-worker-insecure-linux-arm64
   * generic-worker-multiuser-darwin-amd64-catalina
   * generic-worker-insecure-darwin-amd64-catalina
+
+{/* END TIER 2 PLATFORMS */}
 
 The `-catalina` binaries (and the matching `livelog`, `start-worker` and
 `taskcluster-proxy` binaries) run on macOS 10.15 and later. Go 1.25 and later
