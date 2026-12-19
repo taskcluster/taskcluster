@@ -165,18 +165,40 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
       provider.monitor.manager.reset();
       await provider.removeWorker({ worker, reason: 'inv-4' });
 
-      const msg = provider.monitor.manager.messages.find(m => m.Type === 'worker-removed');
-      assert.ok(msg, 'worker-removed log event should be emitted');
+      const firstMsg = provider.monitor.manager.messages.find(m => m.Type === 'worker-removed');
+      assert.ok(firstMsg, 'worker-removed log event should be emitted');
       // removedAt is captured at Date.now()=50000; runningDuration = (50000-10000)/1000 = 40.
       assert.equal(
-        msg.Fields.runningDuration,
+        firstMsg.Fields.runningDuration,
         40,
         'static workerRemoved should report runningDuration anchored at removedAt'
       );
       assert.equal(
-        msg.Fields.deprovisionDuration,
+        firstMsg.Fields.deprovisionDuration,
         undefined,
         'static workerRemoved must NOT report deprovisionDuration (no remove->stop gap)'
+      );
+
+      const reloaded = await Worker.get(helper.db, {
+        workerPoolId: worker.workerPoolId,
+        workerGroup: worker.workerGroup,
+        workerId: worker.workerId,
+      });
+      assert.equal(
+        reloaded.providerData?.workerManager?.removedAt,
+        new Date(50000).toJSON(),
+        'static removeWorker persists removedAt'
+      );
+
+      // Advancing the clock and calling removeWorker again must not move runningDuration.
+      Date.now = () => 60000;
+      await provider.removeWorker({ worker, reason: 'inv-4-again' });
+      const messages = provider.monitor.manager.messages.filter(m => m.Type === 'worker-removed');
+      assert.equal(messages.length, 2, 'second worker-removed log event should be emitted');
+      assert.equal(
+        messages[1].Fields.runningDuration,
+        40,
+        'runningDuration stays anchored at the set-once removedAt, not now'
       );
     } finally {
       Date.now = oldnow;

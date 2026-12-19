@@ -69,6 +69,8 @@ export class StaticProvider extends Provider {
     // StaticProvider short-circuits straight to STOPPED (no separate stop
     // event), so only removedAt applies; deprovisionDuration is N/A here.
     const removedAtMs = await this._ensureRemovedAt(worker);
+    const stoppedAtMs = Provider.timestampToMs(Provider.getWorkerManagerData(worker)?.stoppedAt);
+    const runningEndMs = Number.isFinite(removedAtMs) ? removedAtMs : stoppedAtMs;
     this.monitor.log.workerRemoved({
       workerPoolId: worker.workerPoolId,
       providerId: worker.providerId,
@@ -76,7 +78,9 @@ export class StaticProvider extends Provider {
       reason,
       workerAge: Number.isFinite(created) ? (now - created) / 1000 : null,
       runningDuration:
-        Number.isFinite(removedAtMs) && Number.isFinite(registeredAt) ? (removedAtMs - registeredAt) / 1000 : null,
+        Number.isFinite(runningEndMs) && Number.isFinite(registeredAt) && runningEndMs >= registeredAt
+          ? (runningEndMs - registeredAt) / 1000
+          : null,
     });
 
     await worker.update(this.db, worker => {

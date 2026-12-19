@@ -59,7 +59,7 @@ MonitorManager.register({
     reason: 'The reason this worker is considered stopped, when the provider can tell',
     workerAge: 'Total time in seconds since worker was created',
     runningDuration:
-      'Time in seconds from worker registration to removal request (null if never registered or no removal was observed)',
+      'Time in seconds from worker registration to removal request, or to stop when no removal was observed (null if never registered)',
     deprovisionDuration: 'Time in seconds from removal request to worker stopped (null if no removal was observed)',
   },
 });
@@ -80,7 +80,8 @@ MonitorManager.register({
     workerId: 'The worker that is being removed',
     reason: 'The reason this worker is being removed',
     workerAge: 'Total time in seconds since worker was created',
-    runningDuration: 'Time in seconds from worker registration to removal request (null if never registered)',
+    runningDuration:
+      'Time in seconds from worker registration to removal request, or to stop when no removal was observed (null if never registered)',
   },
 });
 

@@ -575,9 +575,11 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
       monitor.metric.workerLifetime = originalMetric;
     });
 
-    test('workerStopped without prior removedAt reports null durations (INV-6)', async () => {
-      // No removedAt -> runningDuration and deprovisionDuration both null.
-      // Worker registered but never observed being removed; degrades safely.
+    test('workerStopped without prior removedAt reports runningDuration and no deprovisionDuration', async () => {
+      // Worker stopped directly (provider observed resources gone without an
+      // earlier removal request) still reports runningDuration registered->stop,
+      // matching the pre-existing workerStopped behavior; deprovisionDuration
+      // stays null because no removal was observed.
       const worker = await createWorker({
         workerId: 'wi-stopped-noremove',
         state: Worker.states.RUNNING,
@@ -597,8 +599,8 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
       const msg = monitor.manager.messages.find(m => m.Type === 'worker-stopped');
       assert.ok(msg, 'worker-stopped log event should be emitted');
       assert.equal(msg.Fields.workerAge, 60);
-      assert.equal(msg.Fields.runningDuration, null, 'runningDuration null when no removedAt (INV-6)');
-      assert.equal(msg.Fields.deprovisionDuration, null, 'deprovisionDuration null when no removedAt (INV-6)');
+      assert.equal(msg.Fields.runningDuration, 30, 'runningDuration falls back to registered -> stopped');
+      assert.equal(msg.Fields.deprovisionDuration, null, 'deprovisionDuration null when no removedAt');
 
       monitor.metric.workerLifetime = originalMetric;
     });
@@ -708,6 +710,31 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
           workerManager: {
             registeredAt: new Date(Date.now() - 60000).toJSON(),
             lifetimeRecorded: true,
+          },
+        },
+      });
+
+      let metricRecorded = false;
+      const originalMetric = monitor.metric.workerLifetime;
+      monitor.metric.workerLifetime = () => {
+        metricRecorded = true;
+      };
+
+      await provider.onWorkerStopped({ worker });
+      assert.equal(metricRecorded, false);
+
+      monitor.metric.workerLifetime = originalMetric;
+    });
+
+    test('does not double-record lifetime for legacy stoppedAt-only providerData', async () => {
+      const worker = await createWorker({
+        workerId: 'wi4-legacy',
+        state: Worker.states.RUNNING,
+        providerData: {
+          workerManager: {
+            registeredAt: new Date(Date.now() - 60000).toJSON(),
+            stoppedAt: new Date(Date.now() - 30000).toJSON(),
+            previousState: Worker.states.RUNNING,
           },
         },
       });
@@ -915,6 +942,120 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
       } finally {
         Date.now = originalNow;
       }
+    });
+
+    test('registration failure metric uses state captured at event start', async () => {
+      const worker = await createWorker({
+        workerId: 'wi4-state-at-event',
+        state: Worker.states.REQUESTED,
+      });
+
+      let failureRecorded = false;
+      const originalMetric = monitor.metric.workerRegistrationFailure;
+      monitor.metric.workerRegistrationFailure = () => {
+        failureRecorded = true;
+      };
+
+      const originalPublish = provider.publisher.workerStopped;
+      provider.publisher.workerStopped = async () => {
+        // Simulate a concurrent state transition before metrics are recorded.
+        worker.state = Worker.states.STOPPING;
+      };
+
+      try {
+        await provider.onWorkerStopped({ worker });
+      } finally {
+        provider.publisher.workerStopped = originalPublish;
+        monitor.metric.workerRegistrationFailure = originalMetric;
+      }
+
+      assert.equal(failureRecorded, true, 'registration failure uses state captured at event start');
+    });
+
+    test('legacy stoppedAt-only row: onWorkerRemoved does not double-record lifetime or emit negative duration', async () => {
+      const worker = await createWorker({
+        workerId: 'wi4-legacy-remove',
+        state: Worker.states.STOPPING,
+        providerData: {
+          workerManager: {
+            registeredAt: new Date(Date.now() - 60000).toJSON(),
+            stoppedAt: new Date(Date.now() - 30000).toJSON(),
+            previousState: Worker.states.RUNNING,
+          },
+        },
+      });
+
+      let lifetimeRecorded = false;
+      const originalMetric = monitor.metric.workerLifetime;
+      monitor.metric.workerLifetime = () => {
+        lifetimeRecorded = true;
+      };
+
+      try {
+        monitor.manager.reset();
+        await provider.onWorkerRemoved({ worker, reason: 'legacy-remove' });
+        await provider.onWorkerStopped({ worker });
+
+        assert.equal(lifetimeRecorded, false, 'legacy stoppedAt means lifetime was already recorded');
+      } finally {
+        monitor.metric.workerLifetime = originalMetric;
+      }
+
+      const removedMsg = monitor.manager.messages.find(m => m.Type === 'worker-removed');
+      const stoppedMsg = monitor.manager.messages.find(m => m.Type === 'worker-stopped');
+      assert.ok(removedMsg, 'worker-removed log event should be emitted');
+      assert.ok(stoppedMsg, 'worker-stopped log event should be emitted');
+      assert.equal(removedMsg.Fields.runningDuration, 30, 'removed uses legacy stoppedAt when removedAt is absent');
+      assert.equal(stoppedMsg.Fields.runningDuration, 30, 'stopped keeps the same anchored runningDuration');
+      assert.equal(stoppedMsg.Fields.deprovisionDuration, null, 'no negative deprovisionDuration for legacy rows');
+
+      const reloaded = await Worker.get(helper.db, {
+        workerPoolId: worker.workerPoolId,
+        workerGroup: worker.workerGroup,
+        workerId: worker.workerId,
+      });
+      assert.equal(
+        reloaded.providerData?.workerManager?.removedAt,
+        undefined,
+        'removedAt is not recorded after an existing stoppedAt'
+      );
+    });
+
+    test('retrying a failed publish still records lifetime exactly once', async () => {
+      const worker = await createWorker({
+        workerId: 'wi4-publish-retry',
+        state: Worker.states.RUNNING,
+        providerData: {
+          workerManager: {
+            registeredAt: new Date(Date.now() - 30000).toJSON(),
+          },
+        },
+      });
+
+      let lifetimeCount = 0;
+      const originalMetric = monitor.metric.workerLifetime;
+      monitor.metric.workerLifetime = () => {
+        lifetimeCount += 1;
+      };
+
+      const originalPublish = provider.publisher.workerStopped;
+      let failedOnce = false;
+      provider.publisher.workerStopped = async () => {
+        if (!failedOnce) {
+          failedOnce = true;
+          throw new Error('publish failed');
+        }
+      };
+
+      try {
+        await assert.rejects(() => provider.onWorkerStopped({ worker }), /publish failed/);
+        await provider.onWorkerStopped({ worker });
+      } finally {
+        provider.publisher.workerStopped = originalPublish;
+        monitor.metric.workerLifetime = originalMetric;
+      }
+
+      assert.equal(lifetimeCount, 1, 'lifetime metric recorded exactly once after retry');
     });
   });
 });
