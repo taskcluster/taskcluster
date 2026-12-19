@@ -68,7 +68,7 @@ exports[`should render ListHookGroupss page 1`] = `
             <input
               class="css-zg20v3-Search-input css-7-Search-input-ref"
               id="adornment-search"
-              placeholder="Hook group contains"
+              placeholder="Hook group or hook ID contains"
               spellcheck="false"
               type="text"
               value=""
