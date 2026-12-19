@@ -159,6 +159,9 @@ export default class PulseMessages extends Component {
   };
 
   handleStartListening = () => {
+    // Tear down any previous (possibly still reconnecting) subscription first
+    // so clicking Start during an outage cannot leave two live listeners.
+    this.unsubscribe();
     this.setState({ listening: true, error: null });
 
     this.unsubscribeFn = subscribeToPulseMessages(this.state.bindings, {
@@ -167,6 +170,9 @@ export default class PulseMessages extends Component {
       },
       onError: error => {
         this.setState({ error, listening: false });
+      },
+      onRecovered: () => {
+        this.setState({ error: null, listening: true });
       },
       getCredentials: this.props.getCredentials,
     });

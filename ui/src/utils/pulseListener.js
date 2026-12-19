@@ -81,7 +81,11 @@ const connectionInitFrame = credentials =>
  *
  * `getCredentials` obtains current credentials before every connection_init,
  * allowing a reconnect to renew short-lived credentials. Without it the
- * connection is anonymous.
+ * connection is anonymous. `onRecovered`, if provided, is called only when a
+ * connection error that was already surfaced through `onError` is cleared by a
+ * reconnect whose subscription is then acknowledged (`subscribe_ack`); it is
+ * never called for the initial connect, a quick reconnect that showed no
+ * error, a server-sent/credential error, or after teardown.
  *
  * Authentication rejection stops reconnecting. A caller that later obtains
  * different credentials must subscribe again.
@@ -89,7 +93,7 @@ const connectionInitFrame = credentials =>
 const openEventsSubscription = (
   endpointPath,
   subscribeFrame,
-  { onMessage, onError, getCredentials }
+  { onMessage, onError, onRecovered, getCredentials }
 ) => {
   // The events server mints the subscriptionId and returns it in subscribe_ack;
   // it stays null until then. This listener uses a single subscription per
@@ -105,6 +109,7 @@ const openEventsSubscription = (
   let deferredError = null;
   let deferredErrorTimer = null;
   let errorSurfaced = false;
+  let lastErrorWasConnectionError = false;
 
   const clearDeferredError = () => {
     if (deferredErrorTimer) {
@@ -123,18 +128,31 @@ const openEventsSubscription = (
       const error = deferredError;
       deferredError = null;
       errorSurfaced = true;
+      lastErrorWasConnectionError = true;
       onError(error);
     }
   };
 
   const reportImmediateError = error => {
     clearDeferredError();
+    // An immediate error supersedes any previously surfaced connection error,
+    // so a later drop must not overwrite it as another recoverable outage.
+    errorSurfaced = false;
+    lastErrorWasConnectionError = false;
     onError(error);
   };
 
   const markRecovered = () => {
+    if (torn) {
+      return;
+    }
     clearDeferredError();
+    const recoveredFromConnectionError = lastErrorWasConnectionError;
     errorSurfaced = false;
+    lastErrorWasConnectionError = false;
+    if (recoveredFromConnectionError) {
+      onRecovered?.();
+    }
   };
 
   const handleRecoverableFailure = error => {
@@ -143,6 +161,7 @@ const openEventsSubscription = (
     }
 
     if (errorSurfaced) {
+      lastErrorWasConnectionError = true;
       onError(error);
       return;
     }
@@ -210,6 +229,10 @@ const openEventsSubscription = (
     };
 
     socket.onmessage = ({ data }) => {
+      if (torn) {
+        return;
+      }
+
       let frame;
 
       try {
@@ -292,6 +315,7 @@ const openEventsSubscription = (
     }
     deferredError = null;
     errorSurfaced = false;
+    lastErrorWasConnectionError = false;
 
     // Send an explicit unsubscribe only once the server has assigned an id.
     // If teardown happens before subscribe_ack, closing the socket is enough:
