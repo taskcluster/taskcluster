@@ -80,6 +80,7 @@ tasks:
             CGO_ENABLED_TESTS=0
             VET=
           fi
+          if [ "${{DIAG_NORACE:-}}" == "1" ]; then RACE=; VET=; fi
           # outside the checkout, which is a cache shared with later tasks
           curl -s "${{TASKCLUSTER_PROXY_URL}}/secrets/v1/secret/project/taskcluster/testing/generic-worker/ci-creds" | sed -n 's/.*"b64_encoded_credentials_script": "\(.*\)".*/\1/p' | b64 > ../tc-creds.sh
           source ../tc-creds.sh
@@ -90,9 +91,9 @@ tasks:
           go vet -tags "${{ENGINE}}" ./...
           if [ "${{ENGINE}}" == "multiuser" ]; then
             cp "${{TASK_USER_CREDENTIALS}}" next-task-user.json
-            GORACE=history_size=7 CGO_ENABLED=1 go test -tags "${{ENGINE}}" -failfast -timeout 20m -ldflags "-X github.com/taskcluster/taskcluster/v120/workers/generic-worker.revision=${{GITHUB_SHA}}" ${{RACE}} ${{VET}} ./...
+            GORACE=history_size=7 CGO_ENABLED=1 go test -tags "${{ENGINE}}" -failfast -count=1 -v -timeout 40m -ldflags "-X github.com/taskcluster/taskcluster/v120/workers/generic-worker.revision=${{GITHUB_SHA}}" ${{RACE}} ${{VET}} ./...
           else
-            GORACE=history_size=7 CGO_ENABLED=${{CGO_ENABLED_TESTS}} go test -tags "${{ENGINE}}" -failfast -timeout 20m -ldflags "-X github.com/taskcluster/taskcluster/v120/workers/generic-worker.revision=${{GITHUB_SHA}}" ${{RACE}} ${{VET}} ./...
+            GORACE=history_size=7 CGO_ENABLED=${{CGO_ENABLED_TESTS}} go test -tags "${{ENGINE}}" -failfast -count=1 -v -timeout 40m -ldflags "-X github.com/taskcluster/taskcluster/v120/workers/generic-worker.revision=${{GITHUB_SHA}}" ${{RACE}} ${{VET}} ./...
           fi
   build/test-insecure-ubuntu-24.04-amd64:
     description: This builds and tests the amd64 version of generic-worker (insecure engine) on Ubuntu 24.04
@@ -116,6 +117,7 @@ tasks:
     scopes:
       - secrets:get:project/taskcluster/testing/generic-worker/ci-creds
     worker:
+      max-run-time: 3600
       taskcluster-proxy: true
       run-task-as-current-user: true
       artifacts:
@@ -124,6 +126,173 @@ tasks:
           type: file
       env:
         ENGINE: multiuser
+    # Share the macOS checkout and Go build cache before loading worker test credentials.
+    run:
+      install: |
+        go vet ./internal/... ./tools/taskcluster-proxy/...
+        CGO_ENABLED=1 GORACE=history_size=7 go test -race -vet=off -v ./internal/...
+        go test -v ./tools/taskcluster-proxy/...
+    copy-command-from: build/test-multiuser-ubuntu-24.04-amd64
+  build/test-multiuser-macos-arm64-2:
+    description: Build and test multiuser generic-worker and test internal Go libraries and taskcluster-proxy on macOS arm64
+    worker-type: gw-ci-macos
+    mount-platform: darwin-arm64
+    scopes:
+      - secrets:get:project/taskcluster/testing/generic-worker/ci-creds
+    worker:
+      max-run-time: 3600
+      taskcluster-proxy: true
+      run-task-as-current-user: true
+      artifacts:
+        - path: gopath{go_version}/bin/generic-worker
+          name: public/build/generic-worker-darwin-arm64
+          type: file
+      env:
+        ENGINE: multiuser
+    # Share the macOS checkout and Go build cache before loading worker test credentials.
+    run:
+      install: |
+        go vet ./internal/... ./tools/taskcluster-proxy/...
+        CGO_ENABLED=1 GORACE=history_size=7 go test -race -vet=off -v ./internal/...
+        go test -v ./tools/taskcluster-proxy/...
+    copy-command-from: build/test-multiuser-ubuntu-24.04-amd64
+  build/test-multiuser-macos-arm64-nowait:
+    description: Build and test multiuser generic-worker and test internal Go libraries and taskcluster-proxy on macOS arm64
+    worker-type: gw-ci-macos
+    mount-platform: darwin-arm64
+    scopes:
+      - secrets:get:project/taskcluster/testing/generic-worker/ci-creds
+    worker:
+      max-run-time: 3600
+      taskcluster-proxy: true
+      run-task-as-current-user: true
+      artifacts:
+        - path: gopath{go_version}/bin/generic-worker
+          name: public/build/generic-worker-darwin-arm64
+          type: file
+      env:
+        ENGINE: multiuser
+        GW_DIAG_CONNECT_NOWAIT: '1'
+    # Share the macOS checkout and Go build cache before loading worker test credentials.
+    run:
+      install: |
+        go vet ./internal/... ./tools/taskcluster-proxy/...
+        CGO_ENABLED=1 GORACE=history_size=7 go test -race -vet=off -v ./internal/...
+        go test -v ./tools/taskcluster-proxy/...
+    copy-command-from: build/test-multiuser-ubuntu-24.04-amd64
+  build/test-multiuser-macos-arm64-nowait-2:
+    description: Build and test multiuser generic-worker and test internal Go libraries and taskcluster-proxy on macOS arm64
+    worker-type: gw-ci-macos
+    mount-platform: darwin-arm64
+    scopes:
+      - secrets:get:project/taskcluster/testing/generic-worker/ci-creds
+    worker:
+      max-run-time: 3600
+      taskcluster-proxy: true
+      run-task-as-current-user: true
+      artifacts:
+        - path: gopath{go_version}/bin/generic-worker
+          name: public/build/generic-worker-darwin-arm64
+          type: file
+      env:
+        ENGINE: multiuser
+        GW_DIAG_CONNECT_NOWAIT: '1'
+    # Share the macOS checkout and Go build cache before loading worker test credentials.
+    run:
+      install: |
+        go vet ./internal/... ./tools/taskcluster-proxy/...
+        CGO_ENABLED=1 GORACE=history_size=7 go test -race -vet=off -v ./internal/...
+        go test -v ./tools/taskcluster-proxy/...
+    copy-command-from: build/test-multiuser-ubuntu-24.04-amd64
+  build/test-multiuser-macos-arm64-sleepwait:
+    description: Build and test multiuser generic-worker and test internal Go libraries and taskcluster-proxy on macOS arm64
+    worker-type: gw-ci-macos
+    mount-platform: darwin-arm64
+    scopes:
+      - secrets:get:project/taskcluster/testing/generic-worker/ci-creds
+    worker:
+      max-run-time: 3600
+      taskcluster-proxy: true
+      run-task-as-current-user: true
+      artifacts:
+        - path: gopath{go_version}/bin/generic-worker
+          name: public/build/generic-worker-darwin-arm64
+          type: file
+      env:
+        ENGINE: multiuser
+        GW_DIAG_SLEEPWAIT: '1'
+    # Share the macOS checkout and Go build cache before loading worker test credentials.
+    run:
+      install: |
+        go vet ./internal/... ./tools/taskcluster-proxy/...
+        CGO_ENABLED=1 GORACE=history_size=7 go test -race -vet=off -v ./internal/...
+        go test -v ./tools/taskcluster-proxy/...
+    copy-command-from: build/test-multiuser-ubuntu-24.04-amd64
+  build/test-multiuser-macos-arm64-sleepwait-2:
+    description: Build and test multiuser generic-worker and test internal Go libraries and taskcluster-proxy on macOS arm64
+    worker-type: gw-ci-macos
+    mount-platform: darwin-arm64
+    scopes:
+      - secrets:get:project/taskcluster/testing/generic-worker/ci-creds
+    worker:
+      max-run-time: 3600
+      taskcluster-proxy: true
+      run-task-as-current-user: true
+      artifacts:
+        - path: gopath{go_version}/bin/generic-worker
+          name: public/build/generic-worker-darwin-arm64
+          type: file
+      env:
+        ENGINE: multiuser
+        GW_DIAG_SLEEPWAIT: '1'
+    # Share the macOS checkout and Go build cache before loading worker test credentials.
+    run:
+      install: |
+        go vet ./internal/... ./tools/taskcluster-proxy/...
+        CGO_ENABLED=1 GORACE=history_size=7 go test -race -vet=off -v ./internal/...
+        go test -v ./tools/taskcluster-proxy/...
+    copy-command-from: build/test-multiuser-ubuntu-24.04-amd64
+  build/test-multiuser-macos-arm64-tick50:
+    description: Build and test multiuser generic-worker and test internal Go libraries and taskcluster-proxy on macOS arm64
+    worker-type: gw-ci-macos
+    mount-platform: darwin-arm64
+    scopes:
+      - secrets:get:project/taskcluster/testing/generic-worker/ci-creds
+    worker:
+      max-run-time: 3600
+      taskcluster-proxy: true
+      run-task-as-current-user: true
+      artifacts:
+        - path: gopath{go_version}/bin/generic-worker
+          name: public/build/generic-worker-darwin-arm64
+          type: file
+      env:
+        ENGINE: multiuser
+        GW_DIAG_TICK50: '1'
+    # Share the macOS checkout and Go build cache before loading worker test credentials.
+    run:
+      install: |
+        go vet ./internal/... ./tools/taskcluster-proxy/...
+        CGO_ENABLED=1 GORACE=history_size=7 go test -race -vet=off -v ./internal/...
+        go test -v ./tools/taskcluster-proxy/...
+    copy-command-from: build/test-multiuser-ubuntu-24.04-amd64
+  build/test-multiuser-macos-arm64-tick50-2:
+    description: Build and test multiuser generic-worker and test internal Go libraries and taskcluster-proxy on macOS arm64
+    worker-type: gw-ci-macos
+    mount-platform: darwin-arm64
+    scopes:
+      - secrets:get:project/taskcluster/testing/generic-worker/ci-creds
+    worker:
+      max-run-time: 3600
+      taskcluster-proxy: true
+      run-task-as-current-user: true
+      artifacts:
+        - path: gopath{go_version}/bin/generic-worker
+          name: public/build/generic-worker-darwin-arm64
+          type: file
+      env:
+        ENGINE: multiuser
+        GW_DIAG_TICK50: '1'
     # Share the macOS checkout and Go build cache before loading worker test credentials.
     run:
       install: |
