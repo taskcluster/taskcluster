@@ -6,6 +6,36 @@ import { UNIQUE_VIOLATION } from '@taskcluster/lib-postgres';
 import { WorkerPool, WorkerPoolError, Worker, WorkerPoolStats } from './data.js';
 import { createCredentials, joinWorkerPoolId, sanitizeRegisterWorkerPayload } from './util.js';
 
+const DATETIME_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:?\d{2})?$/;
+
+/**
+ * Parse an ISO 8601 datetime, rejecting impossible calendar dates and treating
+ * timezone-less values as UTC (rather than server local time).
+ */
+const parseDateTime = value => {
+  const match = DATETIME_RE.exec(value);
+  if (!match) {
+    return null;
+  }
+  const [, yearStr, monthStr, dayStr, hourStr, minuteStr, secondStr, , zone] = match;
+  const year = Number(yearStr);
+  const month = Number(monthStr);
+  const day = Number(dayStr);
+  const hour = Number(hourStr);
+  const minute = Number(minuteStr);
+  const second = Number(secondStr || 0);
+
+  if (year < 1970 || year > 9999 || month < 1 || month > 12 || day < 1 || hour > 23 || minute > 59 || second > 59) {
+    return null;
+  }
+  if (day > new Date(Date.UTC(year, month, 0)).getUTCDate()) {
+    return null;
+  }
+
+  const date = new Date(zone ? value : `${value}Z`);
+  return Number.isNaN(date.getTime()) ? null : date;
+};
+
 export const AUDIT_ENTRY_TYPE = Object.freeze({
   WORKER_POOL: {
     CREATED: 'created',
@@ -701,14 +731,14 @@ builder.declare(
     let to = null;
 
     if (fromStr) {
-      from = new Date(fromStr);
-      if (Number.isNaN(from.getTime())) {
+      from = parseDateTime(fromStr);
+      if (!from) {
         return res.reportError('InputError', 'Invalid `from` datetime', {});
       }
     }
     if (toStr) {
-      to = new Date(toStr);
-      if (Number.isNaN(to.getTime())) {
+      to = parseDateTime(toStr);
+      if (!to) {
         return res.reportError('InputError', 'Invalid `to` datetime', {});
       }
     }

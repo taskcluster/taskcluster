@@ -1887,6 +1887,38 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
     );
   });
 
+  test('get worker pool error stats - impossible calendar date returns error', async () => {
+    await assert.rejects(
+      () => helper.workerManager.workerPoolErrorStats({ from: '2026-02-30T00:00:00Z' }),
+      err => {
+        assert.equal(err.statusCode, 400);
+        return true;
+      }
+    );
+    await assert.rejects(
+      () => helper.workerManager.workerPoolErrorStats({ to: '2026-04-31T00:00:00Z' }),
+      err => {
+        assert.equal(err.statusCode, 400);
+        return true;
+      }
+    );
+    await assert.rejects(
+      () => helper.workerManager.workerPoolErrorStats({ from: '2026-13-01T00:00:00Z' }),
+      err => {
+        assert.equal(err.statusCode, 400);
+        return true;
+      }
+    );
+  });
+
+  test('get worker pool error stats - timezone-less bounds are interpreted as UTC', async () => {
+    const data = await helper.workerManager.workerPoolErrorStats({
+      from: '2026-01-01T00:00:00',
+      to: '2026-01-01T01:00:00',
+    });
+    assert.deepEqual(Object.keys(data.totals.hourly).sort(), ['2026-01-01T00:00:00.000Z', '2026-01-01T01:00:00.000Z']);
+  });
+
   test('get worker pool error stats - exactly 31 days retains hourly series', async () => {
     const workerPoolId = 'foobar/range31';
     const input = {
