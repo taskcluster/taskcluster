@@ -1,6 +1,8 @@
 package process
 
 import (
+	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -39,6 +41,87 @@ type (
 		TotalSystemMemory            uint64
 	}
 )
+
+type resultMarshalJSON struct {
+	SystemError        any             `json:"SystemError"`
+	SystemErrorMessage *string         `json:"SystemErrorMessage,omitempty"`
+	ExitError          *exec.ExitError `json:"ExitError"`
+	Duration           time.Duration   `json:"Duration"`
+	Aborted            bool            `json:"Aborted"`
+	KernelTime         time.Duration   `json:"KernelTime"`
+	UserTime           time.Duration   `json:"UserTime"`
+	Usage              *ResourceUsage  `json:"Usage"`
+	ExitCode           int             `json:"ExitCode"`
+	Pid                int             `json:"Pid"`
+}
+
+type resultUnmarshalJSON struct {
+	SystemError        json.RawMessage `json:"SystemError"`
+	SystemErrorMessage *string         `json:"SystemErrorMessage"`
+	ExitError          *exec.ExitError `json:"ExitError"`
+	Duration           time.Duration   `json:"Duration"`
+	Aborted            bool            `json:"Aborted"`
+	KernelTime         time.Duration   `json:"KernelTime"`
+	UserTime           time.Duration   `json:"UserTime"`
+	Usage              *ResourceUsage  `json:"Usage"`
+	ExitCode           int             `json:"ExitCode"`
+	Pid                int             `json:"Pid"`
+}
+
+// MarshalJSON encodes Result using a wire format compatible with both old and
+// new launch agents/workers. Old clients decode SystemError into an `error`
+// interface, which only accepts JSON null, so the error text is carried in the
+// additive SystemErrorMessage field instead.
+func (r Result) MarshalJSON() ([]byte, error) {
+	out := resultMarshalJSON{
+		SystemError: nil,
+		ExitError:   r.ExitError,
+		Duration:    r.Duration,
+		Aborted:     r.Aborted,
+		KernelTime:  r.KernelTime,
+		UserTime:    r.UserTime,
+		Usage:       r.Usage,
+		ExitCode:    r.ExitCode,
+		Pid:         r.Pid,
+	}
+	if r.SystemError != nil {
+		msg := r.SystemError.Error()
+		out.SystemErrorMessage = &msg
+	}
+	return json.Marshal(out)
+}
+
+// UnmarshalJSON decodes both the new wire format and legacy launch-agent
+// Result JSON (where SystemError could be an object, string, or null).
+func (r *Result) UnmarshalJSON(data []byte) error {
+	var in resultUnmarshalJSON
+	if err := json.Unmarshal(data, &in); err != nil {
+		return err
+	}
+	r.ExitError = in.ExitError
+	r.Duration = in.Duration
+	r.Aborted = in.Aborted
+	r.KernelTime = in.KernelTime
+	r.UserTime = in.UserTime
+	r.Usage = in.Usage
+	r.ExitCode = in.ExitCode
+	r.Pid = in.Pid
+
+	switch {
+	case in.SystemErrorMessage != nil:
+		r.SystemError = errors.New(*in.SystemErrorMessage)
+	case len(in.SystemError) > 0 && string(in.SystemError) != "null":
+		var msg string
+		if err := json.Unmarshal(in.SystemError, &msg); err == nil {
+			r.SystemError = errors.New(msg)
+		} else {
+			r.SystemError = errors.New(string(in.SystemError))
+		}
+	default:
+		r.SystemError = nil
+	}
+	return nil
+}
 
 // ExitCode returns the exit code, or
 //
