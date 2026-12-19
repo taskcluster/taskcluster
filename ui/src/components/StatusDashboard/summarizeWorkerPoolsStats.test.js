@@ -42,4 +42,12 @@ describe('summarizeWorkerPoolStats ', () => {
     expect(out[2].value).toEqual('15');
     expect(out[3].value).toEqual([1, 2, 3, 4, 5]);
   });
+  it('Should label a custom range', () => {
+    const out = summarizeWorkerPoolStats({ data: {} }, undefined, true);
+
+    expect(out[0].title).toEqual('Total errors (range)');
+    expect(out[1].title).toEqual('Selected range (daily)');
+    expect(out[2].title).toEqual('Total errors (hourly range)');
+    expect(out[3].title).toEqual('Selected range (hourly)');
+  });
 });
