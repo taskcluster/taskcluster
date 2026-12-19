@@ -71,8 +71,20 @@ func connectWithRetry(socketPath string, timeout time.Duration) (net.Conn, error
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 
-	ticker := time.NewTicker(500 * time.Millisecond)
+	interval := 500 * time.Millisecond
+	// DO NOT MERGE diagnostics: a shorter ticker interval.
+	if os.Getenv("GW_DIAG_TICK50") == "1" {
+		interval = 50 * time.Millisecond
+	}
+	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
+	// DO NOT MERGE diagnostics: wait 500ms with time.Sleep, then connect.
+	if os.Getenv("GW_DIAG_SLEEPWAIT") == "1" {
+		time.Sleep(500 * time.Millisecond)
+		if conn, err := net.Dial("unix", socketPath); err == nil {
+			return conn, nil
+		}
+	}
 	// DO NOT MERGE diagnostics: try straight away, as in #9720.
 	if os.Getenv("GW_DIAG_CONNECT_NOWAIT") == "1" {
 		if conn, err := net.Dial("unix", socketPath); err == nil {
