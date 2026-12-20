@@ -86,6 +86,7 @@ export default class PulseMessages extends Component {
   }
 
   unsubscribeFn = null;
+  subscriptionGeneration = 0;
 
   constructor(props) {
     super(props);
@@ -120,7 +121,7 @@ export default class PulseMessages extends Component {
     const previousClientId = prevProps.user?.credentials?.clientId;
     const clientId = this.props.user?.credentials?.clientId;
 
-    if (this.state.listening && previousClientId !== clientId) {
+    if (this.unsubscribeFn && previousClientId !== clientId) {
       this.handleStopListening();
     }
   }
@@ -162,16 +163,26 @@ export default class PulseMessages extends Component {
     // Tear down any previous (possibly still reconnecting) subscription first
     // so clicking Start during an outage cannot leave two live listeners.
     this.unsubscribe();
+    const generation = this.subscriptionGeneration;
     this.setState({ listening: true, error: null });
 
     this.unsubscribeFn = subscribeToPulseMessages(this.state.bindings, {
       onMessage: message => {
+        if (generation !== this.subscriptionGeneration) {
+          return;
+        }
         this.addMessage(message);
       },
       onError: error => {
+        if (generation !== this.subscriptionGeneration) {
+          return;
+        }
         this.setState({ error, listening: false });
       },
       onRecovered: () => {
+        if (generation !== this.subscriptionGeneration) {
+          return;
+        }
         this.setState({ error: null, listening: true });
       },
       getCredentials: this.props.getCredentials,
@@ -213,6 +224,7 @@ export default class PulseMessages extends Component {
   }
 
   unsubscribe() {
+    this.subscriptionGeneration += 1;
     if (this.unsubscribeFn) {
       this.unsubscribeFn();
       this.unsubscribeFn = null;

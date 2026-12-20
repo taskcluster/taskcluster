@@ -28,7 +28,6 @@ vi.mock('../../utils/exchangesList', () => ({
 }));
 
 const auth = {
-  user: null,
   getCredentials: vi.fn().mockResolvedValue(undefined),
   authorize: vi.fn(),
   unauthorize: vi.fn(),
@@ -36,22 +35,34 @@ const auth = {
 
 const bindings = [{ exchange: 'exchange/foo/v1/thing', pattern: '#' }];
 
-const renderPage = async () => {
-  const result = render(
-    <HelmetProvider>
-      <MemoryRouter keyLength={0}>
-        <AuthContext.Provider value={auth}>
-          <PulseMessages
-            location={{ search: `?${stringify({ bindings })}` }}
-            history={{ replace: vi.fn() }}
-          />
-        </AuthContext.Provider>
-      </MemoryRouter>
-    </HelmetProvider>
-  );
+const makeUser = (clientId, accessToken = 'token') => ({
+  credentials: { clientId, accessToken },
+});
+
+const page = user => (
+  <HelmetProvider>
+    <MemoryRouter keyLength={0}>
+      <AuthContext.Provider value={{ ...auth, user }}>
+        <PulseMessages
+          location={{ search: `?${stringify({ bindings })}` }}
+          history={{ replace: vi.fn() }}
+        />
+      </AuthContext.Provider>
+    </MemoryRouter>
+  </HelmetProvider>
+);
+
+const renderPage = async (user = null) => {
+  const result = render(page(user));
 
   await act(async () => {});
-  return result;
+  return {
+    ...result,
+    rerenderPage: async nextUser => {
+      result.rerender(page(nextUser));
+      await act(async () => {});
+    },
+  };
 };
 
 beforeEach(() => {
@@ -119,6 +130,116 @@ describe('PulseMessages', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Stop Listening' }));
 
     expect(teardowns[0]).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByRole('button', { name: 'Start Listening' })
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Stop Listening' })).toBeNull();
+  });
+  it('stops listening when the user signs out while listening normally', async () => {
+    const { rerenderPage } = await renderPage(makeUser('client-1'));
+    fireEvent.click(screen.getByRole('button', { name: 'Start Listening' }));
+    expect(teardowns[0]).not.toHaveBeenCalled();
+
+    await rerenderPage(null);
+
+    expect(teardowns[0]).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByRole('button', { name: 'Start Listening' })
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Stop Listening' })).toBeNull();
+  });
+
+  it('stops a reconnecting listener when the user signs out after an error', async () => {
+    const { rerenderPage } = await renderPage(makeUser('client-1'));
+    fireEvent.click(screen.getByRole('button', { name: 'Start Listening' }));
+    const handlers = handlersList[0];
+    act(() => {
+      handlers.onError(new Error('WebSocket closed unexpectedly (code 1006)'));
+    });
+    expect(
+      screen.getByRole('button', { name: 'Start Listening' })
+    ).toBeTruthy();
+    expect(teardowns[0]).not.toHaveBeenCalled();
+
+    await rerenderPage(null);
+
+    expect(teardowns[0]).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByRole('button', { name: 'Start Listening' })
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Stop Listening' })).toBeNull();
+  });
+
+  it('stops a reconnecting listener when another user signs in after an error', async () => {
+    const { rerenderPage } = await renderPage(makeUser('client-1'));
+    fireEvent.click(screen.getByRole('button', { name: 'Start Listening' }));
+    const handlers = handlersList[0];
+    act(() => {
+      handlers.onError(new Error('WebSocket connection error'));
+    });
+
+    await rerenderPage(makeUser('client-2'));
+
+    expect(teardowns[0]).toHaveBeenCalledTimes(1);
+    // A callback arriving late from the stopped listener must not restart UI.
+    act(() => {
+      handlers.onRecovered();
+    });
+    expect(
+      screen.getByRole('button', { name: 'Start Listening' })
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Stop Listening' })).toBeNull();
+  });
+
+  it('keeps the subscription on a credential refresh for the same client', async () => {
+    const { rerenderPage } = await renderPage(
+      makeUser('client-1', 'old-token')
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Start Listening' }));
+    const handlers = handlersList[0];
+
+    await rerenderPage(makeUser('client-1', 'new-token'));
+
+    expect(teardowns[0]).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Stop Listening' })).toBeTruthy();
+
+    // The same holds while an error is shown and the listener is reconnecting.
+    act(() => {
+      handlers.onError(new Error('WebSocket connection error'));
+    });
+    await rerenderPage(makeUser('client-1', 'newer-token'));
+    expect(teardowns[0]).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole('button', { name: 'Start Listening' })
+    ).toBeTruthy();
+  });
+
+  it('does nothing on a user change when no subscription is active', async () => {
+    const { rerenderPage } = await renderPage(makeUser('client-1'));
+
+    await rerenderPage(null);
+
+    expect(subscribeMock).not.toHaveBeenCalled();
+    expect(teardowns).toHaveLength(0);
+    expect(
+      screen.getByRole('button', { name: 'Start Listening' })
+    ).toBeTruthy();
+  });
+
+  it('ignores a late recovery callback after stopping on sign-out', async () => {
+    const { rerenderPage } = await renderPage(makeUser('client-1'));
+    fireEvent.click(screen.getByRole('button', { name: 'Start Listening' }));
+    const handlers = handlersList[0];
+    act(() => {
+      handlers.onError(new Error('WebSocket connection error'));
+    });
+
+    await rerenderPage(null);
+    expect(teardowns[0]).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      handlers.onRecovered();
+    });
     expect(
       screen.getByRole('button', { name: 'Start Listening' })
     ).toBeTruthy();
