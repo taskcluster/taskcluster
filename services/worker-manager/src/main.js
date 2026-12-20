@@ -234,13 +234,9 @@ const load = loader(
     azureProviderIds: {
       requires: ['providers'],
       setup: async ({ providers }) => {
-        const azureIds = [];
-        providers.forAll(provider => {
-          if (provider.providerType === 'azure') {
-            azureIds.push(provider.providerId);
-          }
-        });
-        return azureIds.join(',');
+        // include providers whose setup failed, so that workerScanner and
+        // workerScannerAzure never both (or neither) scan a provider's workers
+        return providers.providerIdsOfType('azure').join(',');
       },
     },
 
