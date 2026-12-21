@@ -83,7 +83,7 @@ suite(testing.suiteName(), () => {
             worker_pool_id_in,
             after_worker_id_in,
           }) => (after_worker_id_in ? [] : workers.filter(row => row.worker_pool_id === worker_pool_id_in)),
-          get_worker_pool_error_launch_configs: async () => [],
+          get_worker_pool_error_launch_configs_2: async () => [],
         },
       },
     });

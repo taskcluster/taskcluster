@@ -3692,7 +3692,7 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
       assert.equal(error.kind, 'arm-deployment-error');
       assert.equal(error.description, 'Deployment failed');
       assert.equal(error.extra.code, 'DeploymentFailed');
-      assert.deepEqual(await helper.db.fns.get_worker_pool_error_codes(workerPoolId), [
+      assert.deepEqual(await helper.db.fns.get_worker_pool_error_codes_2(workerPoolId, null, null), [
         { code: 'DeploymentFailed', count: 1 },
       ]);
       helper.assertPulseMessage(
@@ -3758,7 +3758,7 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
 
       const [error] = await helper.db.fns.get_worker_pool_errors_for_worker_pool2(null, null, null, null, null);
       assert.equal(error.extra.code, 'QuotaExceeded');
-      assert.deepEqual(await helper.db.fns.get_worker_pool_error_codes(workerPoolId), [
+      assert.deepEqual(await helper.db.fns.get_worker_pool_error_codes_2(workerPoolId, null, null), [
         { code: 'QuotaExceeded', count: 1 },
       ]);
       helper.assertPulseMessage(
