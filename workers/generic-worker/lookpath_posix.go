@@ -53,6 +53,16 @@ func resolveProgramAsTaskUser(c *exec.Cmd, pd *process.PlatformData, abort <-cha
 	if filepath.Base(name) != name {
 		return
 	}
+	// DO NOT MERGE diagnostics: look the program up as root, as before the
+	// lookup as the task user was added.
+	if os.Getenv("GW_DIAG_NO_LOOKUP") == "1" {
+		lp, err := exec.LookPath(name)
+		if lp != "" {
+			c.Path = lp
+		}
+		c.Err = err
+		return
+	}
 	lp, err := lookUpProgramAsTaskUser(name, c.Env, c.Dir, pd, abort)
 	if lp != "" {
 		c.Path = lp
