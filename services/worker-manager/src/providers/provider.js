@@ -47,6 +47,9 @@ import { WeightedRandomConfig } from '../launch-config-selector.js';
  * `attached` is set for disks, NICs and IPs.
  */
 
+const durationSeconds = (startMs, endMs) =>
+  Number.isFinite(startMs) && Number.isFinite(endMs) && endMs >= startMs ? (endMs - startMs) / 1000 : null;
+
 /**
  * The parent class for all providers.
  *
@@ -270,15 +273,21 @@ export class Provider {
    */
   async onWorkerStopped({ worker, reason }) {
     const now = Date.now();
+    const stateAtEvent = worker.state;
     const created = worker.created?.getTime?.();
+    const stoppedAtMs = await this._ensureTerminalTimestamp(worker, 'stoppedAt');
     const lifecycle = Provider.getWorkerManagerData(worker);
     const registeredAt = Provider.timestampToMs(lifecycle?.registeredAt);
+    const removedAtMs = Provider.timestampToMs(lifecycle?.removedAt);
     const extraLog = {
       reason,
       workerAge: Number.isFinite(created) ? (now - created) / 1000 : null,
-      runningDuration: Number.isFinite(registeredAt) ? (now - registeredAt) / 1000 : null,
+      // If no removal request was observed (e.g. the provider discovered the
+      // instance gone out-of-band), the running segment ends at the stop time.
+      runningDuration: durationSeconds(registeredAt, removedAtMs ?? stoppedAtMs),
+      deprovisionDuration: durationSeconds(removedAtMs, stoppedAtMs),
     };
-    return this._onWorkerEvent({ worker, event: 'workerStopped', extraLog, extraPublish: { reason } });
+    return this._onWorkerEvent({ worker, event: 'workerStopped', extraLog, extraPublish: { reason }, stateAtEvent });
   }
 
   /**
@@ -288,19 +297,25 @@ export class Provider {
    */
   async onWorkerRemoved({ worker, reason = 'unknown' }) {
     const now = Date.now();
+    const stateAtEvent = worker.state;
     const created = worker.created?.getTime?.();
+    const removedAtMs = await this._ensureTerminalTimestamp(worker, 'removedAt');
     const lifecycle = Provider.getWorkerManagerData(worker);
     const registeredAt = Provider.timestampToMs(lifecycle?.registeredAt);
+    const stoppedAtMs = Provider.timestampToMs(lifecycle?.stoppedAt);
     const extraLog = {
       reason,
       workerAge: Number.isFinite(created) ? (now - created) / 1000 : null,
-      runningDuration: Number.isFinite(registeredAt) ? (now - registeredAt) / 1000 : null,
+      // If a stop was observed before removal (or legacy stoppedAt-only data),
+      // anchor the running segment at the stop time instead.
+      runningDuration: durationSeconds(registeredAt, removedAtMs ?? stoppedAtMs),
     };
     return this._onWorkerEvent({
       worker,
       event: 'workerRemoved',
       extraLog,
       extraPublish: { reason },
+      stateAtEvent,
     });
   }
 
@@ -310,8 +325,9 @@ export class Provider {
    * @param {String} options.event
    * @param {Object} [options.extraLog]
    * @param {Object} [options.extraPublish]
+   * @param {String} [options.stateAtEvent]
    */
-  async _onWorkerEvent({ worker, event, extraLog = {}, extraPublish = {} }) {
+  async _onWorkerEvent({ worker, event, extraLog = {}, extraPublish = {}, stateAtEvent }) {
     assert(['workerRequested', 'workerRunning', 'workerStopped', 'workerRemoved'].includes(event), 'unknown event');
     this.monitor.log[event]({
       workerPoolId: worker.workerPoolId,
@@ -333,7 +349,7 @@ export class Provider {
       ...extraPublish,
     });
 
-    await this._recordWorkerMetrics({ worker, event });
+    await this._recordWorkerMetrics({ worker, event, stateAtEvent });
   }
 
   /**
@@ -343,12 +359,13 @@ export class Provider {
    * @param {Object} options
    * @param {import('../data.js').Worker} options.worker
    * @param {String} options.event
+   * @param {String} [options.stateAtEvent]
    */
-  async _recordWorkerMetrics({ worker, event }) {
+  async _recordWorkerMetrics({ worker, event, stateAtEvent }) {
     if (event === 'workerRunning') {
       await this._recordWorkerRegistrationDuration(worker);
     } else if (event === 'workerRemoved' || event === 'workerStopped') {
-      await this._recordWorkerStopped(worker);
+      await this._recordWorkerStopped(worker, stateAtEvent);
     }
   }
 
@@ -365,9 +382,9 @@ export class Provider {
     }
 
     const now = Date.now();
-    const durationSeconds = (now - created) / 1000;
-    if (durationSeconds >= 0) {
-      this.monitor.metric.workerRegistrationDuration(durationSeconds, {
+    const seconds = (now - created) / 1000;
+    if (seconds >= 0) {
+      this.monitor.metric.workerRegistrationDuration(seconds, {
         workerPoolId: worker.workerPoolId,
         providerId: this.providerId,
         workerGroup: worker.workerGroup,
@@ -383,38 +400,54 @@ export class Provider {
   }
 
   /**
-   * Track worker lifetime
+   * Track worker lifetime. This runs for both terminal events (workerRemoved
+   * and workerStopped) via _recordWorkerMetrics; the `lifetimeRecorded` flag is
+   * its single-emission guard. The metric keeps its own semantics
+   * (registered -> first terminal event), independent of the log duration
+   * fields which are anchored at removedAt / stoppedAt.
+   *
+   * The flag is checked and set inside the `worker.update` callback so only
+   * the caller that actually sets it emits; the callback may rerun after an
+   * etag conflict, so the local outcome is recomputed on every attempt.
+   *
+   * Note: this does NOT write `stoppedAt` — that is captured by
+   * `_ensureTerminalTimestamp` on the stop path only. Writing it here would set
+   * it at remove time (the remove path also reaches this method) and later
+   * erase `deprovisionDuration` in `onWorkerStopped`.
    *
    * @param {import('../data.js').Worker} worker
+   * @param {String} [stateAtEvent] - worker state captured at event start
    **/
-  async _recordWorkerStopped(worker) {
+  async _recordWorkerStopped(worker, stateAtEvent = worker.state) {
     const lifecycle = Provider.getWorkerManagerData(worker);
-    if (lifecycle?.stoppedAt) {
+    if (lifecycle?.lifetimeRecorded) {
       return; // already recorded
     }
 
     const now = Date.now();
-    const registeredAt = Provider.timestampToMs(lifecycle?.registeredAt);
-    const currentState = worker.state; // Capture state before it changes
-
-    await worker.update(this.db, worker => {
-      const lifecycleData = Provider.ensureWorkerManagerData(worker);
-      if (!lifecycleData.stoppedAt) {
-        lifecycleData.stoppedAt = new Date(now).toJSON();
-        lifecycleData.previousState = currentState;
+    let recorded = false;
+    await worker.update(this.db, w => {
+      const lifecycleData = Provider.ensureWorkerManagerData(w);
+      recorded = !lifecycleData.lifetimeRecorded;
+      if (recorded) {
+        lifecycleData.lifetimeRecorded = true;
       }
     });
+    if (!recorded) {
+      return;
+    }
 
+    const registeredAt = Provider.timestampToMs(Provider.getWorkerManagerData(worker)?.registeredAt);
     if (Number.isFinite(registeredAt)) {
-      const durationSeconds = (now - registeredAt) / 1000;
-      if (durationSeconds >= 0) {
-        this.monitor.metric.workerLifetime(durationSeconds, {
+      const seconds = (now - registeredAt) / 1000;
+      if (seconds >= 0) {
+        this.monitor.metric.workerLifetime(seconds, {
           workerPoolId: worker.workerPoolId,
           providerId: this.providerId,
           workerGroup: worker.workerGroup,
         });
       }
-    } else if (currentState === Worker.states.REQUESTED) {
+    } else if (stateAtEvent === Worker.states.REQUESTED) {
       // Worker never made it to RUNNING state = registration failure
       this.monitor.metric.workerRegistrationFailure(1, {
         workerPoolId: worker.workerPoolId,
@@ -422,6 +455,73 @@ export class Provider {
         workerGroup: worker.workerGroup,
       });
     }
+  }
+
+  /**
+   * Persist a set-once terminal lifecycle timestamp (`stoppedAt` or `removedAt`)
+   * and return its ms value (or null for removedAt if a stop was already
+   * observed). The read-compare-write runs inside the `worker.update` callback
+   * (optimistic etag-guarded update + retry on stale), and the value is
+   * re-read from the refreshed worker afterwards, so concurrent terminal
+   * events converge on the winner's persisted timestamp. (INV-2/INV-5)
+   *
+   * `stoppedAt` captures `previousState` on first write and marks a fresh row
+   * as not-yet-lifetime-recorded so a retry after a failed log/publish is not
+   * mistaken for legacy data. Legacy stoppedAt-only rows (no `lifetimeRecorded`
+   * own property) are treated as already recorded. `removedAt` is never written
+   * after an observed `stoppedAt`, which would make deprovisionDuration
+   * negative.
+   *
+   * @param {import('../data.js').Worker} worker
+   * @param {'stoppedAt' | 'removedAt'} field
+   * @returns {Promise<number | null>}
+   */
+  async _ensureTerminalTimestamp(worker, field) {
+    const isStop = field === 'stoppedAt';
+    const lifecycle = Provider.getWorkerManagerData(worker);
+    const valueMs = Provider.timestampToMs(lifecycle?.[field]);
+    const isLegacy = lifecycle && !Object.hasOwn(lifecycle, 'lifetimeRecorded');
+
+    if (Number.isFinite(valueMs)) {
+      if (isStop && isLegacy) {
+        await this._markLifetimeRecordedIfLegacy(worker);
+      }
+      return valueMs;
+    }
+
+    if (!isStop && Number.isFinite(Provider.timestampToMs(lifecycle?.stoppedAt))) {
+      if (isLegacy) {
+        await this._markLifetimeRecordedIfLegacy(worker);
+      }
+      return null;
+    }
+
+    const now = Date.now();
+    const currentState = worker.state;
+    await worker.update(this.db, w => {
+      const d = Provider.ensureWorkerManagerData(w);
+      if (d[field] || (!isStop && d.stoppedAt)) {
+        return;
+      }
+      d[field] = new Date(now).toJSON();
+      if (isStop) {
+        d.previousState = currentState;
+        if (!Object.hasOwn(d, 'lifetimeRecorded')) {
+          d.lifetimeRecorded = false;
+        }
+      }
+    });
+    return Provider.timestampToMs(Provider.getWorkerManagerData(worker)?.[field]) ?? (isStop ? now : null);
+  }
+
+  /** @param {import('../data.js').Worker} worker */
+  async _markLifetimeRecordedIfLegacy(worker) {
+    await worker.update(this.db, w => {
+      const d = Provider.ensureWorkerManagerData(w);
+      if (!Object.hasOwn(d, 'lifetimeRecorded')) {
+        d.lifetimeRecorded = true;
+      }
+    });
   }
 
   /**
