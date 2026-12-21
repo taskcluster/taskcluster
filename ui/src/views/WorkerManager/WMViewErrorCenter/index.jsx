@@ -1,6 +1,6 @@
 import React, { Component } from 'react';
 import { WorkerManager } from '@taskcluster/client-web';
-import { TableRow, TableCell, Typography } from '@mui/material';
+import { TableRow, TableCell, Typography, Box, Button } from '@mui/material';
 import MessageAlertIcon from 'mdi-react/MessageAlertIcon';
 import LinkIcon from 'mdi-react/LinkIcon';
 import Spinner from '../../../components/Spinner';
@@ -11,6 +11,7 @@ import DataTable from '../../../components/DataTable';
 import Link from '../../../utils/Link';
 import TableCellItem from '../../../components/TableCellItem';
 import Breadcrumbs from '../../../components/Breadcrumbs';
+import DatePicker from '../../../components/DatePicker';
 import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 
 @withTaskclusterClient
@@ -19,10 +20,19 @@ export default class WMViewErrorCenter extends Component {
     loading: true,
     error: null,
     stats: null,
+    from: null,
+    to: null,
   };
+
+  // Guards against out-of-order responses when the range changes.
+  statsRequestId = 0;
 
   componentDidMount() {
     this.loadErrorStats();
+  }
+
+  componentWillUnmount() {
+    this.statsRequestId++;
   }
 
   get workerManagerClient() {
@@ -30,20 +40,54 @@ export default class WMViewErrorCenter extends Component {
   }
 
   loadErrorStats = async () => {
+    const requestId = ++this.statsRequestId;
+    const { from, to } = this.state;
+
     this.setState({ loading: true });
 
     try {
       // No workerPoolId: one request covering every pool, keyed by pool id.
-      const stats = await this.workerManagerClient.workerPoolErrorStats();
+      const stats =
+        from || to
+          ? await this.workerManagerClient.workerPoolErrorStats({
+              ...(from ? { from } : {}),
+              ...(to ? { to } : {}),
+            })
+          : await this.workerManagerClient.workerPoolErrorStats();
+
+      if (requestId !== this.statsRequestId) {
+        return;
+      }
 
       this.setState({ stats, loading: false, error: null });
     } catch (error) {
+      if (requestId !== this.statsRequestId) {
+        return;
+      }
+
       this.setState({ loading: false, error });
     }
   };
 
+  handleFromChange = date => {
+    const from = date ? date.toISOString() : null;
+
+    this.setState({ from }, this.loadErrorStats);
+  };
+
+  handleToChange = date => {
+    const to = date ? date.toISOString() : null;
+
+    this.setState({ to }, this.loadErrorStats);
+  };
+
+  handleClearRange = () => {
+    this.setState({ from: null, to: null }, this.loadErrorStats);
+  };
+
   render() {
-    const { loading, error, stats } = this.state;
+    const { loading, error, stats, from, to } = this.state;
+    const hasCustomRange = !!(from || to);
     const items =
       !loading && !error
         ? Object.entries(stats?.totals?.workerPool ?? {}).map(
@@ -70,14 +114,46 @@ export default class WMViewErrorCenter extends Component {
           </Breadcrumbs>
         </div>
 
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 2,
+            marginBottom: 2,
+            flexWrap: 'wrap',
+          }}>
+          <DatePicker
+            label="From"
+            value={from ? new Date(from) : null}
+            onChange={this.handleFromChange}
+          />
+          <DatePicker
+            label="To"
+            value={to ? new Date(to) : null}
+            onChange={this.handleToChange}
+          />
+          {hasCustomRange && (
+            <Button
+              variant="outlined"
+              size="small"
+              onClick={this.handleClearRange}>
+              Clear range
+            </Button>
+          )}
+        </Box>
+
         {loading && <Spinner loading />}
 
         {!error && !loading && (
           <React.Fragment>
-            <WorkerManagerErrorsSummary stats={stats} loading={loading} />
+            <WorkerManagerErrorsSummary
+              stats={stats}
+              loading={loading}
+              customRange={hasCustomRange}
+            />
 
             <Typography variant="h6" gutterBottom>
-              Errors by Worker Pool (last 7 days)
+              {`Errors by Worker Pool (${hasCustomRange ? 'selected range' : 'last 7 days'})`}
             </Typography>
 
             <DataTable
