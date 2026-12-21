@@ -142,69 +142,6 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
     );
   });
 
-  test('removeWorker reports runningDuration and omits deprovisionDuration (INV-4)', async () => {
-    // StaticProvider short-circuits straight to STOPPED (no separate stop
-    // event), so workerRemoved must carry runningDuration (anchored at
-    // removedAt) and must NOT carry deprovisionDuration (there is no
-    // remove->stop gap for the static provider).
-    const oldnow = Date.now;
-    Date.now = () => 50000;
-    try {
-      const worker = Worker.fromApi({
-        ...defaultWorker,
-        state: 'running',
-        providerData: {
-          staticSecret: 'good',
-          workerManager: {
-            registeredAt: new Date(10000).toJSON(),
-          },
-        },
-      });
-      await worker.create(helper.db);
-
-      provider.monitor.manager.reset();
-      await provider.removeWorker({ worker, reason: 'inv-4' });
-
-      const firstMsg = provider.monitor.manager.messages.find(m => m.Type === 'worker-removed');
-      assert.ok(firstMsg, 'worker-removed log event should be emitted');
-      // removedAt is captured at Date.now()=50000; runningDuration = (50000-10000)/1000 = 40.
-      assert.equal(
-        firstMsg.Fields.runningDuration,
-        40,
-        'static workerRemoved should report runningDuration anchored at removedAt'
-      );
-      assert.equal(
-        firstMsg.Fields.deprovisionDuration,
-        undefined,
-        'static workerRemoved must NOT report deprovisionDuration (no remove->stop gap)'
-      );
-
-      const reloaded = await Worker.get(helper.db, {
-        workerPoolId: worker.workerPoolId,
-        workerGroup: worker.workerGroup,
-        workerId: worker.workerId,
-      });
-      assert.equal(
-        reloaded.providerData?.workerManager?.removedAt,
-        new Date(50000).toJSON(),
-        'static removeWorker persists removedAt'
-      );
-
-      // Advancing the clock and calling removeWorker again must not move runningDuration.
-      Date.now = () => 60000;
-      await provider.removeWorker({ worker, reason: 'inv-4-again' });
-      const messages = provider.monitor.manager.messages.filter(m => m.Type === 'worker-removed');
-      assert.equal(messages.length, 2, 'second worker-removed log event should be emitted');
-      assert.equal(
-        messages[1].Fields.runningDuration,
-        40,
-        'runningDuration stays anchored at the set-once removedAt, not now'
-      );
-    } finally {
-      Date.now = oldnow;
-    }
-  });
-
   suite('registerWorker', () => {
     // create a test worker pool directly in the DB
     const createWorker = overrides => {

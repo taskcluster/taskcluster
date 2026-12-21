@@ -47,6 +47,9 @@ import { WeightedRandomConfig } from '../launch-config-selector.js';
  * `attached` is set for disks, NICs and IPs.
  */
 
+const durationSeconds = (startMs, endMs) =>
+  Number.isFinite(startMs) && Number.isFinite(endMs) && endMs >= startMs ? (endMs - startMs) / 1000 : null;
+
 /**
  * The parent class for all providers.
  *
@@ -272,27 +275,17 @@ export class Provider {
     const now = Date.now();
     const stateAtEvent = worker.state;
     const created = worker.created?.getTime?.();
+    const stoppedAtMs = await this._ensureTerminalTimestamp(worker, 'stoppedAt');
     const lifecycle = Provider.getWorkerManagerData(worker);
     const registeredAt = Provider.timestampToMs(lifecycle?.registeredAt);
-    // Capture the set-once stoppedAt BEFORE building the log fields so that
-    // deprovisionDuration is non-null in the authoritative workerStopped log
-    // (stoppedAt is persisted here, not by the post-log _recordWorkerStopped).
-    const stoppedAtMs = await this._ensureStoppedAt(worker);
-    const removedAtMs = Provider.timestampToMs(Provider.getWorkerManagerData(worker)?.removedAt);
-    // If no removal request was observed (e.g. the provider discovered the
-    // instance gone out-of-band), the running segment ends at the stop time.
-    const runningEndMs = Number.isFinite(removedAtMs) ? removedAtMs : stoppedAtMs;
+    const removedAtMs = Provider.timestampToMs(lifecycle?.removedAt);
     const extraLog = {
       reason,
       workerAge: Number.isFinite(created) ? (now - created) / 1000 : null,
-      runningDuration:
-        Number.isFinite(runningEndMs) && Number.isFinite(registeredAt) && runningEndMs >= registeredAt
-          ? (runningEndMs - registeredAt) / 1000
-          : null,
-      deprovisionDuration:
-        Number.isFinite(stoppedAtMs) && Number.isFinite(removedAtMs) && stoppedAtMs >= removedAtMs
-          ? (stoppedAtMs - removedAtMs) / 1000
-          : null,
+      // If no removal request was observed (e.g. the provider discovered the
+      // instance gone out-of-band), the running segment ends at the stop time.
+      runningDuration: durationSeconds(registeredAt, removedAtMs ?? stoppedAtMs),
+      deprovisionDuration: durationSeconds(removedAtMs, stoppedAtMs),
     };
     return this._onWorkerEvent({ worker, event: 'workerStopped', extraLog, extraPublish: { reason }, stateAtEvent });
   }
@@ -306,21 +299,16 @@ export class Provider {
     const now = Date.now();
     const stateAtEvent = worker.state;
     const created = worker.created?.getTime?.();
-    const registeredAt = Provider.timestampToMs(Provider.getWorkerManagerData(worker)?.registeredAt);
-    // Capture the set-once removedAt BEFORE building the log fields so that
-    // runningDuration is anchored at the persisted (race-safe) removal time.
-    const removedAtMs = await this._ensureRemovedAt(worker);
-    const stoppedAtMs = Provider.timestampToMs(Provider.getWorkerManagerData(worker)?.stoppedAt);
-    // If a stop was observed before removal (or legacy stoppedAt-only data),
-    // anchor the running segment at the stop time instead.
-    const runningEndMs = Number.isFinite(removedAtMs) ? removedAtMs : stoppedAtMs;
+    const removedAtMs = await this._ensureTerminalTimestamp(worker, 'removedAt');
+    const lifecycle = Provider.getWorkerManagerData(worker);
+    const registeredAt = Provider.timestampToMs(lifecycle?.registeredAt);
+    const stoppedAtMs = Provider.timestampToMs(lifecycle?.stoppedAt);
     const extraLog = {
       reason,
       workerAge: Number.isFinite(created) ? (now - created) / 1000 : null,
-      runningDuration:
-        Number.isFinite(runningEndMs) && Number.isFinite(registeredAt) && runningEndMs >= registeredAt
-          ? (runningEndMs - registeredAt) / 1000
-          : null,
+      // If a stop was observed before removal (or legacy stoppedAt-only data),
+      // anchor the running segment at the stop time instead.
+      runningDuration: durationSeconds(registeredAt, removedAtMs ?? stoppedAtMs),
     };
     return this._onWorkerEvent({
       worker,
@@ -394,9 +382,9 @@ export class Provider {
     }
 
     const now = Date.now();
-    const durationSeconds = (now - created) / 1000;
-    if (durationSeconds >= 0) {
-      this.monitor.metric.workerRegistrationDuration(durationSeconds, {
+    const seconds = (now - created) / 1000;
+    if (seconds >= 0) {
+      this.monitor.metric.workerRegistrationDuration(seconds, {
         workerPoolId: worker.workerPoolId,
         providerId: this.providerId,
         workerGroup: worker.workerGroup,
@@ -418,10 +406,14 @@ export class Provider {
    * (registered -> first terminal event), independent of the log duration
    * fields which are anchored at removedAt / stoppedAt.
    *
+   * The flag is checked and set inside the `worker.update` callback so only
+   * the caller that actually sets it emits; the callback may rerun after an
+   * etag conflict, so the local outcome is recomputed on every attempt.
+   *
    * Note: this does NOT write `stoppedAt` — that is captured by
-   * `_ensureStoppedAt` on the stop path only. Writing it here would set it at
-   * remove time (the remove path also reaches this method) and later erase
-   * `deprovisionDuration` in `onWorkerStopped`.
+   * `_ensureTerminalTimestamp` on the stop path only. Writing it here would set
+   * it at remove time (the remove path also reaches this method) and later
+   * erase `deprovisionDuration` in `onWorkerStopped`.
    *
    * @param {import('../data.js').Worker} worker
    * @param {String} [stateAtEvent] - worker state captured at event start
@@ -433,17 +425,23 @@ export class Provider {
     }
 
     const now = Date.now();
-    const registeredAt = Provider.timestampToMs(lifecycle?.registeredAt);
-
-    await worker.update(this.db, worker => {
-      const lifecycleData = Provider.ensureWorkerManagerData(worker);
-      lifecycleData.lifetimeRecorded = true;
+    let recorded = false;
+    await worker.update(this.db, w => {
+      const lifecycleData = Provider.ensureWorkerManagerData(w);
+      recorded = !lifecycleData.lifetimeRecorded;
+      if (recorded) {
+        lifecycleData.lifetimeRecorded = true;
+      }
     });
+    if (!recorded) {
+      return;
+    }
 
+    const registeredAt = Provider.timestampToMs(Provider.getWorkerManagerData(worker)?.registeredAt);
     if (Number.isFinite(registeredAt)) {
-      const durationSeconds = (now - registeredAt) / 1000;
-      if (durationSeconds >= 0) {
-        this.monitor.metric.workerLifetime(durationSeconds, {
+      const seconds = (now - registeredAt) / 1000;
+      if (seconds >= 0) {
+        this.monitor.metric.workerLifetime(seconds, {
           workerPoolId: worker.workerPoolId,
           providerId: this.providerId,
           workerGroup: worker.workerGroup,
@@ -460,98 +458,70 @@ export class Provider {
   }
 
   /**
-   * Persist `removedAt` (write-once) on the removal path and return its ms
-   * timestamp (or null if a stop was already observed first). The
-   * read-compare-write happens inside the `worker.update` callback (optimistic
-   * concurrency: etag-guarded UPDATE + retry on stale), and the value is
-   * re-read from the persisted state AFTER the update, so two concurrent
-   * terminal events cannot each emit a different "first" removal time — the
-   * loser reloads the winner's value and re-reads it. (INV-2/INV-5)
+   * Persist a set-once terminal lifecycle timestamp (`stoppedAt` or `removedAt`)
+   * and return its ms value (or null for removedAt if a stop was already
+   * observed). The read-compare-write runs inside the `worker.update` callback
+   * (optimistic etag-guarded update + retry on stale), and the value is
+   * re-read from the refreshed worker afterwards, so concurrent terminal
+   * events converge on the winner's persisted timestamp. (INV-2/INV-5)
+   *
+   * `stoppedAt` captures `previousState` on first write and marks a fresh row
+   * as not-yet-lifetime-recorded so a retry after a failed log/publish is not
+   * mistaken for legacy data. Legacy stoppedAt-only rows (no `lifetimeRecorded`
+   * own property) are treated as already recorded. `removedAt` is never written
+   * after an observed `stoppedAt`, which would make deprovisionDuration
+   * negative.
    *
    * @param {import('../data.js').Worker} worker
-   * @returns {Promise<number|null>}
+   * @param {'stoppedAt' | 'removedAt'} field
+   * @returns {Promise<number | null>}
    */
-  async _ensureRemovedAt(worker) {
+  async _ensureTerminalTimestamp(worker, field) {
+    const isStop = field === 'stoppedAt';
     const lifecycle = Provider.getWorkerManagerData(worker);
-    const stoppedAtMs = Provider.timestampToMs(lifecycle?.stoppedAt);
-    let removedAtMs = Provider.timestampToMs(lifecycle?.removedAt);
+    const valueMs = Provider.timestampToMs(lifecycle?.[field]);
+    const isLegacy = lifecycle && !Object.hasOwn(lifecycle, 'lifetimeRecorded');
 
-    if (!Number.isFinite(removedAtMs)) {
-      if (Number.isFinite(stoppedAtMs)) {
-        // A stop was already observed (legacy stoppedAt-only row or a
-        // stop-before-remove interleaving). Do not record removedAt after
-        // stoppedAt, which would make deprovisionDuration negative. Legacy
-        // rows wrote stoppedAt only after recording lifetime, so mark them
-        // recorded to avoid a second metric emission.
-        if (lifecycle && !Object.hasOwn(lifecycle, 'lifetimeRecorded')) {
-          await worker.update(this.db, w => {
-            const d = Provider.ensureWorkerManagerData(w);
-            if (!Object.hasOwn(d, 'lifetimeRecorded')) {
-              d.lifetimeRecorded = true;
-            }
-          });
-        }
-        return null;
+    if (Number.isFinite(valueMs)) {
+      if (isStop && isLegacy) {
+        await this._markLifetimeRecordedIfLegacy(worker);
       }
-
-      const now = Date.now();
-      await worker.update(this.db, w => {
-        const d = Provider.ensureWorkerManagerData(w);
-        if (!d.removedAt && !d.stoppedAt) {
-          d.removedAt = new Date(now).toJSON();
-        }
-      });
-      // Re-read the persisted value: if a concurrent writer won, the update
-      // above was retried against the winner's data and returned it; this
-      // returns the winner's removedAt, not our local `now`. (INV-5)
-      removedAtMs = Provider.timestampToMs(Provider.getWorkerManagerData(worker)?.removedAt) ?? null;
+      return valueMs;
     }
-    return removedAtMs;
+
+    if (!isStop && Number.isFinite(Provider.timestampToMs(lifecycle?.stoppedAt))) {
+      if (isLegacy) {
+        await this._markLifetimeRecordedIfLegacy(worker);
+      }
+      return null;
+    }
+
+    const now = Date.now();
+    const currentState = worker.state;
+    await worker.update(this.db, w => {
+      const d = Provider.ensureWorkerManagerData(w);
+      if (d[field] || (!isStop && d.stoppedAt)) {
+        return;
+      }
+      d[field] = new Date(now).toJSON();
+      if (isStop) {
+        d.previousState = currentState;
+        if (!Object.hasOwn(d, 'lifetimeRecorded')) {
+          d.lifetimeRecorded = false;
+        }
+      }
+    });
+    return Provider.timestampToMs(Provider.getWorkerManagerData(worker)?.[field]) ?? (isStop ? now : null);
   }
 
-  /**
-   * Persist `stoppedAt` (write-once) on the stop path and return its ms
-   * timestamp, capturing the worker's state into `previousState` on first
-   * write. Same concurrency-safe shape as `_ensureRemovedAt`: read-compare-write
-   * inside `worker.update` + re-read of the persisted value after. Called by
-   * `onWorkerStopped` BEFORE building its log fields so that
-   * `deprovisionDuration` is non-null in the authoritative workerStopped log.
-   *
-   * @param {import('../data.js').Worker} worker
-   * @returns {Promise<number>}
-   */
-  async _ensureStoppedAt(worker) {
-    const lifecycle = Provider.getWorkerManagerData(worker);
-    let stoppedAtMs = Provider.timestampToMs(lifecycle?.stoppedAt);
-    if (!Number.isFinite(stoppedAtMs)) {
-      const now = Date.now();
-      const currentState = worker.state;
-      await worker.update(this.db, w => {
-        const d = Provider.ensureWorkerManagerData(w);
-        if (!d.stoppedAt) {
-          d.stoppedAt = new Date(now).toJSON();
-          d.previousState = currentState;
-          // Explicitly mark a fresh row as not yet lifetime-recorded, so a
-          // retry after a failed log/publish is not mistaken for legacy data.
-          if (!Object.hasOwn(d, 'lifetimeRecorded')) {
-            d.lifetimeRecorded = false;
-          }
-        }
-      });
-      // Re-read the persisted value (see _ensureRemovedAt). (INV-5)
-      stoppedAtMs = Provider.timestampToMs(Provider.getWorkerManagerData(worker)?.stoppedAt) ?? now;
-    } else if (lifecycle && !Object.hasOwn(lifecycle, 'lifetimeRecorded')) {
-      // Legacy providerData wrote stoppedAt only after recording lifetime;
-      // mark it recorded so a retried terminal event does not emit the
-      // metric a second time.
-      await worker.update(this.db, w => {
-        const d = Provider.ensureWorkerManagerData(w);
-        if (!Object.hasOwn(d, 'lifetimeRecorded')) {
-          d.lifetimeRecorded = true;
-        }
-      });
-    }
-    return stoppedAtMs;
+  /** @param {import('../data.js').Worker} worker */
+  async _markLifetimeRecordedIfLegacy(worker) {
+    await worker.update(this.db, w => {
+      const d = Provider.ensureWorkerManagerData(w);
+      if (!Object.hasOwn(d, 'lifetimeRecorded')) {
+        d.lifetimeRecorded = true;
+      }
+    });
   }
 
   /**
