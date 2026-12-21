@@ -204,10 +204,10 @@ When modifying service APIs:
 ## Important Constraints
 
 ### Requirements
-- Node version: 26.13.0 (use nvm; install corepack from npm, see `.corepack-version`)
+- Node version: use nvm with `.nvmrc`
 - Go version: go1.25.5 (use gvm) - only needed for `pnpm generate`
 - Postgres: 15
-- pnpm: version pinned by `packageManager` in package.json, run via corepack
+- pnpm: install with `npm install -g "pnpm@$(cat .pnpm-version)"`
 
 ### Database Notes
 - Test suites DROP and recreate the `public` schema
