@@ -8356,8 +8356,8 @@ begin
   FROM worker_pool_errors
   WHERE
     (worker_pool_id = worker_pool_id_in or worker_pool_id_in is null)
-    and (reported >= from_in or from_in is null)
-    and (reported <= to_in or to_in is null)
+    and reported >= COALESCE(from_in, '-infinity'::timestamptz)
+    and reported <= COALESCE(to_in, 'infinity'::timestamptz)
   GROUP BY worker_pool_errors.extra->>'code';
 end
 ```
@@ -8432,8 +8432,8 @@ begin
   FROM worker_pool_errors
   WHERE
     (worker_pool_errors.worker_pool_id = worker_pool_id_in or worker_pool_id_in is null)
-    and (reported >= from_in or from_in is null)
-    and (reported <= to_in or to_in is null)
+    and reported >= COALESCE(from_in, '-infinity'::timestamptz)
+    and reported <= COALESCE(to_in, 'infinity'::timestamptz)
   GROUP BY worker_pool_errors.worker_pool_id, worker_pool_errors.launch_config_id;
 end
 ```
@@ -8482,8 +8482,8 @@ begin
     FROM worker_pool_errors
     WHERE
       (worker_pool_id = worker_pool_id_in or worker_pool_id_in is null)
-      and (from_in is null or reported >= from_in)
-      and (to_in is null or reported <= to_in)
+      and reported >= COALESCE(from_in, '-infinity'::timestamptz)
+      and reported <= COALESCE(to_in, 'infinity'::timestamptz)
     GROUP BY day
   ) worker_pool_errors ON worker_pool_errors.day = days.day;
 end
@@ -8533,8 +8533,8 @@ begin
     FROM worker_pool_errors
     WHERE
       (worker_pool_id = worker_pool_id_in or worker_pool_id_in is null)
-      and (from_in is null or reported >= from_in)
-      and (to_in is null or reported <= to_in)
+      and reported >= COALESCE(from_in, '-infinity'::timestamptz)
+      and reported <= COALESCE(to_in, 'infinity'::timestamptz)
     GROUP BY hour
   ) worker_pool_errors ON worker_pool_errors.hour = hours.hour;
 end
@@ -8567,8 +8567,8 @@ begin
   FROM worker_pool_errors
   WHERE
     (worker_pool_id = worker_pool_id_in or worker_pool_id_in is null)
-    and (reported >= from_in or from_in is null)
-    and (reported <= to_in or to_in is null)
+    and reported >= COALESCE(from_in, '-infinity'::timestamptz)
+    and reported <= COALESCE(to_in, 'infinity'::timestamptz)
   GROUP BY worker_pool_errors.title;
 end
 ```
@@ -8599,8 +8599,8 @@ begin
   FROM worker_pool_errors
   WHERE
     (worker_pool_id = worker_pool_id_in or worker_pool_id_in is null)
-    and (reported >= from_in or from_in is null)
-    and (reported <= to_in or to_in is null)
+    and reported >= COALESCE(from_in, '-infinity'::timestamptz)
+    and reported <= COALESCE(to_in, 'infinity'::timestamptz)
   GROUP BY worker_pool_errors.worker_pool_id;
 end
 ```

@@ -288,7 +288,12 @@ export const generateDbTypes = async schema => {
    */
   const isArgOptional = (arg, body) => {
     const allowedNulls = ['page_size_in', 'page_offset_in'];
-    return allowedNulls.includes(arg) || body.includes(`${arg} is null`);
+    // COALESCE with a constant fallback (e.g. '-infinity'::timestamptz) also treats NULL as optional
+    return (
+      allowedNulls.includes(arg) ||
+      body.includes(`${arg} is null`) ||
+      new RegExp(`coalesce\\(\\s*${arg}\\s*,\\s*'[^']*'::`, 'i').test(body)
+    );
   };
 
   // Generate function signatures for each service

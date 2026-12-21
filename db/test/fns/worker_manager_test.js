@@ -563,6 +563,53 @@ suite(testing.suiteName(), () => {
       assert.equal(res.length, 1);
       assert.equal(res[0].code, 'c1');
     });
+
+    helper.dbTest('get_worker_pool_error_* - one-sided ranges', async db => {
+      const now = new Date();
+      const oldReported = new Date(now.getTime() - 3 * 60 * 60 * 1000);
+      const recentReported = new Date(now.getTime() - 60 * 60 * 1000);
+      const cut = new Date(now.getTime() - 2 * 60 * 60 * 1000);
+      await create_worker_pool_error(db, {
+        error_id: 'old',
+        worker_pool_id: 'wp/old',
+        reported: oldReported,
+        title: 'old',
+        extra: { code: 'old' },
+        launch_config_id: 'lc/old',
+      });
+      await create_worker_pool_error(db, {
+        error_id: 'recent',
+        worker_pool_id: 'wp/recent',
+        reported: recentReported,
+        title: 'recent',
+        extra: { code: 'recent' },
+        launch_config_id: 'lc/recent',
+      });
+
+      const sum = rows => rows.reduce((acc, row) => acc + row.count, 0);
+      for (const [from, to, expected] of [
+        [cut, null, 'recent'],
+        [null, cut, 'old'],
+      ]) {
+        const hourly = await db.fns.get_worker_pool_error_stats_hourly(null, from, to);
+        assert.equal(sum(hourly), 1);
+        const daily = await db.fns.get_worker_pool_error_stats_daily(null, from, to);
+        assert.equal(sum(daily), 1);
+        const titles = await db.fns.get_worker_pool_error_titles_2(null, from, to);
+        assert.deepEqual(titles, [{ title: expected, count: 1 }]);
+        const codes = await db.fns.get_worker_pool_error_codes_2(null, from, to);
+        assert.deepEqual(codes, [{ code: expected, count: 1 }]);
+        const pools = await db.fns.get_worker_pool_error_worker_pools_2(null, from, to);
+        assert.deepEqual(pools, [{ worker_pool: `wp/${expected}`, count: 1 }]);
+        const configs = await db.fns.get_worker_pool_error_launch_configs_2(null, from, to);
+        assert.deepEqual(configs, [{ worker_pool: `wp/${expected}`, launch_config_id: `lc/${expected}`, count: 1 }]);
+      }
+
+      const allPools = await db.fns.get_worker_pool_error_worker_pools_2(null, null, null);
+      assert.equal(allPools.length, 2);
+      const allConfigs = await db.fns.get_worker_pool_error_launch_configs_2(null, null, null);
+      assert.equal(allConfigs.length, 2);
+    });
   });
 
   suite(`${testing.suiteName()} - workers`, () => {
