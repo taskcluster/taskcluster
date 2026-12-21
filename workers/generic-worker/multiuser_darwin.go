@@ -163,7 +163,6 @@ func launchAgent() error {
 }
 
 func handleConnection(conn net.Conn) {
-	log.Print("Handling connection")
 	defer conn.Close()
 
 	var oobn int
@@ -212,15 +211,12 @@ func handleConnection(conn net.Conn) {
 	}
 
 	handshakeMsg := handshakeBuf[:n]
-	log.Printf("Received handshake: %v", string(handshakeMsg))
 
 	var handshake process.FDHandshake
 	err = json.Unmarshal(handshakeMsg, &handshake)
 	if err != nil {
 		return
 	}
-
-	log.Printf("Handshake: expecting %d FDs and %d byte payload", handshake.NumFDs, handshake.PayloadSize)
 
 	msgs, err = unix.ParseSocketControlMessage(oob[:oobn])
 	if err != nil {
@@ -230,7 +226,6 @@ func handleConnection(conn net.Conn) {
 	if err != nil {
 		return
 	}
-	log.Printf("Received FDs: %#v", fds)
 
 	if len(fds) != handshake.NumFDs {
 		err = fmt.Errorf("handshake mismatch: expected %d FDs, got %d", handshake.NumFDs, len(fds))
@@ -246,16 +241,12 @@ func handleConnection(conn net.Conn) {
 		return
 	}
 
-	log.Print("Sent ACK, waiting for payload")
-
 	// Phase 3: Receive full command request via ReadFrame
 	payloadBytes, err := process.ReadFrame(conn)
 	if err != nil {
 		err = fmt.Errorf("failed to read command request frame: %w", err)
 		return
 	}
-
-	log.Printf("Received command request payload: %d bytes", len(payloadBytes))
 
 	if len(payloadBytes) != handshake.PayloadSize {
 		err = fmt.Errorf("payload size mismatch: expected %d bytes, got %d", handshake.PayloadSize, len(payloadBytes))
@@ -267,8 +258,6 @@ func handleConnection(conn net.Conn) {
 	if err != nil {
 		return
 	}
-
-	log.Print("Post-unmarshal")
 
 	cmd := exec.Command(request.Path, request.Args[1:]...)
 	cmd.Dir = request.Dir
@@ -293,9 +282,7 @@ func handleConnection(conn net.Conn) {
 	if request.Stderr {
 		stderr := os.NewFile(uintptr(fds[fdIndex]), "stderr")
 		cmd.Stderr = stderr
-		fdIndex++
 	}
-	log.Printf("Created %d file descriptors", fdIndex)
 
 	started := time.Now()
 	// defer function to return response, so even if we exit early due to an error, a response is sent
@@ -314,7 +301,7 @@ func handleConnection(conn net.Conn) {
 	pidMsg, _ := json.Marshal(*r)
 	_ = process.WriteFrame(conn, pidMsg)
 
-	log.Printf("Started command: %s with PID %d\n", request.Path, cmd.Process.Pid)
+	log.Printf("Started command %q in %s (PID %d)", request.Args, request.Dir, cmd.Process.Pid)
 
 	exitErr := make(chan error)
 	// wait for command to complete in separate go routine, so that later we

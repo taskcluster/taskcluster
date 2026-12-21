@@ -3,7 +3,6 @@ package process
 import (
 	"fmt"
 	"io"
-	"log"
 	"os/exec"
 	"syscall"
 	"time"
@@ -47,7 +46,6 @@ type (
 //	-3 it could not be established what happened
 //	-4 if process was aborted
 func (r *Result) SetExitCode() {
-	log.Print("Setting exit code")
 	c := func() int {
 		if r.Aborted {
 			return -4
