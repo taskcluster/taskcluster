@@ -777,14 +777,18 @@ func mountIndexedArtifact(t *testing.T, namespace string, destFile string) strin
 	return submitAndAssert(t, td, payload, "completed", "completed")
 }
 
-// dockerExecutableForTests returns the absolute path of docker found in PATH,
-// or /usr/bin/docker if it isn't found, since the worker requires an
-// absolute dockerExecutable when d2g is enabled.
+// dockerExecutableForTests returns the absolute path of docker found in PATH.
+// If it isn't found, it returns /usr/bin/docker on Linux, since the worker
+// requires an absolute dockerExecutable when d2g is enabled, and "" (not
+// set) elsewhere.
 func dockerExecutableForTests() string {
 	if path, err := exec.LookPath("docker"); err == nil {
 		if abs, err := filepath.Abs(path); err == nil {
 			return abs
 		}
 	}
-	return "/usr/bin/docker"
+	if runtime.GOOS == "linux" {
+		return "/usr/bin/docker"
+	}
+	return ""
 }

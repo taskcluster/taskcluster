@@ -46,6 +46,9 @@ func (task *TaskRun) convertDockerWorkerPayload() *CommandExecutionError {
 
 	// d2g generates docker commands that run "docker"; run the configured
 	// docker client instead, by absolute path.
+	if config.DockerExecutable == "" {
+		return executionError(internalError, errored, fmt.Errorf("d2g needs docker, but this worker has no dockerExecutable configured"))
+	}
 	for _, command := range gwPayload.Command {
 		if len(command) > 0 && command[0] == "docker" {
 			command[0] = config.DockerExecutable

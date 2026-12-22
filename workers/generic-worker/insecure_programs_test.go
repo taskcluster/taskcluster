@@ -49,3 +49,17 @@ func TestValidateEngineConfigFindsDocker(t *testing.T) {
 		t.Fatalf("Expected dockerExecutable to be cleared when not found, but got %q", config.DockerExecutable)
 	}
 }
+
+func TestValidateEngineConfigClearsMissingAbsoluteDocker(t *testing.T) {
+	oldConfig := config
+	t.Cleanup(func() { config = oldConfig })
+	config = &gwconfig.Config{}
+	config.Capacity = 1
+	config.DockerExecutable = filepath.Join(t.TempDir(), "docker")
+	if err := validateEngineConfig(); err != nil {
+		t.Fatal(err)
+	}
+	if config.DockerExecutable != "" {
+		t.Fatalf("Expected a missing dockerExecutable to be cleared, but got %q", config.DockerExecutable)
+	}
+}

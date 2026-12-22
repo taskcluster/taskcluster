@@ -58,9 +58,13 @@ func TestTrustedPathsDockerExecutableChecked(t *testing.T) {
 	}
 	makeWritableByOthers(t, docker)
 	wantUntrusted(t, wt.check(), docker)
-	// Not checked when d2g is disabled.
+	// Still checked when set with d2g disabled, since taskcluster-proxy's
+	// docker-bridge interface also runs it.
 	wt.config.D2GConfig.EnableD2G = false
+	wantUntrusted(t, wt.check(), docker)
+	// Not checked when d2g is disabled and it isn't set.
+	wt.config.DockerExecutable = ""
 	if err := wt.check(); err != nil {
-		t.Fatalf("Expected docker executable not to be checked with d2g disabled, but got: %v", err)
+		t.Fatalf("Expected docker executable not to be checked when unset with d2g disabled, but got: %v", err)
 	}
 }
