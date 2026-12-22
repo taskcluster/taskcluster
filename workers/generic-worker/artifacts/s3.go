@@ -163,7 +163,10 @@ func (s3Artifact *S3Artifact) ProcessResponse(resp any, logger Logger, serviceFa
 			log.Print(string(respBody))
 		}
 	}
-	return err
+	if err != nil {
+		return &ContentUploadError{Err: err}
+	}
+	return nil
 }
 
 func (s3Artifact *S3Artifact) RequestObject() any {

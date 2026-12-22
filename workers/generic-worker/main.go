@@ -9,6 +9,7 @@ package main
 import (
 	"crypto/rand"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -20,6 +21,7 @@ import (
 	"runtime/debug"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -401,6 +403,12 @@ func UpdateTasksResolvedFile(t uint) error {
 	return fileutil.SecureFiles(trcPath)
 }
 
+// workerBroken is set when the worker can no longer be trusted to run tasks,
+// e.g. it couldn't upload a reserved artifact's content, or a task panicked.
+// The worker then stops claiming tasks, and exits with INTERNAL_ERROR once its
+// running tasks finish.
+var workerBroken atomic.Bool
+
 // HandleCrash reports a crash in worker logs and reports the crash to sentry
 // if it has valid credentials and a valid sentry project. The argument r is
 // the object returned by the recover call, thrown by the panic call that
@@ -412,7 +420,7 @@ func HandleCrash(r any) {
 	if WorkerRunnerProtocol != nil {
 		errorreport.Send(WorkerRunnerProtocol, r, debugInfo)
 	}
-	ReportCrashToSentry(r)
+	reportToSentry(r)
 }
 
 // We need this at package initialisation for tests, so no choice but to panic
@@ -426,6 +434,9 @@ func CwdOrPanic() string {
 }
 
 func RunWorker() (exitCode ExitCode) {
+	workerBroken.Store(false)
+	// Deferred first, so it runs last, after any crash has been handled.
+	defer waitForBackgroundReports(time.Minute)
 	defer func() {
 		if r := recover(); r != nil {
 			HandleCrash(r)
@@ -530,6 +541,7 @@ func RunWorker() (exitCode ExitCode) {
 		completionWorkerManagerShutdown
 		completionTasksComplete
 		completionRebootRequired
+		completionWorkerBroken
 	)
 	recordCompletion := func(result taskCompletionResult) {
 		taskManager.RemoveTask(result.taskID, result.runID)
@@ -549,6 +561,12 @@ func RunWorker() (exitCode ExitCode) {
 			graceful.Terminate(false) // Abort other tasks immediately
 			drainUntilIdle()
 			return completionWorkerShutdown
+		}
+
+		if workerBroken.Load() {
+			log.Printf("Worker is broken, waiting for %d running tasks to finish before exiting...", taskManager.TaskCount())
+			drainUntilIdle()
+			return completionWorkerBroken
 		}
 
 		// remainingTasks will be -ve, if config.NumberOfTasksToRun is not set (=0)
@@ -586,6 +604,8 @@ func RunWorker() (exitCode ExitCode) {
 			return TASKS_COMPLETE, true
 		case completionRebootRequired:
 			return REBOOT_REQUIRED, true
+		case completionWorkerBroken:
+			return INTERNAL_ERROR, true
 		}
 		return 0, false
 	}
@@ -610,6 +630,14 @@ mainLoop:
 		if processedCompletion {
 			processedCompletion = false
 			purgeOldTasks(taskManager.RunningTaskDirNames()...)
+		}
+
+		// Also checked here, so that the worker stops claiming tasks as soon
+		// as a running task marks it as broken.
+		if workerBroken.Load() {
+			log.Printf("Worker is broken, waiting for %d running tasks to finish before exiting...", taskManager.TaskCount())
+			drainUntilIdle()
+			return INTERNAL_ERROR
 		}
 
 		if checkWhetherToTerminate() {
@@ -767,6 +795,8 @@ mainLoop:
 						if r := recover(); r != nil {
 							log.Printf("PANIC in task %s goroutine: %v", t.TaskID, r)
 							t.Error(fmt.Sprintf("Internal worker error (panic): %v", r))
+							HandleCrash(r)
+							workerBroken.Store(true)
 						}
 						if config.CleanUpTaskDirs {
 							removeReservedArtifactsDir(t.GetContext())
@@ -1192,6 +1222,19 @@ func (e *ExecutionErrors) WorkerShutdown() bool {
 	return false
 }
 
+// reservedArtifactUploadFailure returns the reason to resolve the run with if
+// a reserved artifact couldn't be uploaded, preferring worker-shutdown (so
+// that the Queue retries the task), or "" if none failed.
+func (e *ExecutionErrors) reservedArtifactUploadFailure() TaskUpdateReason {
+	var reason TaskUpdateReason
+	for _, err := range *e {
+		if _, ok := errors.AsType[*reservedArtifactUploadError](err.Cause); ok && reason != workerShutdown {
+			reason = err.Reason
+		}
+	}
+	return reason
+}
+
 func (e *ExecutionErrors) Occurred() bool {
 	return len(*e) > 0
 }
@@ -1201,10 +1244,23 @@ func (task *TaskRun) resolve(e *ExecutionErrors) *CommandExecutionError {
 	if !e.Occurred() {
 		return ResourceUnavailable(task.StatusManager.ReportCompleted())
 	}
-	if (*e)[0].TaskStatus == failed {
+	first := (*e)[0]
+	reserved := e.reservedArtifactUploadFailure()
+	// The worker couldn't upload a reserved artifact's content, so is
+	// exiting: let the Queue retry the task on another worker, unless the
+	// task was aborted (e.g. cancelled) or its payload is malformed.
+	if reserved == workerShutdown && first.TaskStatus != aborted && first.Reason != malformedPayload {
+		return ResourceUnavailable(task.StatusManager.ReportException(workerShutdown))
+	}
+	if first.TaskStatus == failed {
+		// A reserved artifact that couldn't be uploaded is a worker problem,
+		// even though the task failed.
+		if reserved != "" {
+			return ResourceUnavailable(task.StatusManager.ReportException(reserved))
+		}
 		return ResourceUnavailable(task.StatusManager.ReportFailed())
 	}
-	return ResourceUnavailable(task.StatusManager.ReportException((*e)[0].Reason))
+	return ResourceUnavailable(task.StatusManager.ReportException(first.Reason))
 }
 
 func (task *TaskRun) kill() {

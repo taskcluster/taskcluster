@@ -1,6 +1,7 @@
 package artifacts
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -113,6 +114,11 @@ func (a *ObjectArtifact) ProcessResponse(resp any, logger Logger, serviceFactory
 		a.body,
 	)
 	if err != nil {
+		// Errors from the Object service API (e.g. createUpload) are
+		// APICallExceptions; anything else comes from uploading the content.
+		if _, ok := errors.AsType[*tcclient.APICallException](err); !ok {
+			return &ContentUploadError{Err: err}
+		}
 		return err
 	}
 	a.SHA256 = hashes["sha256"]
