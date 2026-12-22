@@ -14,7 +14,7 @@ import (
 
 func ownerOf(t *testing.T, path string) string {
 	t.Helper()
-	out, err := host.Output("powershell", "-NoProfile", "-NonInteractive", "-Command",
+	out, err := host.Output(host.PowerShell(), "-NoProfile", "-NonInteractive", "-Command",
 		"(Get-Acl -LiteralPath '"+path+"').Owner")
 	if err != nil {
 		t.Fatalf("could not read owner of %q: %v", path, err)
@@ -66,7 +66,7 @@ func TestWritableDirectoryCacheReclaimsOwnership(t *testing.T) {
 	}
 
 	// *S-1-5-32-544 is the BUILTIN\Administrators group
-	if err := host.Run("icacls", location, "/setowner", "*S-1-5-32-544", "/T"); err != nil {
+	if err := host.Run(host.SystemProgram("icacls.exe"), location, "/setowner", "*S-1-5-32-544", "/T"); err != nil {
 		t.Fatalf("could not reassign cache ownership: %v", err)
 	}
 	if owner := ownerOf(t, location); owner == taskContext.User.Name {

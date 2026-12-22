@@ -25,6 +25,7 @@ func TestValidateEngineConfigDockerExecutable(t *testing.T) {
 		{"bare name", func(c *gwconfig.Config) { c.DockerExecutable = "docker" }, false},
 		{"relative", func(c *gwconfig.Config) { c.DockerExecutable = filepath.Join("bin", "docker") }, false},
 		{"missing but d2g disabled", func(c *gwconfig.Config) { c.DockerExecutable = ""; c.D2GConfig.EnableD2G = false }, true},
+		{"bare name with d2g disabled", func(c *gwconfig.Config) { c.DockerExecutable = "docker"; c.D2GConfig.EnableD2G = false }, false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

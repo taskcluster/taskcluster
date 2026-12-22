@@ -40,7 +40,7 @@ func makeFileUnreachable(t *testing.T, path string) {
 // grants full control to Everyone via icacls.
 func makeDirWorldWritable(t *testing.T, dir string) {
 	t.Helper()
-	err := host.Run("icacls", dir, "/grant", "Everyone:(OI)(CI)F")
+	err := host.Run(host.SystemProgram("icacls.exe"), dir, "/grant", "Everyone:(OI)(CI)F")
 	if err != nil {
 		t.Fatalf("Failed to grant Everyone access to %s: %v", dir, err)
 	}
@@ -49,7 +49,7 @@ func makeDirWorldWritable(t *testing.T, dir string) {
 // makeReadableByOthers lets the Users group read path.
 func makeReadableByOthers(t *testing.T, path string) {
 	t.Helper()
-	if err := host.Run("icacls", path, "/grant", "*S-1-5-32-545:(R)"); err != nil {
+	if err := host.Run(host.SystemProgram("icacls.exe"), path, "/grant", "*S-1-5-32-545:(R)"); err != nil {
 		t.Fatalf("Failed to grant Users read access to %s: %v", path, err)
 	}
 }
@@ -57,7 +57,7 @@ func makeReadableByOthers(t *testing.T, path string) {
 // makeWritableByOthers lets the Users group change path.
 func makeWritableByOthers(t *testing.T, path string) {
 	t.Helper()
-	if err := host.Run("icacls", path, "/grant", "*S-1-5-32-545:(M)"); err != nil {
+	if err := host.Run(host.SystemProgram("icacls.exe"), path, "/grant", "*S-1-5-32-545:(M)"); err != nil {
 		t.Fatalf("Failed to grant Users modify access to %s: %v", path, err)
 	}
 }
@@ -238,4 +238,9 @@ func listGroups() []string {
 	return []string{
 		`net localgroup`,
 	}
+}
+
+// powerShellForTests returns the absolute path of Windows PowerShell.
+func powerShellForTests() string {
+	return host.PowerShell()
 }

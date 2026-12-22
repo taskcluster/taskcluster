@@ -36,10 +36,6 @@ func validateEngineConfig() error {
 			"NO credential or file system isolation between concurrent tasks. "+
 			"Use multiuser engine for production workloads.", config.Capacity)
 	}
-	dockerExecutable := config.DockerPath()
-	if dockerExecutable == "" {
-		dockerExecutable = "docker"
-	}
 	programs := []struct {
 		setting string
 		path    *string
@@ -47,7 +43,6 @@ func validateEngineConfig() error {
 	}{
 		{"livelogExecutable", &config.LiveLogExecutable, config.EnableLiveLog},
 		{"taskclusterProxyExecutable", &config.TaskclusterProxyExecutable, config.EnableTaskclusterProxy},
-		{"dockerExecutable", &dockerExecutable, config.D2GEnabled()},
 	}
 	for _, p := range programs {
 		if !p.needed {
@@ -62,8 +57,23 @@ func validateEngineConfig() error {
 		}
 		*p.path = abs
 	}
-	if config.D2GEnabled() {
-		config.SetDockerPath(dockerExecutable)
+	// docker is used by d2g, and by taskcluster-proxy for tasks that use
+	// taskclusterProxyInterface docker-bridge. If it can't be found, tasks
+	// that need it fail.
+	explicit := config.DockerExecutable != ""
+	if explicit || config.D2GEnabled() || config.EnableTaskclusterProxy {
+		name := config.DockerExecutable
+		if !explicit {
+			name = "docker"
+		}
+		abs, err := absProgram(name)
+		if err != nil {
+			if explicit || config.D2GEnabled() {
+				log.Printf("WARNING: config setting dockerExecutable: %v", err)
+			}
+			abs = ""
+		}
+		config.DockerExecutable = abs
 	}
 	return nil
 }
@@ -100,7 +110,7 @@ func (task *TaskRun) generateInteractiveCommand(d2gConversionInfo *d2g.Conversio
 		pathEnv := os.Getenv("PATH")
 		env = []string{"PATH=" + pathEnv}
 
-		cmd = []string{config.DockerPath(), "exec", "-it", d2gConversionInfo.ContainerName, "/bin/bash"}
+		cmd = []string{config.DockerExecutable, "exec", "-it", d2gConversionInfo.ContainerName, "/bin/bash"}
 	} else {
 		env = task.EnvVars()
 		cmd = []string{"bash"}
@@ -112,7 +122,7 @@ func (task *TaskRun) generateInteractiveCommand(d2gConversionInfo *d2g.Conversio
 func (task *TaskRun) generateInteractiveIsReadyCommand(d2gConversionInfo *d2g.ConversionInfo, ctx context.Context) (*exec.Cmd, error) {
 	pathEnv := os.Getenv("PATH")
 	env := []string{"PATH=" + pathEnv}
-	cmd := []string{"/bin/bash", "-cx", "/bin/[ \"`docker container inspect -f '{{.State.Running}}' " + d2gConversionInfo.ContainerName + "`\" = \"true\" ]"}
+	cmd := []string{"/bin/bash", "-cx", "/bin/[ \"`" + shell.Escape(config.DockerExecutable) + " container inspect -f '{{.State.Running}}' " + d2gConversionInfo.ContainerName + "`\" = \"true\" ]"}
 
 	return task.newCommandForInteractive(cmd, env, ctx)
 }

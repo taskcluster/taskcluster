@@ -28,3 +28,24 @@ func TestValidateEngineConfigFindsPrograms(t *testing.T) {
 		t.Fatalf("Expected taskclusterProxyExecutable to be left alone when disabled, but got %q", config.TaskclusterProxyExecutable)
 	}
 }
+
+func TestValidateEngineConfigFindsDocker(t *testing.T) {
+	oldConfig := config
+	t.Cleanup(func() { config = oldConfig })
+	config = &gwconfig.Config{}
+	config.Capacity = 1
+	config.DockerExecutable = "sh"
+	if err := validateEngineConfig(); err != nil {
+		t.Fatal(err)
+	}
+	if !filepath.IsAbs(config.DockerExecutable) || filepath.Base(config.DockerExecutable) != "sh" {
+		t.Fatalf("Expected dockerExecutable to be found in PATH, but got %q", config.DockerExecutable)
+	}
+	config.DockerExecutable = "no-such-program-2103289"
+	if err := validateEngineConfig(); err != nil {
+		t.Fatal(err)
+	}
+	if config.DockerExecutable != "" {
+		t.Fatalf("Expected dockerExecutable to be cleared when not found, but got %q", config.DockerExecutable)
+	}
+}

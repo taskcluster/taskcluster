@@ -48,7 +48,7 @@ func validateEngineConfig() error {
 		{"livelogExecutable", config.LiveLogExecutable, config.EnableLiveLog, "when enableLiveLog is true"},
 		{"taskclusterProxyExecutable", config.TaskclusterProxyExecutable, config.EnableTaskclusterProxy, "when enableTaskclusterProxy is true"},
 		{"runAfterUserCreation", config.RunAfterUserCreation, config.RunAfterUserCreation != "", "if set"},
-		{"dockerExecutable", config.DockerPath(), config.D2GEnabled(), "when d2gConfig.enableD2G is true"},
+		{"dockerExecutable", config.DockerExecutable, config.D2GEnabled() || config.DockerExecutable != "", "when d2gConfig.enableD2G is true, or if set"},
 	}
 	for _, p := range programs {
 		if p.needed && !filepath.IsAbs(p.path) {

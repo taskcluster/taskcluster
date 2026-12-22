@@ -48,7 +48,7 @@ func (task *TaskRun) convertDockerWorkerPayload() *CommandExecutionError {
 	// docker client instead, by absolute path.
 	for _, command := range gwPayload.Command {
 		if len(command) > 0 && command[0] == "docker" {
-			command[0] = config.DockerPath()
+			command[0] = config.DockerExecutable
 		}
 	}
 

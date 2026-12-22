@@ -14,7 +14,7 @@ func makeReadableByEveryone(t *testing.T, path string, content []byte) {
 		t.Fatalf("Could not create %v: %v", path, err)
 	}
 	// *S-1-1-0 is the Everyone group
-	if err := host.Run("icacls", path, "/grant", "*S-1-1-0:(R)"); err != nil {
+	if err := host.Run(host.SystemProgram("icacls.exe"), path, "/grant", "*S-1-1-0:(R)"); err != nil {
 		t.Fatalf("Could not grant Everyone read access to %v: %v", path, err)
 	}
 }

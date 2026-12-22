@@ -29,7 +29,16 @@ func GenericWorkerBinary() string {
 	// the installed generic-worker instead. This hack will go if we can
 	// impersonate the logged on user.
 	if testing.Testing() {
-		exe := filepath.Join(os.Getenv("GOPATH"), "bin", "generic-worker")
+		gopath := os.Getenv("GOPATH")
+		if gopath == "" {
+			// go's default GOPATH
+			home, err := os.UserHomeDir()
+			if err != nil {
+				log.Fatalf("cannot determine GOPATH: %v", err)
+			}
+			gopath = filepath.Join(home, "go")
+		}
+		exe := filepath.Join(gopath, "bin", "generic-worker")
 		if runtime.GOOS == "windows" {
 			exe += ".exe"
 		}

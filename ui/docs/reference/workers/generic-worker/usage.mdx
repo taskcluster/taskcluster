@@ -198,6 +198,13 @@ and reports back results to the queue.
                                             AND maxMemoryUsagePercent for longer than
                                             allowedHighMemoryDurationSecs seconds.
                                             [default: false]
+          dockerExecutable                  Absolute path of the docker client, used by D2G and
+                                            by taskcluster-proxy for tasks that set
+                                            taskclusterProxyInterface to docker-bridge. Tasks
+                                            that need docker fail if it is not set. The
+                                            multiuser engine requires it if D2G is enabled. The
+                                            insecure engine looks up docker in PATH if it is
+                                            not set.
           downloadsDir                      The directory to cache downloaded files for
                                             populating preloaded caches and readonly mounts. The
                                             directory will be created if it does not exist. This
@@ -223,11 +230,6 @@ and reports back results to the queue.
                                                 Only used if allowGPUs is true. [default: "all"]
                                               * logTranslation (unused) - Logs the D2G-translated task definition to the task logs.
                                                 [default: true]
-          dockerExecutable                  Absolute path of the docker client, used for every
-                                            docker command the worker runs when D2G is enabled.
-                                            The multiuser engine requires it when
-                                            d2gConfig.enableD2G is true. The insecure engine
-                                            looks up docker in PATH if it is not set.
           enableChainOfTrust                Enables the Chain of Trust feature to be used in the
                                             task payload. [default: true]
           enableLiveLog                     Enables the LiveLog feature to be used in the task

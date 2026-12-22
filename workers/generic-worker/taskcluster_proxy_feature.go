@@ -27,7 +27,7 @@ func (feature *TaskclusterProxyFeature) Initialise() error {
 }
 
 func dockerDefaultBridgeHasIPv6() bool {
-	out, err := host.Output(config.DockerPath(), "network", "inspect", "bridge", "--format", "{{.EnableIPv6}}")
+	out, err := host.Output(config.DockerExecutable, "network", "inspect", "bridge", "--format", "{{.EnableIPv6}}")
 	if err != nil {
 		return false
 	}
@@ -76,6 +76,9 @@ func (l *TaskclusterProxyTask) Start() *CommandExecutionError {
 
 	switch l.task.Payload.TaskclusterProxyInterface {
 	case "docker-bridge":
+		if config.DockerExecutable == "" {
+			return MalformedPayloadError(fmt.Errorf("taskclusterProxyInterface docker-bridge needs docker, but this worker has no dockerExecutable configured"))
+		}
 		// Create a per-task Docker network for isolation. Each container
 		// will only be able to reach its own tc-proxy instance.
 		networkName := fmt.Sprintf("gw-task-%s-%d", l.task.TaskID, l.task.RunID)
@@ -83,7 +86,7 @@ func (l *TaskclusterProxyTask) Start() *CommandExecutionError {
 		if dockerDefaultBridgeHasIPv6() {
 			createArgs = append(createArgs, "--ipv6")
 		}
-		_, err := host.Output(config.DockerPath(), append(createArgs, networkName)...)
+		_, err := host.Output(config.DockerExecutable, append(createArgs, networkName)...)
 		if err != nil {
 			return executionError(internalError, errored, fmt.Errorf("could not create Docker network %s: %s", networkName, err))
 		}
@@ -93,7 +96,7 @@ func (l *TaskclusterProxyTask) Start() *CommandExecutionError {
 		// subnet (so tc-proxy can admit in-container traffic by remote
 		// IP) in one inspect call. Format emits "<gateway> <subnet>"
 		// per IPAM.Config entry, separated by newlines.
-		out, err := host.Output(config.DockerPath(), "network", "inspect", networkName, "--format", "{{range .IPAM.Config}}{{if and .Gateway .Subnet}}{{.Gateway}} {{.Subnet}}{{println}}{{end}}{{end}}")
+		out, err := host.Output(config.DockerExecutable, "network", "inspect", networkName, "--format", "{{range .IPAM.Config}}{{if and .Gateway .Subnet}}{{.Gateway}} {{.Subnet}}{{println}}{{end}}{{end}}")
 		if err != nil {
 			return executionError(internalError, errored, fmt.Errorf("could not determine gateway/subnet for Docker network %s: %s", networkName, err))
 		}
@@ -270,7 +273,7 @@ func (l *TaskclusterProxyTask) Stop(err *ExecutionErrors) {
 		}
 	}
 	if l.dockerNetwork != "" {
-		if _, rmErr := host.Output(config.DockerPath(), "network", "rm", l.dockerNetwork); rmErr != nil {
+		if _, rmErr := host.Output(config.DockerExecutable, "network", "rm", l.dockerNetwork); rmErr != nil {
 			l.task.Warnf("[taskcluster-proxy] Could not remove Docker network %s: %s", l.dockerNetwork, rmErr)
 		}
 	}

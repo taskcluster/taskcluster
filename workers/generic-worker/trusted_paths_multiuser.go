@@ -60,7 +60,7 @@ func checkTrustedPathsIn(c *gwconfig.Config, configFile, workingDir, executable 
 		{"livelogExecutable", c.LiveLogExecutable, c.EnableLiveLog},
 		{"taskclusterProxyExecutable", c.TaskclusterProxyExecutable, c.EnableTaskclusterProxy},
 		{"runAfterUserCreation", c.RunAfterUserCreation, c.RunAfterUserCreation != ""},
-		{"dockerExecutable", c.DockerPath(), c.D2GEnabled()},
+		{"dockerExecutable", c.DockerExecutable, c.D2GEnabled() || c.DockerExecutable != ""},
 	}
 	for _, e := range executables {
 		if !e.enabled {
