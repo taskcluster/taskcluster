@@ -25,11 +25,34 @@ const (
 	engine = "multiuser"
 )
 
+// The multiuser engine has no default for these: they must be set, to
+// absolute paths, when the feature that runs them is enabled.
+const (
+	defaultLiveLogExecutable          = ""
+	defaultTaskclusterProxyExecutable = ""
+)
+
 // validateEngineConfig validates engine-specific configuration.
-// For multiuser engine, capacity > 1 requires headlessTasks to be enabled.
+// For multiuser engine, capacity > 1 requires headlessTasks to be enabled,
+// and programs the worker runs must be given by absolute path.
 func validateEngineConfig() error {
 	if config.Capacity > 1 && !config.HeadlessTasks {
 		return fmt.Errorf("capacity > 1 requires headlessTasks to be enabled in multiuser mode (capacity=%d, headlessTasks=%v)", config.Capacity, config.HeadlessTasks)
+	}
+	programs := []struct {
+		setting string
+		path    string
+		needed  bool
+		reason  string
+	}{
+		{"livelogExecutable", config.LiveLogExecutable, config.EnableLiveLog, "when enableLiveLog is true"},
+		{"taskclusterProxyExecutable", config.TaskclusterProxyExecutable, config.EnableTaskclusterProxy, "when enableTaskclusterProxy is true"},
+		{"runAfterUserCreation", config.RunAfterUserCreation, config.RunAfterUserCreation != "", "if set"},
+	}
+	for _, p := range programs {
+		if p.needed && !filepath.IsAbs(p.path) {
+			return fmt.Errorf("config setting %v must be an absolute path %v, but is %q", p.setting, p.reason, p.path)
+		}
 	}
 	return nil
 }
@@ -42,11 +65,6 @@ var (
 	nextTaskUser string
 	runningTests bool = false
 )
-
-func secure(configFile string) {
-	secureError := fileutil.SecureFiles(configFile)
-	exitOnError(CANT_SECURE_CONFIG, secureError, "Not able to secure config file %q", configFile)
-}
 
 func rebootBetweenTasks() bool {
 	return !config.HeadlessTasks

@@ -54,6 +54,14 @@ func makeReadableByOthers(t *testing.T, path string) {
 	}
 }
 
+// makeWritableByOthers lets the Users group change path.
+func makeWritableByOthers(t *testing.T, path string) {
+	t.Helper()
+	if err := host.Run("icacls", path, "/grant", "*S-1-5-32-545:(M)"); err != nil {
+		t.Fatalf("Failed to grant Users modify access to %s: %v", path, err)
+	}
+}
+
 // worldWritableTempDir creates a temporary directory that any user can
 // write to. On Windows, this uses the Public folder (retrieved via
 // SHGetKnownFolderPath) as the base, since os.TempDir() returns

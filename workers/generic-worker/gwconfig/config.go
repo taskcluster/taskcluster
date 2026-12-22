@@ -129,7 +129,6 @@ func (c *Config) Validate() error {
 		{value: c.CachesDir, name: "cachesDir", disallowed: ""},
 		{value: c.ClientID, name: "clientId", disallowed: ""},
 		{value: c.DownloadsDir, name: "downloadsDir", disallowed: ""},
-		{value: c.LiveLogExecutable, name: "livelogExecutable", disallowed: ""},
 		{value: c.ProvisionerID, name: "provisionerId", disallowed: ""},
 		{value: c.ReservedArtifactsDir, name: "reservedArtifactsDir", disallowed: ""},
 		{value: c.RootURL, name: "rootURL", disallowed: ""},
@@ -143,6 +142,13 @@ func (c *Config) Validate() error {
 		if reflect.DeepEqual(f.value, f.disallowed) {
 			return MissingConfigError{Setting: f.name}
 		}
+	}
+
+	if c.EnableLiveLog && c.LiveLogExecutable == "" {
+		return MissingConfigError{Setting: "livelogExecutable"}
+	}
+	if c.EnableTaskclusterProxy && c.TaskclusterProxyExecutable == "" {
+		return MissingConfigError{Setting: "taskclusterProxyExecutable"}
 	}
 
 	// The ed25519 Chain of Trust signing key can be given explicitly, or

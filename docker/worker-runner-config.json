@@ -15,6 +15,8 @@
     "staticSecret": "NMd5YFgrZZHmAejHUNhNWKcEtfRwtHeME6wdESMf798V"
   },
   "workerConfig": {
-    "signingKeysDir": "/etc/generic-worker/signing-keys"
+    "livelogExecutable": "/usr/local/bin/livelog",
+    "signingKeysDir": "/etc/generic-worker/signing-keys",
+    "taskclusterProxyExecutable": "/usr/local/bin/taskcluster-proxy"
   }
 }

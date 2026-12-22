@@ -37,9 +37,19 @@ func validateEngineConfig() error {
 	return nil
 }
 
-func secure(configFile string) {
-	log.Printf("WARNING: can't secure generic-worker config file %q", configFile)
+const (
+	defaultLiveLogExecutable          = "livelog"
+	defaultTaskclusterProxyExecutable = "taskcluster-proxy"
+)
+
+// checkConfigFile can't protect the config file from tasks, since they run as
+// the same user as the worker.
+func checkConfigFile(path string) {
+	log.Printf("WARNING: can't secure generic-worker config file %q", path)
 }
+
+// checkTrustedPaths does nothing, for the same reason.
+func checkTrustedPaths(string) {}
 
 func (task *TaskRun) generateInteractiveCommand(d2gConversionInfo *d2g.ConversionInfo, ctx context.Context) (*exec.Cmd, error) {
 	var cmd []string
@@ -174,11 +184,6 @@ func RenameCrossDevice(oldpath, newpath string) error {
 	// TODO: here we should be able to rename when oldpath and newpath are on
 	// different partitions - for now this will cover 99% of cases.
 	return os.Rename(oldpath, newpath)
-}
-
-// protectWorkerDir is a no-op: the insecure engine has no task-user isolation.
-func protectWorkerDir(string) error {
-	return nil
 }
 
 func defaultTasksDir() string {
