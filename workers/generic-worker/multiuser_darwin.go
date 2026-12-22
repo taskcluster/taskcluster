@@ -301,7 +301,7 @@ func handleConnection(conn net.Conn) {
 	pidMsg, _ := json.Marshal(*r)
 	_ = process.WriteFrame(conn, pidMsg)
 
-	log.Printf("Started command %q in %s (PID %d)", request.Args, request.Dir, cmd.Process.Pid)
+	log.Printf("Started %s with arguments %q in %s (PID %d)", request.Path, request.Args, request.Dir, cmd.Process.Pid)
 
 	exitErr := make(chan error)
 	// wait for command to complete in separate go routine, so that later we
