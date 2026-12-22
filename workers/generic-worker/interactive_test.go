@@ -15,7 +15,7 @@ import (
 
 	"github.com/gorilla/websocket"
 	"github.com/mcuadros/go-defaults"
-	"github.com/taskcluster/taskcluster/v119/clients/client-go/tcqueue"
+	"github.com/taskcluster/taskcluster/v120/clients/client-go/tcqueue"
 )
 
 func skipWithoutShellArtifactAccess(t *testing.T) {

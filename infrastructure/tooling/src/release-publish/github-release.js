@@ -2,44 +2,22 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import semver from 'semver';
+import { clientShellArchive, genericWorkerBinary, loadPlatforms, osArch } from '../utils/platforms.js';
 import { fatal, withRetry } from './retry.js';
 
-const CLIENT_SHELL_PLATFORMS = [
-  'darwin-amd64',
-  'darwin-arm64',
-  'linux-amd64',
-  'linux-arm64',
-  'windows-amd64',
-  'windows-arm64',
-];
-
 // livelog, worker-runner (start-worker) and taskcluster-proxy are built for every
-// platform as bare binaries (see their build scripts in tools/)
+// go-binaries platform as bare binaries (see their build scripts in tools/)
 const TOOL_BINARIES = ['livelog', 'start-worker', 'taskcluster-proxy'];
 
-// generic-worker's multiuser engine is built for every platform, its insecure
-// engine for darwin and linux (see workers/generic-worker/build.sh)
-const GENERIC_WORKER_BINARIES = [
-  ...CLIENT_SHELL_PLATFORMS.map(p => `generic-worker-multiuser-${p}`),
-  ...CLIENT_SHELL_PLATFORMS.filter(p => !p.startsWith('windows')).map(p => `generic-worker-insecure-${p}`),
-];
-
-// darwin/amd64 builds for macOS 10.15, from a patched Go toolchain (see
-// taskcluster/scripts/release/catalina/build.sh)
-const CATALINA_BINARIES = [
-  'generic-worker-multiuser',
-  'generic-worker-insecure',
-  'livelog',
-  'start-worker',
-  'taskcluster-proxy',
-];
-
-/** Assets that every release must have, as a sanity check on the build artifacts. */
-export const requiredAssets = version => [
-  ...CLIENT_SHELL_PLATFORMS.map(p => `taskcluster-${p}.${p.startsWith('windows') ? 'zip' : 'tar.gz'}`),
-  ...TOOL_BINARIES.flatMap(tool => CLIENT_SHELL_PLATFORMS.map(p => `${tool}-${p}`)),
-  ...GENERIC_WORKER_BINARIES,
-  ...CATALINA_BINARIES.map(tool => `${tool}-darwin-amd64-catalina`),
+/**
+ * Assets that every release must have, as a sanity check on the build artifacts.
+ * The platforms come from .platforms.yml.
+ */
+export const requiredAssets = (version, platforms = loadPlatforms()) => [
+  ...platforms.goBinaries.map(clientShellArchive),
+  ...TOOL_BINARIES.flatMap(tool => platforms.goBinaries.map(p => `${tool}-${osArch(p)}`)),
+  ...platforms.genericWorker.map(genericWorkerBinary),
+  ...platforms.catalina.map(binary => `${binary}-darwin-amd64-catalina`),
   `taskcluster-client-${version}.tgz`,
   `taskcluster-client-web-${version}.tgz`,
 ];

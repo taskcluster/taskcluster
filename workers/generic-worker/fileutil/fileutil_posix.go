@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/host"
+	"github.com/taskcluster/taskcluster/v120/workers/generic-worker/host"
 )
 
 // SecureFiles makes the current user/group the owner of all files in

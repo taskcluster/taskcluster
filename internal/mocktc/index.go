@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/taskcluster/taskcluster/v119/clients/client-go/tcindex"
+	"github.com/taskcluster/taskcluster/v120/clients/client-go/tcindex"
 )
 
 type Index struct {

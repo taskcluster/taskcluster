@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/process"
-	gwruntime "github.com/taskcluster/taskcluster/v119/workers/generic-worker/runtime"
+	"github.com/taskcluster/taskcluster/v120/workers/generic-worker/process"
+	gwruntime "github.com/taskcluster/taskcluster/v120/workers/generic-worker/runtime"
 )
 
 // lookUpProgramTimeout is how long lookUpProgramAsTaskUser waits for the

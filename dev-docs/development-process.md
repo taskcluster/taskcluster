@@ -10,20 +10,18 @@ You will probably be working on only one of these pieces, so read carefully belo
 ### Node
 
 <!-- the next line is automatically edited; do not change -->
-You will need Node version 26.15.0 installed.
+You will need Node version 26.15.1 installed.
 We recommend using https://github.com/nvm-sh/nvm to support installing multiple Node versions.
 
 We use [pnpm](https://pnpm.io/) to install dependencies and run development commands.
-From the repository root, install the pinned version of [Corepack](https://github.com/nodejs/corepack) and enable pnpm.
+Install the pinned version from the repository root.
 
 ```sh
-npm install -g corepack@$(cat .corepack-version)
-corepack enable pnpm
+npm install -g "pnpm@$(cat .pnpm-version)"
 pnpm --version
 ```
 
-On first use, Corepack downloads the pnpm version pinned in the `packageManager` field of `package.json`.
-Check that `pnpm --version` prints that version, then [install the repository dependencies](#node-dependency-installation).
+Check that the version matches `.pnpm-version`, then [install the repository dependencies](#node-dependency-installation).
 
 ### Go
 
@@ -94,7 +92,7 @@ docker exec -ti $CONTAINER_ID psql -U postgres
 ### Node Dependency Installation
 
 To set up the repository, run `pnpm install` in the root directory.
-This will install all required dependencies from the npm registry.
+The standalone workspaces in `ui` and `clients/client-web` install their own dependencies, but their lint and format scripts use Biome from the root installation.
 
 For some of the commands below, such as `mocha`, you will need to make sure that `node_modules/.bin` is in your PATH.
 To set this up, in the root directory, run

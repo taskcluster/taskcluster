@@ -1,6 +1,6 @@
 {
   "name": "@taskcluster/purge-cache",
-  "version": "119.0.0",
+  "version": "120.0.0",
   "private": true,
   "exports": "./src/main.js",
   "type": "module",
@@ -9,9 +9,5 @@
     "lint": "biome check --error-on-warnings",
     "lint:fix": "biome check --write",
     "format": "biome format --write"
-  },
-  "devDependencies": {
-    "@biomejs/biome": "catalog:",
-    "mocha": "catalog:"
   }
 }

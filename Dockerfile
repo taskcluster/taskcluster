@@ -3,9 +3,10 @@
 ##
 # Build /app
 
-FROM node:26.15.0 AS build
+FROM node:26.15.1 AS build
 
-RUN npm install -g pnpm@12.29.0
+RUN --mount=type=bind,source=.pnpm-version,target=/.pnpm-version \
+    npm install -g "pnpm@$(cat /.pnpm-version)"
 
 # install dependencies before copying the source, so source changes reuse this
 # layer; clients/client is installed here rather than by the root preinstall
@@ -31,7 +32,7 @@ ARG DOCKER_FLOW_VERSION
 RUN if [ -n "${DOCKER_FLOW_VERSION}" ]; then \
     echo "${DOCKER_FLOW_VERSION}" > version.json; \
 else \
-    echo \{\"version\": \"119.0.0\", \"commit\": \"local\", \"source\": \"https://github.com/taskcluster/taskcluster\", \"build\": \"NONE\"\} > version.json; \
+    echo \{\"version\": \"120.0.0\", \"commit\": \"local\", \"source\": \"https://github.com/taskcluster/taskcluster\", \"build\": \"NONE\"\} > version.json; \
 fi
 
 # Build the UI and discard everything else in that directory
@@ -50,11 +51,13 @@ RUN /bin/bash -c "\
 ##
 # build the final image
 
-FROM node:26.15.0-alpine AS image
+FROM node:26.15.1-alpine AS image
 RUN apk --no-cache add --update bash nginx nginx-mod-http-brotli
+RUN --mount=type=bind,source=.pnpm-version,target=/.pnpm-version \
+    npm install -g "pnpm@$(cat /.pnpm-version)" && npm cache clean --force
+
 # the entrypoint runs package.json scripts with pnpm. node_modules holds only
 # production dependencies, so stop pnpm from reinstalling before each script
-RUN npm install -g pnpm@12.29.0 && npm cache clean --force
 ENV PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false
 COPY --from=build --chown=1000:1000 /base/app /app
 ENV HOME=/app

@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/taskcluster/taskcluster/v119/clients/client-shell/config"
+	"github.com/taskcluster/taskcluster/v120/clients/client-shell/config"
 	"go.yaml.in/yaml/v3"
 )
 

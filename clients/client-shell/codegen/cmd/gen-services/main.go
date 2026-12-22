@@ -4,7 +4,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/taskcluster/taskcluster/v119/clients/client-shell/codegen"
+	"github.com/taskcluster/taskcluster/v120/clients/client-shell/codegen"
 )
 
 func main() {

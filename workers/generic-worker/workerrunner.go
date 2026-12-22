@@ -6,9 +6,9 @@ import (
 	"log"
 	"os"
 
-	tcclient "github.com/taskcluster/taskcluster/v119/clients/client-go"
-	"github.com/taskcluster/taskcluster/v119/tools/workerproto"
-	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/graceful"
+	tcclient "github.com/taskcluster/taskcluster/v120/clients/client-go"
+	"github.com/taskcluster/taskcluster/v120/tools/workerproto"
+	"github.com/taskcluster/taskcluster/v120/workers/generic-worker/graceful"
 )
 
 var (

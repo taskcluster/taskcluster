@@ -6,7 +6,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/process"
+	"github.com/taskcluster/taskcluster/v120/workers/generic-worker/process"
 )
 
 func makeFileUnreachable(t *testing.T, path string) {

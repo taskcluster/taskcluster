@@ -7,172 +7,172 @@ importers:
     configDependencies: {}
     packageManagerDependencies:
       pnpm:
-        specifier: 12.29.0
-        version: 12.29.0
+        specifier: 12.30.1
+        version: 12.30.1
 
 packages:
 
-  '@pnpm/exe.android-arm64@12.29.0':
-    resolution: {integrity: sha512-ZmPIJSxTwkYLwBTkxkv41jKaNUFL9+0u1rTSrYs+PJo+WJGYQ58LJhMZhaqFWmItcf+yczBevOAVb/FfNPe2Yw==}
+  '@pnpm/exe.android-arm64@12.30.1':
+    resolution: {integrity: sha512-vP//qLNR13NEMyt2k7IugSKuo0J8txrborD8n81V5TToAIprkJl59xlsgTVwWHAop5sF9PjnqPa2+Gzkrzl8/A==}
     cpu: [arm64]
     os: [android]
 
-  '@pnpm/exe.android-x64@12.29.0':
-    resolution: {integrity: sha512-GmerSw4ZcDDwWLBovWyx9G/BW+NqMTa1a0c5shkbga/8ONTlL0zdR0cDeFoP24u2TFq8KehAEmYdyAf8W+BZNA==}
+  '@pnpm/exe.android-x64@12.30.1':
+    resolution: {integrity: sha512-h25bPUH/RcVOcL4btwGCSmoVqlh39zMemquDYoV6qvlg7G8JPywgr4BDwZO4mbOrrbUtjQ3huRaxXFgbJhYeFg==}
     cpu: [x64]
     os: [android]
 
-  '@pnpm/exe.darwin-arm64@12.29.0':
-    resolution: {integrity: sha512-TORKHG9GItCv7/14kQ6zZXSn/bygexOmhQGQnGHNVMjOZnIGO//3tgyXFJGYUhsVCst9F3JllzvWfFikxpE9HA==}
+  '@pnpm/exe.darwin-arm64@12.30.1':
+    resolution: {integrity: sha512-rnNTOxN6qZ+RfaJ6Dzz9DYBJ+RAL5vsnpOQMhUMZEreDoi1HRQrGKTQkPSFh9heSIOpsDEULIe0pejVuWx1kBA==}
     cpu: [arm64]
     os: [darwin]
 
-  '@pnpm/exe.darwin-x64@12.29.0':
-    resolution: {integrity: sha512-/zm+wzVr5L3KUXobSRf7o2XKKxwF4wuD+b0XiuvvU2vRvRi8QsBgDr1YBkZekaHzl879Rnmqa1KJOxcriby0eA==}
+  '@pnpm/exe.darwin-x64@12.30.1':
+    resolution: {integrity: sha512-Fo0assAvE6GwhIs1T5G85y66SEpJnZlSxKMvE1FhF7HZK8SI+jP17iZZ1iBSJerhrG3sRbmXAdxPADRWVfXDzg==}
     cpu: [x64]
     os: [darwin]
 
-  '@pnpm/exe.freebsd-x64@12.29.0':
-    resolution: {integrity: sha512-XhKuxemgNKnVofGv/p0CLD16h6pCxwYmueBYEU4perAa7aGLlMlXb8LiuXozH1rDEg0TdHu1hUSGH38sX/NHsQ==}
+  '@pnpm/exe.freebsd-x64@12.30.1':
+    resolution: {integrity: sha512-xX1uIi8cOgrqXD+FG7se+7L/cXh2rQxRxnfOEZWe1T6FF0bS46q5lfzK846UoQVsKIHtBn02hpWX8X263hulLQ==}
     cpu: [x64]
     os: [freebsd]
 
-  '@pnpm/exe.linux-arm64-musl@12.29.0':
-    resolution: {integrity: sha512-QLxTQdIv48YhEDVpqjjWPO1DHOalo0mHKf64yxwFpItf0M1oJS9+DdGj2OKB6g65ZIB9RAsImV4rOl66Zm/VqQ==}
+  '@pnpm/exe.linux-arm64-musl@12.30.1':
+    resolution: {integrity: sha512-ekXoLYK9QA8SNjtjGbO88qP5o8foZOVIM/EvgaZZ2UwEKA83Ww9HWlJ4CP7fQgJnh77KoXD6T+z7xESlzmvbaQ==}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@pnpm/exe.linux-arm64@12.29.0':
-    resolution: {integrity: sha512-tejnXtwjwGTI/vmQU5oX5ixkL0EWtLh0Hdi2o+ULaMNxMHMX4nYmV6WXOI4btYxHpC1bz3vx9XhVl4urDg5I3g==}
+  '@pnpm/exe.linux-arm64@12.30.1':
+    resolution: {integrity: sha512-3SiAKy6D4+Fs7jy3xNIdL1bt1Ag9DD8K5FGBhEV5ouMZXJ8XBcBEdqZrdypwoU3r58m/nd9qy9pRkaMwnapeRg==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@pnpm/exe.linux-loong64@12.29.0':
-    resolution: {integrity: sha512-Ygo4BKonDop7DmVHOsR6WAdMQbZRGAGbfKByn1GCdpH6F34rDUnsWgife3T4llhy4eNcDMp7KDgkhs3qve+rfw==}
+  '@pnpm/exe.linux-loong64@12.30.1':
+    resolution: {integrity: sha512-l3gd+nA85+MrVu/2xKQ86vUhDNQiBUhWv8oSpUAoBopdub1+W3DxQnCkmqmHLcoH8RH9qWdCxKeNFI5VOGlELw==}
     cpu: [loong64]
     os: [linux]
     libc: [glibc]
 
-  '@pnpm/exe.linux-ppc64@12.29.0':
-    resolution: {integrity: sha512-wVfbR0Tydxj2Fpa/Cc3jQl0slz3FnPhjzuQ36qLgG1fgNLw5T4kfGjjJenXjZuJMXSKDyJM62TlFQ6aBMtoQ9g==}
+  '@pnpm/exe.linux-ppc64@12.30.1':
+    resolution: {integrity: sha512-xU0tWYGWKV6StXo4dnbXpfkz16Pa0XFnt2FoN25TNUSEXJE81GtOIfypy0B9rM0uYHCG+h0M0pHZhSm/5AFeTw==}
     cpu: [ppc64]
     os: [linux]
     libc: [glibc]
 
-  '@pnpm/exe.linux-riscv64@12.29.0':
-    resolution: {integrity: sha512-NSR1TLEBufeEyMay1wJFJHcYEcUUxsmN9rtItggiXRKRf2bVI5OxEL7K+QG2PCY7vPc5Nie6Rg6AsHlw9wExnQ==}
+  '@pnpm/exe.linux-riscv64@12.30.1':
+    resolution: {integrity: sha512-V7OxFl3FBtXDrpNtPTltfBDRDqmhZyWOavQ5N8egcJPKeFSp4KFan1cXHDIG9yTJVviL1YttlX2joJPL1ZEfIw==}
     cpu: [riscv64]
     os: [linux]
     libc: [glibc]
 
-  '@pnpm/exe.linux-s390x@12.29.0':
-    resolution: {integrity: sha512-w6q9l2BTxBw1GlhYFHES8bxD8PvAFMb9EUH9ZlTkl39jowuKsOhW1buvLCGbj1U8V1mpHQ3hARG10OnxIu4n6g==}
+  '@pnpm/exe.linux-s390x@12.30.1':
+    resolution: {integrity: sha512-CXyJcKULCOWckdJGFV2zukres45JigcZo6eCY2pNNRfDqO9nvUGKCFxdigLinkINAXtfZJyvO+Zb9AEZaE4Vmw==}
     cpu: [s390x]
     os: [linux]
     libc: [glibc]
 
-  '@pnpm/exe.linux-x64-musl@12.29.0':
-    resolution: {integrity: sha512-zUBAx9QItglXuR1ds6BYCNi/K+jYzIshfOUZca8wrbarVv9l6dsck7YDTV5Lu/I5slG5+N83wo7txij9azzdnQ==}
+  '@pnpm/exe.linux-x64-musl@12.30.1':
+    resolution: {integrity: sha512-LscuMHK2bXLBdDZFRmuNz6oNxFXtbdCxRZ4A5r0gEkhAhRa289H0addQWcWS55QrRA/scZ4sa/iFFfxqLmjwjw==}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@pnpm/exe.linux-x64@12.29.0':
-    resolution: {integrity: sha512-mDruKCmsGUqjfdPn8UuE8f/AyzOnM4jOOcV+biMlUwTZ2JnmZJ2z0Jn0aszNxaMiBR7np8qKvUq+hp+zHYbTQQ==}
+  '@pnpm/exe.linux-x64@12.30.1':
+    resolution: {integrity: sha512-WMPwIwsKex7d1yHcJt+cbaDV3cgqG26kVf3+0D4lk0UbjdPwi2OpTh2lj7XaeC9yLvcY4ymwwDaK6P+TLrP5aQ==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@pnpm/exe.netbsd-x64@12.29.0':
-    resolution: {integrity: sha512-kDApgDB2yTTGVbF8JvjdKA+hBSMLrJHImYhRoHoIgvGJw5AZ5SyVImXV3ulZxncYnUTF6390UfO5DG9Yp7seCg==}
+  '@pnpm/exe.netbsd-x64@12.30.1':
+    resolution: {integrity: sha512-YAT0Yzlg6zDy11sbHtIcsgWU7NX8kkLfldk2P8s7wKoD9StrTh6QKJ4Rhzobcb83T2takEBNaw5GdnmzlqsA+g==}
     cpu: [x64]
     os: [netbsd]
 
-  '@pnpm/exe.win32-arm64@12.29.0':
-    resolution: {integrity: sha512-R5Hdr1GMPRQX6gkpYEjkkLZWCJobRKu0hfmQ+F3Fk9wlc3WXBRXYlr9w7eE7/QCAIUOIyO/UW9p8hhlzYOXiHg==}
+  '@pnpm/exe.win32-arm64@12.30.1':
+    resolution: {integrity: sha512-1/3NrPc+MHdlyX3G4O5bwLEduGW70XL60bEO3MROFg6mfbPoL68MewkRKFpgTQHvAjWdDhQB0Q+meGgTlee3Qg==}
     cpu: [arm64]
     os: [win32]
 
-  '@pnpm/exe.win32-x64@12.29.0':
-    resolution: {integrity: sha512-5tZodpAuQ2IDOP3sCDBJwjeq9C0y0vycMOoAUdQzX1urqIcusSRaDy4rwooBLyXZPDbN/0z71kqLTgLfJ9k0MQ==}
+  '@pnpm/exe.win32-x64@12.30.1':
+    resolution: {integrity: sha512-Hbt0eh8yhs+cVO++47lpDbIa37CzlNEWWl+eS9UZh1BNpwdxtF33S0A905EoIbDGq+h773UYqAHBjdiHm2RE1Q==}
     cpu: [x64]
     os: [win32]
 
-  pnpm@12.29.0:
-    resolution: {integrity: sha512-3q6a4pKKUXx0tiL0aCmoYSZcAk2KJvCQDVUaiU8CaVG4w6i/oJzM2hUtNUra4p/eozZn9nrWsZwHlFClI5oocQ==}
+  pnpm@12.30.1:
+    resolution: {integrity: sha512-0JdxXTt7A5M0KP4GdNvOvY/rpz0IoF2eAoATiEa0rv7PVti/gJ/KDNfnNi8o4Wy1/dX82e/9W0QmnamJXUrHqQ==}
     engines: {node: '>=18'}
     hasBin: true
 
 snapshots:
 
-  '@pnpm/exe.android-arm64@12.29.0':
+  '@pnpm/exe.android-arm64@12.30.1':
     optional: true
 
-  '@pnpm/exe.android-x64@12.29.0':
+  '@pnpm/exe.android-x64@12.30.1':
     optional: true
 
-  '@pnpm/exe.darwin-arm64@12.29.0':
+  '@pnpm/exe.darwin-arm64@12.30.1':
     optional: true
 
-  '@pnpm/exe.darwin-x64@12.29.0':
+  '@pnpm/exe.darwin-x64@12.30.1':
     optional: true
 
-  '@pnpm/exe.freebsd-x64@12.29.0':
+  '@pnpm/exe.freebsd-x64@12.30.1':
     optional: true
 
-  '@pnpm/exe.linux-arm64-musl@12.29.0':
+  '@pnpm/exe.linux-arm64-musl@12.30.1':
     optional: true
 
-  '@pnpm/exe.linux-arm64@12.29.0':
+  '@pnpm/exe.linux-arm64@12.30.1':
     optional: true
 
-  '@pnpm/exe.linux-loong64@12.29.0':
+  '@pnpm/exe.linux-loong64@12.30.1':
     optional: true
 
-  '@pnpm/exe.linux-ppc64@12.29.0':
+  '@pnpm/exe.linux-ppc64@12.30.1':
     optional: true
 
-  '@pnpm/exe.linux-riscv64@12.29.0':
+  '@pnpm/exe.linux-riscv64@12.30.1':
     optional: true
 
-  '@pnpm/exe.linux-s390x@12.29.0':
+  '@pnpm/exe.linux-s390x@12.30.1':
     optional: true
 
-  '@pnpm/exe.linux-x64-musl@12.29.0':
+  '@pnpm/exe.linux-x64-musl@12.30.1':
     optional: true
 
-  '@pnpm/exe.linux-x64@12.29.0':
+  '@pnpm/exe.linux-x64@12.30.1':
     optional: true
 
-  '@pnpm/exe.netbsd-x64@12.29.0':
+  '@pnpm/exe.netbsd-x64@12.30.1':
     optional: true
 
-  '@pnpm/exe.win32-arm64@12.29.0':
+  '@pnpm/exe.win32-arm64@12.30.1':
     optional: true
 
-  '@pnpm/exe.win32-x64@12.29.0':
+  '@pnpm/exe.win32-x64@12.30.1':
     optional: true
 
-  pnpm@12.29.0:
+  pnpm@12.30.1:
     optionalDependencies:
-      '@pnpm/exe.android-arm64': 12.29.0
-      '@pnpm/exe.android-x64': 12.29.0
-      '@pnpm/exe.darwin-arm64': 12.29.0
-      '@pnpm/exe.darwin-x64': 12.29.0
-      '@pnpm/exe.freebsd-x64': 12.29.0
-      '@pnpm/exe.linux-arm64': 12.29.0
-      '@pnpm/exe.linux-arm64-musl': 12.29.0
-      '@pnpm/exe.linux-loong64': 12.29.0
-      '@pnpm/exe.linux-ppc64': 12.29.0
-      '@pnpm/exe.linux-riscv64': 12.29.0
-      '@pnpm/exe.linux-s390x': 12.29.0
-      '@pnpm/exe.linux-x64': 12.29.0
-      '@pnpm/exe.linux-x64-musl': 12.29.0
-      '@pnpm/exe.netbsd-x64': 12.29.0
-      '@pnpm/exe.win32-arm64': 12.29.0
-      '@pnpm/exe.win32-x64': 12.29.0
+      '@pnpm/exe.android-arm64': 12.30.1
+      '@pnpm/exe.android-x64': 12.30.1
+      '@pnpm/exe.darwin-arm64': 12.30.1
+      '@pnpm/exe.darwin-x64': 12.30.1
+      '@pnpm/exe.freebsd-x64': 12.30.1
+      '@pnpm/exe.linux-arm64': 12.30.1
+      '@pnpm/exe.linux-arm64-musl': 12.30.1
+      '@pnpm/exe.linux-loong64': 12.30.1
+      '@pnpm/exe.linux-ppc64': 12.30.1
+      '@pnpm/exe.linux-riscv64': 12.30.1
+      '@pnpm/exe.linux-s390x': 12.30.1
+      '@pnpm/exe.linux-x64': 12.30.1
+      '@pnpm/exe.linux-x64-musl': 12.30.1
+      '@pnpm/exe.netbsd-x64': 12.30.1
+      '@pnpm/exe.win32-arm64': 12.30.1
+      '@pnpm/exe.win32-x64': 12.30.1
 
 ---
 lockfileVersion: '9.0'
@@ -183,12 +183,73 @@ settings:
 
 catalogs:
   default:
-    '@biomejs/biome':
-      specifier: ^2.6.10
-      version: 2.6.10
+    '@aws-sdk/client-s3':
+      specifier: ^3.1188.0
+      version: 3.1188.0
+    '@octokit/plugin-retry':
+      specifier: ^8.1.1
+      version: 8.1.1
+    '@octokit/plugin-throttling':
+      specifier: ^11.0.5
+      version: 11.0.5
+    '@octokit/rest':
+      specifier: ^22.0.1
+      version: 22.0.1
+    chalk:
+      specifier: ^6.0.1
+      version: 6.0.1
+    ejs:
+      specifier: ^7.0.2
+      version: 7.0.2
+    fast-json-stable-stringify:
+      specifier: ^2.0.0
+      version: 2.1.0
+    got:
+      specifier: ^14.4.7
+      version: 14.4.7
+    js-yaml:
+      specifier: ^5.6.0
+      version: 5.6.0
+    json-e:
+      specifier: ^4.8.4
+      version: 4.8.4
+    lodash:
+      specifier: 4.18.1
+      version: 4.18.1
     mocha:
       specifier: ^12.0.3
       version: 12.0.3
+    nock:
+      specifier: ^15.0.7
+      version: 15.0.7
+    p-synchronize:
+      specifier: ^1.0.0
+      version: 1.0.0
+    pg:
+      specifier: ^8.23.1
+      version: 8.23.1
+    pg-connection-string:
+      specifier: ^2.14.1
+      version: 2.14.1
+    rimraf:
+      specifier: ^6.1.4
+      version: 6.1.4
+    slugid:
+      specifier: ^6.0.0
+      version: 6.0.0
+    superagent:
+      specifier: ^10.4.2
+      version: 10.4.2
+    taskcluster-lib-scopes:
+      specifier: ^11.0.0
+      version: 11.0.0
+    taskcluster-lib-urls:
+      specifier: ^13.1.0
+      version: 13.1.0
+
+overrides:
+  mocha>glob@13: ^14.0.6
+  mocha>minimatch@10: ^11.0.8
 
 importers:
 
@@ -198,7 +259,7 @@ importers:
         specifier: ^3.1187.0
         version: 3.1187.0
       '@aws-sdk/client-s3':
-        specifier: ^3.1188.0
+        specifier: 'catalog:'
         version: 3.1188.0
       '@aws-sdk/client-sesv2':
         specifier: ^3.1188.0
@@ -249,13 +310,13 @@ importers:
         specifier: ^7.0.8
         version: 7.0.8
       '@octokit/plugin-retry':
-        specifier: ^8.1.1
+        specifier: 'catalog:'
         version: 8.1.1(@octokit/core@7.0.8)
       '@octokit/plugin-throttling':
-        specifier: ^11.0.5
+        specifier: 'catalog:'
         version: 11.0.5(@octokit/core@7.0.8)
       '@octokit/rest':
-        specifier: ^22.0.1
+        specifier: 'catalog:'
         version: 22.0.1
       '@sentry/node':
         specifier: ^10.71.0
@@ -315,7 +376,7 @@ importers:
         specifier: ^2.15.3
         version: 2.19.5
       chalk:
-        specifier: ^6.0.1
+        specifier: 'catalog:'
         version: 6.0.1
       compression:
         specifier: ^1.8.2
@@ -333,7 +394,7 @@ importers:
         specifier: ^4.4.3
         version: 4.4.3(supports-color@8.1.1)
       ejs:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
       express:
         specifier: 5.3.0
@@ -345,13 +406,13 @@ importers:
         specifier: 1.2.0
         version: 1.2.0
       fast-json-stable-stringify:
-        specifier: ^2.0.0
+        specifier: 'catalog:'
         version: 2.1.0
       generate-password:
         specifier: ^1.5.0
         version: 1.7.1
       got:
-        specifier: ^14.4.7
+        specifier: 'catalog:'
         version: 14.4.7
       hashids:
         specifier: ^2.0.0
@@ -366,10 +427,10 @@ importers:
         specifier: ^4.3.9
         version: 4.3.9
       js-yaml:
-        specifier: ^5.6.0
+        specifier: 'catalog:'
         version: 5.6.0
       json-e:
-        specifier: ^4.8.4
+        specifier: 'catalog:'
         version: 4.8.4
       json-parameterization:
         specifier: ^2.0.1
@@ -384,7 +445,7 @@ importers:
         specifier: ^4.1.0
         version: 4.1.0(supports-color@8.1.1)
       lodash:
-        specifier: 4.18.1
+        specifier: 'catalog:'
         version: 4.18.1
       loglevel:
         specifier: ^1.9.2
@@ -414,7 +475,7 @@ importers:
         specifier: ^10.0.0
         version: 10.0.0
       p-synchronize:
-        specifier: ^1.0.0
+        specifier: 'catalog:'
         version: 1.0.0
       passport:
         specifier: ^0.7.0
@@ -429,10 +490,10 @@ importers:
         specifier: ^8.4.2
         version: 8.4.2
       pg:
-        specifier: ^8.23.1
+        specifier: 'catalog:'
         version: 8.23.1
       pg-connection-string:
-        specifier: ^2.14.1
+        specifier: 'catalog:'
         version: 2.14.1
       prom-client:
         specifier: ^15.1.3
@@ -444,28 +505,28 @@ importers:
         specifier: ^6.17.1
         version: 6.17.1
       quick-lru:
-        specifier: ^7.3.0
-        version: 7.3.0
+        specifier: ^8.0.0
+        version: 8.0.0
       request-ip:
         specifier: ^3.3.0
         version: 3.3.0
       rimraf:
-        specifier: ^6.1.4
+        specifier: 'catalog:'
         version: 6.1.4
       sanitize-html:
         specifier: ^2.18.2
         version: 2.18.2
       slugid:
-        specifier: ^6.0.0
+        specifier: 'catalog:'
         version: 6.0.0
       superagent:
-        specifier: ^10.4.2
+        specifier: 'catalog:'
         version: 10.4.2(supports-color@8.1.1)
       taskcluster-lib-scopes:
-        specifier: ^11.0.0
+        specifier: 'catalog:'
         version: 11.0.0
       taskcluster-lib-urls:
-        specifier: ^13.1.0
+        specifier: 'catalog:'
         version: 13.1.0
       topo-sort:
         specifier: ^1.0.0
@@ -487,7 +548,7 @@ importers:
         specifier: ^3.1188.0
         version: 3.1188.0
       '@biomejs/biome':
-        specifier: 'catalog:'
+        specifier: ^2.6.10
         version: 2.6.10
       '@taskcluster/lib-testing':
         specifier: workspace:*
@@ -514,7 +575,7 @@ importers:
         specifier: ^2.31.0
         version: 2.31.0
       nock:
-        specifier: ^15.0.7
+        specifier: 'catalog:'
         version: 15.0.7(supports-color@8.1.1)
       qlobber:
         specifier: ^8.0.1
@@ -526,14 +587,7 @@ importers:
         specifier: ^5.9.2
         version: 5.9.2
 
-  db:
-    devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  db: {}
 
   infrastructure/tooling:
     dependencies:
@@ -541,16 +595,16 @@ importers:
         specifier: ^3.1188.0
         version: 3.1188.0
       '@aws-sdk/client-s3':
-        specifier: ^3.1188.0
+        specifier: 'catalog:'
         version: 3.1188.0
       '@octokit/plugin-retry':
-        specifier: ^8.1.1
+        specifier: 'catalog:'
         version: 8.1.1(@octokit/core@7.0.8)
       '@octokit/plugin-throttling':
-        specifier: ^11.0.5
+        specifier: 'catalog:'
         version: 11.0.5(@octokit/core@7.0.8)
       '@octokit/rest':
-        specifier: ^22.0.1
+        specifier: 'catalog:'
         version: 22.0.1
       '@taskcluster/client':
         specifier: link:../../clients/client
@@ -580,7 +634,7 @@ importers:
         specifier: ^5.5.0
         version: 5.5.0
       chalk:
-        specifier: ^6.0.1
+        specifier: 'catalog:'
         version: 6.0.1
       commander:
         specifier: ^15.1.0
@@ -592,10 +646,10 @@ importers:
         specifier: ^2.61.0
         version: 2.61.0
       ejs:
-        specifier: ^7.0.2
+        specifier: 'catalog:'
         version: 7.0.2
       fast-json-stable-stringify:
-        specifier: ^2.0.0
+        specifier: 'catalog:'
         version: 2.1.0
       github-slugger:
         specifier: ^2.0.0
@@ -604,22 +658,22 @@ importers:
         specifier: ^14.0.6
         version: 14.0.6
       got:
-        specifier: ^14.4.7
+        specifier: 'catalog:'
         version: 14.4.7
       inquirer:
         specifier: ^14.3.1
         version: 14.3.1(@types/node@26.3.0)
       js-yaml:
-        specifier: ^5.6.0
+        specifier: 'catalog:'
         version: 5.6.0
       json-e:
-        specifier: ^4.8.4
+        specifier: 'catalog:'
         version: 4.8.4
       json-stable-stringify:
         specifier: ^1.3.0
         version: 1.3.0
       lodash:
-        specifier: 4.18.1
+        specifier: 'catalog:'
         version: 4.18.1
       markdown-table:
         specifier: ^3.1.0
@@ -628,255 +682,85 @@ importers:
         specifier: ^6.0.0
         version: 6.0.0
       p-synchronize:
-        specifier: ^1.0.0
+        specifier: 'catalog:'
         version: 1.0.0
       pg:
-        specifier: ^8.23.1
+        specifier: 'catalog:'
         version: 8.23.1
       pg-connection-string:
-        specifier: ^2.14.1
+        specifier: 'catalog:'
         version: 2.14.1
       rimraf:
-        specifier: ^6.1.4
+        specifier: 'catalog:'
         version: 6.1.4
       semver:
         specifier: ^7.8.6
         version: 7.8.6
       slugid:
-        specifier: ^6.0.0
+        specifier: 'catalog:'
         version: 6.0.0
       superagent:
-        specifier: ^10.4.2
+        specifier: 'catalog:'
         version: 10.4.2(supports-color@8.1.1)
       taskcluster-lib-scopes:
-        specifier: ^11.0.0
+        specifier: 'catalog:'
         version: 11.0.0
       taskcluster-lib-urls:
-        specifier: ^13.1.0
+        specifier: 'catalog:'
         version: 13.1.0
     devDependencies:
       mocha:
         specifier: 'catalog:'
         version: 12.0.3
       nock:
-        specifier: ^15.0.7
+        specifier: 'catalog:'
         version: 15.0.7(supports-color@8.1.1)
 
-  libraries/api:
-    devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  libraries/api: {}
 
-  libraries/app:
-    devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  libraries/app: {}
 
-  libraries/config:
-    devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  libraries/config: {}
 
-  libraries/iterate:
-    devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  libraries/iterate: {}
 
-  libraries/loader:
-    devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  libraries/loader: {}
 
-  libraries/monitor:
-    devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  libraries/monitor: {}
 
-  libraries/postgres:
-    devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  libraries/postgres: {}
 
-  libraries/pulse:
-    devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  libraries/pulse: {}
 
-  libraries/references:
-    devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  libraries/references: {}
 
-  libraries/testing:
-    devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  libraries/testing: {}
 
-  libraries/validate:
-    devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  libraries/validate: {}
 
-  services/auth:
-    devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  services/auth: {}
 
-  services/built-in-workers:
-    devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  services/built-in-workers: {}
 
-  services/github:
-    devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  services/github: {}
 
-  services/hooks:
-    devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  services/hooks: {}
 
-  services/index:
-    devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  services/index: {}
 
-  services/notify:
-    devDependencies:
-      '@aws-sdk/client-sns':
-        specifier: ^3.1188.0
-        version: 3.1188.0
-      '@aws-sdk/client-sqs':
-        specifier: ^3.1188.0
-        version: 3.1188.0
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  services/notify: {}
 
-  services/object:
-    devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  services/object: {}
 
-  services/purge-cache:
-    devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  services/purge-cache: {}
 
-  services/queue:
-    devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  services/queue: {}
 
-  services/secrets:
-    devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  services/secrets: {}
 
-  services/web-server:
-    devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
-      cross-env:
-        specifier: ^10.1.0
-        version: 10.1.0
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  services/web-server: {}
 
-  services/worker-manager:
-    devDependencies:
-      '@biomejs/biome':
-        specifier: 'catalog:'
-        version: 2.6.10
-      mocha:
-        specifier: 'catalog:'
-        version: 12.0.3
+  services/worker-manager: {}
 
 packages:
 
@@ -2364,11 +2248,6 @@ packages:
   github-slugger@2.0.0:
     resolution: {integrity: sha512-IaOQ9puYtjrkq7Y0Ygl9KDZnrf/aiUJYUpVf89y8kyaxbRG7Y1SrX/jaumrv81vc61+kiMempujsM3Yw7w5qcw==}
 
-  glob@13.0.6:
-    resolution: {integrity: sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==}
-    engines: {node: 18 || 20 || >=22}
-    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
-
   glob@14.0.6:
     resolution: {integrity: sha512-OwXjVP2svY5EyLY75Vek96C8qK43gqrt4xsZ+qSILdnaEiJPXkd62mcfUSNx/TQErQRdu5uM5kF67sfONragKw==}
     engines: {node: 18 || 20 || >=22}
@@ -2813,12 +2692,8 @@ packages:
     resolution: {integrity: sha512-e5ISH9xMYU0DzrT+jl8q2ze9D6eWBto+I8CNpe+VI+K2J/F/k3PdkdTdz4wvGVH4NTpo+NRYTVIuMQEMMcsLqg==}
     engines: {node: ^12.20.0 || ^14.13.1 || >=16.0.0}
 
-  minimatch@10.2.5:
-    resolution: {integrity: sha512-MULkVLfKGYDFYejP07QOurDLLQpcjk7Fw+7jXS2R2czRQzR56yHRveU5NDJEOviH+hETZKSkIk5c+T23GjFUMg==}
-    engines: {node: 18 || 20 || >=22}
-
-  minimatch@11.0.5:
-    resolution: {integrity: sha512-snPlVppFcYWfLLFQGhDxUyBcHNtMlWmn3jtj7pEaO+DP8pqL0IvAzXhMYmn1z9ASNtgmwLBdFxSf4tMUB0OTKA==}
+  minimatch@11.0.13:
+    resolution: {integrity: sha512-TWcAlkmh2ownNpGJH476QHAIPg4OOf/tp1RsGS6xsvdc9xmrhRvImOZamqTrcW6z22e/DAuMnGwGPS0loIE88w==}
     engines: {node: 20 || >=22}
 
   minipass@7.1.3:
@@ -3056,10 +2931,6 @@ packages:
   path-parse@1.0.7:
     resolution: {integrity: sha512-LDJzPVEEEPR+y48z93A0Ed0yXb8pAByGWo/k5YYdYgpY2/2EsOsksJrq7lOHxryrVOn1ejG6oAp8ahvOIQD8sw==}
 
-  path-scurry@2.0.2:
-    resolution: {integrity: sha512-3O/iVVsJAPsOnpwWIeD+d6z/7PmqApyQePUtCndjatj/9I5LylHvt5qluFaBT3I5h3r1ejfR056c+FCv+NnNXg==}
-    engines: {node: 18 || 20 || >=22}
-
   path-scurry@3.0.0:
     resolution: {integrity: sha512-1pTbQqH1wIwMi/eleQ5leFTTCkzFsPcgXNjwOA8YGGW/W4/kHT3dssE7Z6NH+zuqNLOzOB0uaD61yl7cAcVhgg==}
     engines: {node: 18 || 20 || >=22}
@@ -3212,9 +3083,9 @@ packages:
     resolution: {integrity: sha512-WuyALRjWPDGtt/wzJiadO5AXY+8hZ80hVpe6MyivgraREW751X3SbhRvG3eLKOYN+8VEvqLcf3wdnt44Z4S4SA==}
     engines: {node: '>=10'}
 
-  quick-lru@7.3.0:
-    resolution: {integrity: sha512-k9lSsjl36EJdK7I06v7APZCbyGT2vMTsYSRX1Q2nbYmnkBqgUhRkAuzH08Ciotteu/PLJmIF2+tti7o3C/ts2g==}
-    engines: {node: '>=18'}
+  quick-lru@8.0.0:
+    resolution: {integrity: sha512-wuV1TowawrTfnwGvYbjYE1vwKAO0yO0rcEgHz0y9/Lz+v79WqQtRLLpLYYCZJY/tacCb9zVDMDJCJ04DKVZgfg==}
+    engines: {node: '>=22'}
 
   random-bytes@1.0.0:
     resolution: {integrity: sha512-iv7LhNVO047HzYR3InF6pUcUsPQiHTM1Qal51DcGSuZFBil1aBBWG5eHPNek7bvILMaYJ/8RU1e8w1AMdHmLQQ==}
@@ -5467,15 +5338,9 @@ snapshots:
 
   github-slugger@2.0.0: {}
 
-  glob@13.0.6:
-    dependencies:
-      minimatch: 10.2.5
-      minipass: 7.1.3
-      path-scurry: 2.0.2
-
   glob@14.0.6:
     dependencies:
-      minimatch: 11.0.5
+      minimatch: 11.0.13
       minipass: 7.1.3
       path-scurry: 3.0.0
 
@@ -5929,11 +5794,7 @@ snapshots:
 
   mimic-response@4.0.0: {}
 
-  minimatch@10.2.5:
-    dependencies:
-      brace-expansion: 5.0.12
-
-  minimatch@11.0.5:
+  minimatch@11.0.13:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.0
       brace-expansion: 5.0.12
@@ -5947,11 +5808,11 @@ snapshots:
       debug: 4.4.3(supports-color@8.1.1)
       diff: 9.0.0
       find-up-simple: 1.0.1
-      glob: 13.0.6
+      glob: 14.0.6
       is-path-inside: 4.0.0
       is-unicode-supported: 0.1.0
       js-yaml: 5.6.0
-      minimatch: 10.2.5
+      minimatch: 11.0.13
       ms: 2.1.3
       picocolors: 1.1.1
       serialize-javascript: 7.1.4
@@ -6174,11 +6035,6 @@ snapshots:
 
   path-parse@1.0.7: {}
 
-  path-scurry@2.0.2:
-    dependencies:
-      lru-cache: 11.2.6
-      minipass: 7.1.3
-
   path-scurry@3.0.0:
     dependencies:
       lru-cache: 11.2.6
@@ -6350,7 +6206,7 @@ snapshots:
 
   quick-lru@5.1.1: {}
 
-  quick-lru@7.3.0: {}
+  quick-lru@8.0.0: {}
 
   random-bytes@1.0.0: {}
 

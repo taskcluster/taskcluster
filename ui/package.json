@@ -1,12 +1,12 @@
 {
   "name": "@taskcluster/ui",
-  "version": "119.0.0",
+  "version": "120.0.0",
   "private": true,
   "license": "MPL-2.0",
   "engines": {
-    "node": "26.15.0"
+    "node": "26.15.1"
   },
-  "packageManager": "pnpm@12.29.0+sha512.deae9ae2928a517c74b622f46829a861265c024d8a26f0900d551a894f026951b8c3a8bfa09cccda152d354adae29fdea33667f67ad6b19c079450a5239a2871",
+  "packageManager": "pnpm@12.30.1",
   "scripts": {
     "build": "vite build",
     "start": "vite",
@@ -15,11 +15,11 @@
     "test:update-snapshots": "cross-env TZ=Europe/Berlin vitest run -u",
     "test:watch": "cross-env TZ=Europe/Berlin vitest",
     "smoke": "playwright test --config playwright.config.mjs",
-    "lint": "biome check --error-on-warnings src",
+    "lint": "pnpm --dir .. exec biome check --error-on-warnings ui/src",
     "typecheck": "tsc",
-    "lint:fix": "biome check --write src",
-    "format": "biome format --write src",
-    "format:check": "biome format src"
+    "lint:fix": "pnpm --dir .. exec biome check --write ui/src",
+    "format": "pnpm --dir .. exec biome format --write ui/src",
+    "format:check": "pnpm --dir .. exec biome format ui/src"
   },
   "dependencies": {
     "@codemirror/lang-json": "^6.0.2",
@@ -78,10 +78,9 @@
     "tss-react": "^4.9.21"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.10",
     "@mdx-js/mdx": "^3.1.1",
     "@mdx-js/rollup": "^3.1.1",
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.66.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/qs": "^6.15.1",

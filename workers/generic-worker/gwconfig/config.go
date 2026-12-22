@@ -10,7 +10,7 @@ import (
 	"reflect"
 	"sync"
 
-	tcclient "github.com/taskcluster/taskcluster/v119/clients/client-go"
+	tcclient "github.com/taskcluster/taskcluster/v120/clients/client-go"
 )
 
 type (

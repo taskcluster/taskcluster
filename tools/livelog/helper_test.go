@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"github.com/taskcluster/taskcluster/v119/tools/livelog/writer"
+	"github.com/taskcluster/taskcluster/v120/tools/livelog/writer"
 )
 
 func listenOnRandomPort() (net.Listener, uint16, error) {

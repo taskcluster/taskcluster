@@ -1,0 +1,40 @@
+# The platforms Taskcluster ships binaries for. `pnpm generate` writes the
+# platform parts of .goreleaser.yaml and support-tiers.mdx from this file, and
+# the release tooling reads it (infrastructure/tooling/src/utils/platforms.js).
+# Platforms are GOOS/GOARCH.
+
+# The taskcluster CLI (clients/client-shell), livelog, start-worker
+# (worker-runner) and taskcluster-proxy.
+go-binaries:
+  - darwin/amd64
+  - darwin/arm64
+  - linux/amd64
+  - linux/arm64
+  - windows/amd64
+  - windows/arm64
+
+# generic-worker, as engine/GOOS/GOARCH. Tiers are as defined in
+# ui/docs/reference/workers/generic-worker/support-tiers.mdx: tier 1 is tested
+# in CI on `pool` (a worker alias in taskcluster/config.yml), tier 2 is only
+# built. Both tiers are released.
+generic-worker:
+  multiuser/darwin/arm64: {tier: 1, pool: gw-ci-macos}
+  multiuser/linux/amd64: {tier: 1, pool: gw-ubuntu-24-04-gui}
+  multiuser/windows/amd64: {tier: 1, pool: gw-windows-2022-gui}
+  insecure/linux/amd64: {tier: 1, pool: gw-ubuntu-24-04-gui}
+  multiuser/darwin/amd64: {tier: 2}
+  multiuser/linux/arm64: {tier: 2}
+  multiuser/windows/arm64: {tier: 2}
+  insecure/darwin/amd64: {tier: 2}
+  insecure/darwin/arm64: {tier: 2}
+  insecure/linux/arm64: {tier: 2}
+
+# Binaries also built for darwin/amd64 with a Go toolchain patched to run on
+# macOS 10.15 (taskcluster/scripts/release/catalina/), and released as
+# <binary>-darwin-amd64-catalina. The generic-worker ones are tier 2.
+catalina:
+  - generic-worker-multiuser
+  - generic-worker-insecure
+  - livelog
+  - start-worker
+  - taskcluster-proxy

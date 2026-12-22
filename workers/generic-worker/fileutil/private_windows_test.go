@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/host"
+	"github.com/taskcluster/taskcluster/v120/workers/generic-worker/host"
 	"golang.org/x/sys/windows"
 )
 

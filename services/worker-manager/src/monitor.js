@@ -49,7 +49,7 @@ MonitorManager.register({
   name: 'workerStopped',
   title: 'Worker Stopped',
   type: 'worker-stopped',
-  version: 3,
+  version: 4,
   level: 'notice',
   description: 'A worker has been marked as stopped',
   fields: {
@@ -58,7 +58,9 @@ MonitorManager.register({
     workerId: 'The worker that was stopped',
     reason: 'The reason this worker is considered stopped, when the provider can tell',
     workerAge: 'Total time in seconds since worker was created',
-    runningDuration: 'Time in seconds since worker registered (null if never registered)',
+    runningDuration:
+      'Time in seconds from worker registration to removal request, or to stop when no removal was observed (null if never registered)',
+    deprovisionDuration: 'Time in seconds from removal request to worker stopped (null if no removal was observed)',
   },
 });
 
@@ -78,7 +80,8 @@ MonitorManager.register({
     workerId: 'The worker that is being removed',
     reason: 'The reason this worker is being removed',
     workerAge: 'Total time in seconds since worker was created',
-    runningDuration: 'Time in seconds since worker registered (null if never registered)',
+    runningDuration:
+      'Time in seconds from worker registration to removal request, or to stop when no removal was observed (null if never registered)',
   },
 });
 

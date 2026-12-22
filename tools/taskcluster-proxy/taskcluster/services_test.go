@@ -4,7 +4,7 @@ import (
 	"net/url"
 	"testing"
 
-	tc "github.com/taskcluster/taskcluster/v119/tools/taskcluster-proxy/taskcluster"
+	tc "github.com/taskcluster/taskcluster/v120/tools/taskcluster-proxy/taskcluster"
 )
 
 var urlConversions = []struct {

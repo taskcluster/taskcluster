@@ -8,7 +8,7 @@
   ignore = "git diff --quiet HEAD^ HEAD -- . ':!docs'"
 
 [build.environment]
-  NODE_VERSION = "26.15.0"
+  NODE_VERSION = "26.15.1"
   APPLICATION_NAME = "Taskcluster"
   SUBSCRIPTION_ENDPOINT = "https://community-tc.services.mozilla.com/subscription"
   UI_LOGIN_STRATEGY_NAMES = ""

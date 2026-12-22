@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
-	"github.com/taskcluster/taskcluster/v119/internal/slugid"
+	"github.com/taskcluster/taskcluster/v120/internal/slugid"
 )
 
 type CreateInteractiveProcess func() (InteractiveCmdType, error)

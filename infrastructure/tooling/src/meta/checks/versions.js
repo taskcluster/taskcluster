@@ -1,7 +1,5 @@
 import assert from 'node:assert';
-import path from 'node:path';
-import fs from 'node:fs';
-import { REPO_ROOT } from '../../utils/index.js';
+import { readRepoJSON, readRepoFile, readPnpmLockVersion } from '../../utils/index.js';
 
 export const tasks = [
   {
@@ -9,18 +7,17 @@ export const tasks = [
     requires: [],
     provides: [],
     run: async () => {
-      const packageJsonFile = path.join(REPO_ROOT, 'package.json');
-      const uiPackageJsonFile = path.join(REPO_ROOT, 'ui/package.json');
-      const packageJson = JSON.parse(fs.readFileSync(packageJsonFile, 'utf8'));
-      const uiPackageJson = JSON.parse(fs.readFileSync(uiPackageJsonFile, 'utf8'));
+      const packageJson = await readRepoJSON('package.json');
+      const uiPackageJson = await readRepoJSON('ui/package.json');
 
       assert.equal(packageJson.engines.node, uiPackageJson.engines.node);
       assert.equal(packageJson.packageManager, uiPackageJson.packageManager);
 
-      // Both Docker stages install pnpm without the Corepack integrity hash.
-      const [pnpm] = packageJson.packageManager.split('+');
-      const dockerfile = fs.readFileSync(path.join(REPO_ROOT, 'Dockerfile'), 'utf8');
-      assert.deepStrictEqual(dockerfile.match(/pnpm@[^\s]+/g), [pnpm, pnpm]);
+      const version = (await readRepoFile('.pnpm-version')).trim();
+      assert.equal(packageJson.packageManager, `pnpm@${version}`);
+      for (const file of ['pnpm-lock.yaml', 'ui/pnpm-lock.yaml']) {
+        assert.equal(await readPnpmLockVersion(file), version, file);
+      }
     },
   },
 ];

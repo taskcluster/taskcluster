@@ -447,12 +447,33 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
 
   suite('worker metrics', () => {
     let provider;
+    let metricCalls;
+    let savedMetrics;
 
     suiteSetup(async () => {
       provider = await createProvider();
     });
 
-    const createWorker = async (overrides = {}) => {
+    setup(() => {
+      monitor.manager.reset();
+      metricCalls = {};
+      savedMetrics = {};
+      for (const name of ['workerLifetime', 'workerRegistrationFailure', 'workerRegistrationDuration']) {
+        metricCalls[name] = [];
+        savedMetrics[name] = monitor.metric[name];
+        monitor.metric[name] = (...args) => metricCalls[name].push(args);
+      }
+    });
+
+    teardown(() => {
+      for (const [name, fn] of Object.entries(savedMetrics)) {
+        monitor.metric[name] = fn;
+      }
+    });
+
+    const iso = ms => new Date(ms).toJSON();
+
+    const createWorker = async ({ workerManager, providerData, ...overrides } = {}) => {
       const worker = Worker.fromApi({
         workerPoolId: 'ww/tt',
         workerGroup: 'wg',
@@ -460,209 +481,325 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
         providerId: 'testing1',
         created: new Date(Date.now() - 60000),
         expires: taskcluster.fromNow('1 hour'),
-        state: Worker.states.REQUESTED,
+        state: Worker.states.RUNNING,
         capacity: 1,
         launchConfigId: 'lc-1',
-        providerData: {},
         ...overrides,
+        providerData: {
+          ...providerData,
+          ...(workerManager ? { workerManager } : {}),
+        },
       });
       await worker.create(helper.db);
       return worker;
     };
 
+    const reloadWorker = worker =>
+      Worker.get(helper.db, {
+        workerPoolId: worker.workerPoolId,
+        workerGroup: worker.workerGroup,
+        workerId: worker.workerId,
+      });
+    const findLog = type => monitor.manager.messages.find(m => m.Type === type);
+
     test('records registration duration on workerRunning', async () => {
       const worker = await createWorker();
-
-      let metricRecorded = false;
-      const originalMetric = monitor.metric.workerRegistrationDuration;
-      monitor.metric.workerRegistrationDuration = () => {
-        metricRecorded = true;
-      };
-
-      monitor.manager.reset();
       await provider.onWorkerRunning({ worker });
-      assert.equal(metricRecorded, true);
 
-      const msg = monitor.manager.messages.find(m => m.Type === 'worker-running');
+      assert.equal(metricCalls.workerRegistrationDuration.length, 1);
+      const msg = findLog('worker-running');
       assert.ok(msg, 'worker-running log event should be emitted');
       assert.equal(msg.Fields.registrationDuration, 60);
-
-      monitor.metric.workerRegistrationDuration = originalMetric;
-    });
-
-    test('includes workerAge and runningDuration on workerStopped', async () => {
-      const worker = await createWorker({
-        workerId: 'wi-stopped',
-        state: Worker.states.RUNNING,
-        providerData: {
-          workerManager: {
-            registeredAt: new Date(Date.now() - 30000).toJSON(),
-          },
-        },
-      });
-
-      const originalMetric = monitor.metric.workerLifetime;
-      monitor.metric.workerLifetime = () => {};
-
-      monitor.manager.reset();
-      await provider.onWorkerStopped({ worker });
-
-      const msg = monitor.manager.messages.find(m => m.Type === 'worker-stopped');
-      assert.ok(msg, 'worker-stopped log event should be emitted');
-      assert.equal(msg.Fields.workerAge, 60);
-      assert.equal(msg.Fields.runningDuration, 30);
-
-      monitor.metric.workerLifetime = originalMetric;
     });
 
     test('includes reason on workerStopped log and pulse message', async () => {
-      const worker = await createWorker({
-        workerId: 'wi-stopped-reason',
-        state: Worker.states.RUNNING,
-      });
-
-      const originalMetric = monitor.metric.workerLifetime;
-      monitor.metric.workerLifetime = () => {};
-
-      monitor.manager.reset();
+      const worker = await createWorker();
       await provider.onWorkerStopped({ worker, reason: 'instance TERMINATED' });
 
-      const msg = monitor.manager.messages.find(m => m.Type === 'worker-stopped');
+      const msg = findLog('worker-stopped');
+      assert.ok(msg, 'worker-stopped log event should be emitted');
       assert.equal(msg.Fields.reason, 'instance TERMINATED');
       helper.assertPulseMessage(
         'worker-stopped',
-        m => m.payload.workerId === 'wi-stopped-reason' && m.payload.reason === 'instance TERMINATED'
+        m => m.payload.workerId === worker.workerId && m.payload.reason === 'instance TERMINATED'
       );
-
-      monitor.metric.workerLifetime = originalMetric;
     });
 
     test('omits reason on workerStopped pulse message when not given', async () => {
-      const worker = await createWorker({
-        workerId: 'wi-stopped-no-reason',
-        state: Worker.states.RUNNING,
-      });
-
-      const originalMetric = monitor.metric.workerLifetime;
-      monitor.metric.workerLifetime = () => {};
-
+      const worker = await createWorker();
       await provider.onWorkerStopped({ worker });
 
       helper.assertPulseMessage(
         'worker-stopped',
-        m => m.payload.workerId === 'wi-stopped-no-reason' && !('reason' in m.payload)
+        m => m.payload.workerId === worker.workerId && !('reason' in m.payload)
       );
-
-      monitor.metric.workerLifetime = originalMetric;
     });
 
-    test('includes workerAge and runningDuration on workerRemoved', async () => {
-      const worker = await createWorker({
-        workerId: 'wi-removed',
-        state: Worker.states.RUNNING,
-        providerData: {
-          workerManager: {
-            registeredAt: new Date(Date.now() - 20000).toJSON(),
-          },
-        },
-      });
-
-      const originalMetric = monitor.metric.workerLifetime;
-      monitor.metric.workerLifetime = () => {};
-
-      monitor.manager.reset();
+    test('workerRemoved persists removedAt and reports runningDuration = registered->removed', async () => {
+      const worker = await createWorker({ workerManager: { registeredAt: iso(Date.now() - 20000) } });
       await provider.onWorkerRemoved({ worker, reason: 'test-reason' });
 
-      const msg = monitor.manager.messages.find(m => m.Type === 'worker-removed');
+      const msg = findLog('worker-removed');
       assert.ok(msg, 'worker-removed log event should be emitted');
       assert.equal(msg.Fields.workerAge, 60);
-      assert.equal(msg.Fields.runningDuration, 20);
-      assert.equal(msg.Fields.reason, 'test-reason');
+      assert.equal(msg.Fields.runningDuration, 20, 'runningDuration = registered -> removed');
+      assert.equal(msg.Fields.deprovisionDuration, undefined, 'workerRemoved must NOT report deprovisionDuration');
+      assert.equal((await reloadWorker(worker)).providerData?.workerManager?.removedAt, iso(100));
+    });
 
-      monitor.metric.workerLifetime = originalMetric;
+    test('workerStopped without prior removedAt reports runningDuration and no deprovisionDuration', async () => {
+      const worker = await createWorker({ workerManager: { registeredAt: iso(Date.now() - 30000) } });
+      await provider.onWorkerStopped({ worker });
+
+      const msg = findLog('worker-stopped');
+      assert.ok(msg, 'worker-stopped log event should be emitted');
+      assert.equal(msg.Fields.workerAge, 60);
+      assert.equal(msg.Fields.runningDuration, 30, 'runningDuration falls back to registered -> stopped');
+      assert.equal(msg.Fields.deprovisionDuration, null, 'deprovisionDuration null when no removedAt');
+    });
+
+    test('workerStopped with prior removedAt reports both durations anchored at removedAt', async () => {
+      const worker = await createWorker({
+        state: Worker.states.STOPPING,
+        workerManager: { registeredAt: iso(50), removedAt: iso(70) },
+      });
+      await provider.onWorkerStopped({ worker });
+
+      const msg = findLog('worker-stopped');
+      assert.ok(msg, 'worker-stopped log event should be emitted');
+      assert.equal(
+        msg.Fields.runningDuration,
+        (70 - 50) / 1000,
+        'runningDuration anchored at removedAt, not stoppedAt'
+      );
+      assert.equal(
+        msg.Fields.deprovisionDuration,
+        (100 - 70) / 1000,
+        'deprovisionDuration reflects the remove -> stop gap'
+      );
     });
 
     test('omits runningDuration when worker never registered', async () => {
-      const worker = await createWorker({
-        workerId: 'wi-never-reg',
-        state: Worker.states.REQUESTED,
-      });
-
-      const originalMetric = monitor.metric.workerRegistrationFailure;
-      monitor.metric.workerRegistrationFailure = () => {};
-
-      monitor.manager.reset();
+      const worker = await createWorker({ state: Worker.states.REQUESTED });
       await provider.onWorkerStopped({ worker });
 
-      const msg = monitor.manager.messages.find(m => m.Type === 'worker-stopped');
+      const msg = findLog('worker-stopped');
       assert.ok(msg, 'worker-stopped log event should be emitted');
       assert.equal(msg.Fields.workerAge, 60);
       assert.equal(msg.Fields.runningDuration, null);
-
-      monitor.metric.workerRegistrationFailure = originalMetric;
+      assert.equal(msg.Fields.deprovisionDuration, null);
     });
 
     test('records lifetime on workerStopped', async () => {
-      const worker = await createWorker({
-        workerId: 'wi2',
-        state: Worker.states.RUNNING,
-        providerData: {
-          workerManager: {
-            registeredAt: new Date(Date.now() - 60000).toJSON(),
-          },
-        },
-      });
-
-      let metricRecorded = false;
-      const originalMetric = monitor.metric.workerLifetime;
-      monitor.metric.workerLifetime = () => {
-        metricRecorded = true;
-      };
-
+      const worker = await createWorker({ workerManager: { registeredAt: iso(Date.now() - 60000) } });
       await provider.onWorkerStopped({ worker });
-      assert.equal(metricRecorded, true);
 
-      monitor.metric.workerLifetime = originalMetric;
+      assert.equal(metricCalls.workerLifetime.length, 1);
+      assert.equal(metricCalls.workerLifetime[0][0], 60);
     });
 
     test('records registration failure when worker never registered', async () => {
-      const worker = await createWorker({ workerId: 'wi3' });
-
-      let metricRecorded = false;
-      const originalMetric = monitor.metric.workerRegistrationFailure;
-      monitor.metric.workerRegistrationFailure = () => {
-        metricRecorded = true;
-      };
-
+      const worker = await createWorker({ state: Worker.states.REQUESTED });
       await provider.onWorkerStopped({ worker });
-      assert.equal(metricRecorded, true);
 
-      monitor.metric.workerRegistrationFailure = originalMetric;
+      assert.equal(metricCalls.workerRegistrationFailure.length, 1);
     });
 
     test('does not double-record lifetime', async () => {
       const worker = await createWorker({
-        workerId: 'wi4',
-        state: Worker.states.RUNNING,
-        providerData: {
-          workerManager: {
-            registeredAt: new Date(Date.now() - 60000).toJSON(),
-            stoppedAt: new Date().toJSON(),
-            previousState: Worker.states.RUNNING,
-          },
+        workerManager: { registeredAt: iso(Date.now() - 60000), lifetimeRecorded: true },
+      });
+      await provider.onWorkerStopped({ worker });
+
+      assert.equal(metricCalls.workerLifetime.length, 0);
+    });
+
+    test('does not double-record lifetime for legacy stoppedAt-only providerData', async () => {
+      const worker = await createWorker({
+        workerManager: {
+          registeredAt: iso(Date.now() - 60000),
+          stoppedAt: iso(Date.now() - 30000),
+          previousState: Worker.states.RUNNING,
         },
       });
+      await provider.onWorkerStopped({ worker });
 
-      let metricRecorded = false;
-      const originalMetric = monitor.metric.workerLifetime;
-      monitor.metric.workerLifetime = () => {
-        metricRecorded = true;
+      assert.equal(metricCalls.workerLifetime.length, 0);
+      assert.equal((await reloadWorker(worker)).providerData.workerManager.lifetimeRecorded, true);
+    });
+
+    test('sequential remove then stop: both report removedAt-anchored runningDuration and stop reports deprovisionDuration (INV-1)', async () => {
+      const worker = await createWorker({ workerManager: { registeredAt: iso(Date.now() - 50000) } });
+      await provider.onWorkerRemoved({ worker, reason: 'test-reason' });
+      Date.now = () => 200;
+      await provider.onWorkerStopped({ worker });
+
+      const removedMsg = findLog('worker-removed');
+      const stoppedMsg = findLog('worker-stopped');
+      assert.ok(removedMsg, 'worker-removed log event should be emitted');
+      assert.ok(stoppedMsg, 'worker-stopped log event should be emitted');
+      assert.equal(removedMsg.Fields.runningDuration, 50, 'removed: runningDuration registered->removed');
+      assert.equal(
+        stoppedMsg.Fields.runningDuration,
+        50,
+        'stopped: runningDuration anchored at removedAt, not stoppedAt'
+      );
+      assert.equal(
+        stoppedMsg.Fields.deprovisionDuration,
+        (200 - 100) / 1000,
+        'stopped: deprovisionDuration reflects the real remove->stop gap'
+      );
+      assert.equal(metricCalls.workerLifetime.length, 1);
+    });
+
+    test('_ensureTerminalTimestamp is set-once under concurrent etag contention (INV-2/INV-5)', async () => {
+      const originalNow = Date.now;
+      let clock = 100;
+      Date.now = () => clock++;
+      try {
+        const worker = await createWorker({ workerManager: { registeredAt: iso(100 - 10000) } });
+        const a = await reloadWorker(worker);
+        const b = await reloadWorker(worker);
+
+        const [removedAtA, removedAtB] = await Promise.all([
+          provider._ensureTerminalTimestamp(a, 'removedAt'),
+          provider._ensureTerminalTimestamp(b, 'removedAt'),
+        ]);
+
+        assert.equal(
+          removedAtA,
+          removedAtB,
+          'concurrent calls must return identical ms (winner writes once, loser reads it back)'
+        );
+        const persistedMs = Provider.timestampToMs((await reloadWorker(worker)).providerData?.workerManager?.removedAt);
+        assert.equal(persistedMs, removedAtA, 'persisted removedAt must equal the returned value');
+      } finally {
+        Date.now = originalNow;
+      }
+    });
+
+    test('concurrent onWorkerRemoved + onWorkerStopped cannot emit different first timestamps (INV-5)', async () => {
+      const originalNow = Date.now;
+      let clock = 100;
+      Date.now = () => clock++;
+      try {
+        const worker = await createWorker({ workerManager: { registeredAt: iso(100 - 40000) } });
+        const a = await reloadWorker(worker);
+        const b = await reloadWorker(worker);
+
+        await Promise.all([
+          provider.onWorkerRemoved({ worker: a, reason: 'concurrent' }),
+          provider.onWorkerStopped({ worker: b }),
+        ]);
+
+        const removedMsg = findLog('worker-removed');
+        const stoppedMsg = findLog('worker-stopped');
+        assert.ok(removedMsg, 'worker-removed log event should be emitted');
+        assert.ok(stoppedMsg, 'worker-stopped log event should be emitted');
+        assert.ok(
+          Number.isFinite(removedMsg.Fields.runningDuration),
+          'workerRemoved runningDuration must be finite (removedAt is always set)'
+        );
+        const stoppedDur = stoppedMsg.Fields.runningDuration;
+        assert.ok(
+          stoppedDur === null || stoppedDur === removedMsg.Fields.runningDuration,
+          'stopped runningDuration is null (stop won) or matches removed (same removedAt)'
+        );
+        const stoppedDeprov = stoppedMsg.Fields.deprovisionDuration;
+        assert.ok(stoppedDeprov === null || stoppedDeprov >= 0, 'stopped deprovisionDuration is null or non-negative');
+        assert.equal(metricCalls.workerLifetime.length, 1, 'lifetime metric recorded exactly once');
+      } finally {
+        Date.now = originalNow;
+      }
+    });
+
+    test('registration failure metric uses state captured at event start', async () => {
+      const worker = await createWorker({ state: Worker.states.REQUESTED });
+      const originalPublish = provider.publisher.workerStopped;
+      provider.publisher.workerStopped = async () => {
+        worker.state = Worker.states.STOPPING;
       };
 
-      await provider.onWorkerStopped({ worker });
-      assert.equal(metricRecorded, false);
+      try {
+        await provider.onWorkerStopped({ worker });
+      } finally {
+        provider.publisher.workerStopped = originalPublish;
+      }
 
-      monitor.metric.workerLifetime = originalMetric;
+      assert.equal(metricCalls.workerRegistrationFailure.length, 1, 'registration failure uses event-start state');
+    });
+
+    test('legacy stoppedAt-only row: onWorkerRemoved does not double-record lifetime or emit negative duration', async () => {
+      const worker = await createWorker({
+        state: Worker.states.STOPPING,
+        workerManager: {
+          registeredAt: iso(Date.now() - 60000),
+          stoppedAt: iso(Date.now() - 30000),
+          previousState: Worker.states.RUNNING,
+        },
+      });
+      await provider.onWorkerRemoved({ worker, reason: 'legacy-remove' });
+      await provider.onWorkerStopped({ worker });
+
+      assert.equal(metricCalls.workerLifetime.length, 0, 'legacy stoppedAt means lifetime was already recorded');
+      const removedMsg = findLog('worker-removed');
+      const stoppedMsg = findLog('worker-stopped');
+      assert.ok(removedMsg, 'worker-removed log event should be emitted');
+      assert.ok(stoppedMsg, 'worker-stopped log event should be emitted');
+      assert.equal(removedMsg.Fields.runningDuration, 30, 'removed uses legacy stoppedAt when removedAt is absent');
+      assert.equal(stoppedMsg.Fields.runningDuration, 30, 'stopped keeps the same anchored runningDuration');
+      assert.equal(stoppedMsg.Fields.deprovisionDuration, null, 'no negative deprovisionDuration for legacy rows');
+      assert.equal((await reloadWorker(worker)).providerData?.workerManager?.removedAt, undefined);
+    });
+
+    test('retrying a failed publish still records lifetime exactly once', async () => {
+      const worker = await createWorker({ workerManager: { registeredAt: iso(Date.now() - 30000) } });
+      const originalPublish = provider.publisher.workerStopped;
+      let failedOnce = false;
+      provider.publisher.workerStopped = async () => {
+        if (!failedOnce) {
+          failedOnce = true;
+          throw new Error('publish failed');
+        }
+      };
+
+      try {
+        await assert.rejects(() => provider.onWorkerStopped({ worker }), /publish failed/);
+        await provider.onWorkerStopped({ worker });
+      } finally {
+        provider.publisher.workerStopped = originalPublish;
+      }
+
+      assert.equal(metricCalls.workerLifetime.length, 1, 'lifetime metric recorded exactly once after retry');
+    });
+
+    test('concurrent onWorkerStopped records lifetime metric exactly once', async () => {
+      const worker = await createWorker({ workerManager: { registeredAt: iso(Date.now() - 30000) } });
+      const a = await reloadWorker(worker);
+      const b = await reloadWorker(worker);
+
+      await Promise.all([provider.onWorkerStopped({ worker: a }), provider.onWorkerStopped({ worker: b })]);
+
+      assert.equal(metricCalls.workerLifetime.length, 1, 'concurrent onWorkerStopped calls must record lifetime once');
+    });
+
+    test('reads refreshed registeredAt after timestamp update', async () => {
+      const worker = await createWorker({ workerManager: { registeredAt: iso(Date.now() - 30000) } });
+      const stale = await reloadWorker(worker);
+      const updater = await reloadWorker(worker);
+      await updater.update(helper.db, w => {
+        w.providerData.workerManager.registeredAt = iso(Date.now() - 10000);
+      });
+
+      await provider.onWorkerStopped({ worker: stale });
+
+      const msg = findLog('worker-stopped');
+      assert.ok(msg, 'worker-stopped log event should be emitted');
+      assert.equal(
+        msg.Fields.runningDuration,
+        10,
+        'runningDuration uses refreshed registeredAt after timestamp update'
+      );
     });
   });
 });

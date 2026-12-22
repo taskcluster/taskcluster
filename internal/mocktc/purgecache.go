@@ -3,7 +3,7 @@ package mocktc
 import (
 	"testing"
 
-	"github.com/taskcluster/taskcluster/v119/clients/client-go/tcpurgecache"
+	"github.com/taskcluster/taskcluster/v120/clients/client-go/tcpurgecache"
 )
 
 type PurgeCache struct {

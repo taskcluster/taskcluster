@@ -11,8 +11,8 @@ import (
 	"path/filepath"
 	"runtime"
 
-	"github.com/taskcluster/taskcluster/v119/internal/safefs"
-	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/gwconfig"
+	"github.com/taskcluster/taskcluster/v120/internal/safefs"
+	"github.com/taskcluster/taskcluster/v120/workers/generic-worker/gwconfig"
 )
 
 // trustedStateFiles are the files in the working directory in which the

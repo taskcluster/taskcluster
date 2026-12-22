@@ -489,7 +489,6 @@ def check_package_manager_caches(tasks, graph_name, level, trusted):
                 "PNPM_CONFIG_STORE_DIR": (
                     "/builds/worker/.pnpm-store" if level == 1 and trusted else f"{checkout}/.pnpm-store"
                 ),
-                "COREPACK_HOME": f"{checkout}/corepack" if level == 3 else None,
             }
             for key, expected in expected_env.items():
                 if env.get(key) != expected:
