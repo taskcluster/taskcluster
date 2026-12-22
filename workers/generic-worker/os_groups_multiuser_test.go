@@ -46,7 +46,7 @@ func TestOSGroupsRespected(t *testing.T) {
 	for _, newGroup := range newGroups {
 		switch runtime.GOOS {
 		case "windows":
-			err = host.Run("powershell", "-Command", "New-LocalGroup -Name '"+newGroup+"'")
+			err = host.Run(powerShellForTests(), "-Command", "New-LocalGroup -Name '"+newGroup+"'")
 		case "darwin":
 			err = host.Run("/usr/sbin/dseditgroup", "-o", "create", newGroup)
 		case "linux":
@@ -60,7 +60,7 @@ func TestOSGroupsRespected(t *testing.T) {
 		defer func(newGroup string) {
 			switch runtime.GOOS {
 			case "windows":
-				err = host.Run("powershell", "-Command", "Remove-LocalGroup -Name '"+newGroup+"'")
+				err = host.Run(powerShellForTests(), "-Command", "Remove-LocalGroup -Name '"+newGroup+"'")
 			case "darwin":
 				err = host.Run("/usr/sbin/dseditgroup", "-o", "delete", newGroup)
 			case "linux":
@@ -119,7 +119,7 @@ func TestOSGroupsRespectedAsCurrentUser(t *testing.T) {
 	for _, newGroup := range newGroups {
 		switch runtime.GOOS {
 		case "windows":
-			err = host.Run("powershell", "-Command", "New-LocalGroup -Name '"+newGroup+"'")
+			err = host.Run(powerShellForTests(), "-Command", "New-LocalGroup -Name '"+newGroup+"'")
 		case "darwin":
 			err = host.Run("/usr/sbin/dseditgroup", "-o", "create", newGroup)
 		case "linux":
@@ -133,7 +133,7 @@ func TestOSGroupsRespectedAsCurrentUser(t *testing.T) {
 		defer func(newGroup string) {
 			switch runtime.GOOS {
 			case "windows":
-				err = host.Run("powershell", "-Command", "Remove-LocalGroup -Name '"+newGroup+"'")
+				err = host.Run(powerShellForTests(), "-Command", "Remove-LocalGroup -Name '"+newGroup+"'")
 			case "darwin":
 				err = host.Run("/usr/sbin/dseditgroup", "-o", "delete", newGroup)
 			case "linux":

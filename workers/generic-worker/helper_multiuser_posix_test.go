@@ -37,3 +37,8 @@ func makeWritableByOthers(t *testing.T, path string) {
 func newCommandAsTaskUser(commandLine []string, workingDirectory string, env []string, pd *process.PlatformData) (*process.Command, error) {
 	return process.NewCommand(commandLine, workingDirectory, env, pd)
 }
+
+// powerShellForTests is only used on Windows.
+func powerShellForTests() string {
+	panic("PowerShell is only available on Windows")
+}

@@ -97,15 +97,15 @@ func (df *D2GFeature) Initialise() error {
 //
 // It is a variable so that tests can replace it.
 var sweepStaleDockerResources = func() {
-	out, _ := host.Output("docker", "ps", "-aq", "--filter", "name=taskcontainer_")
+	out, _ := host.Output(config.DockerExecutable, "ps", "-aq", "--filter", "name=taskcontainer_")
 	for c := range strings.FieldsSeq(out) {
-		if rmOut, err := host.Output("docker", "rm", "-f", c); err != nil {
+		if rmOut, err := host.Output(config.DockerExecutable, "rm", "-f", c); err != nil {
 			log.Printf("startup: could not remove stale container %s: %s (output: %s)", c, err, rmOut)
 		}
 	}
-	out, _ = host.Output("docker", "network", "ls", "--filter", "name=gw-task-", "--format", "{{.Name}}")
+	out, _ = host.Output(config.DockerExecutable, "network", "ls", "--filter", "name=gw-task-", "--format", "{{.Name}}")
 	for n := range strings.FieldsSeq(out) {
-		if rmOut, err := host.Output("docker", "network", "rm", n); err != nil {
+		if rmOut, err := host.Output(config.DockerExecutable, "network", "rm", n); err != nil {
 			log.Printf("startup: could not remove stale docker network %s: %s (output: %s)", n, err, rmOut)
 		}
 	}
@@ -123,14 +123,14 @@ func (df *D2GFeature) ReclaimDiskSpace(tasksRunning bool) error {
 	if tasksRunning || !dockerLowOnSpace() {
 		return nil
 	}
-	err := host.Run("docker", "volume", "prune", "--all", "--force")
+	err := host.Run(config.DockerExecutable, "volume", "prune", "--all", "--force")
 	if err != nil {
 		return fmt.Errorf("could not run docker volume prune to garbage collect due to error %#v", err)
 	}
 	if !dockerLowOnSpace() {
 		return nil
 	}
-	err = host.Run("docker", "system", "prune", "--all", "--force")
+	err = host.Run(config.DockerExecutable, "system", "prune", "--all", "--force")
 	if err != nil {
 		return fmt.Errorf("could not run docker system prune to garbage collect due to error %#v", err)
 	}
@@ -202,7 +202,7 @@ func (dtf *D2GTaskFeature) Start() *CommandExecutionError {
 			defer cachedImageFile.Close()
 
 			cmd, err = process.NewCommandNoOutputStreams([]string{
-				"docker",
+				config.DockerExecutable,
 				"load",
 				"--quiet",
 			}, taskDir, []string{}, dtf.task.pd)
@@ -212,7 +212,7 @@ func (dtf *D2GTaskFeature) Start() *CommandExecutionError {
 			cmd.Stdin = cachedImageFile
 		} else {
 			cmd, err = process.NewCommandNoOutputStreams([]string{
-				"docker",
+				config.DockerExecutable,
 				"pull",
 				key,
 			}, taskDir, []string{}, dtf.task.pd)
@@ -249,7 +249,7 @@ func (dtf *D2GTaskFeature) Start() *CommandExecutionError {
 			}
 		}
 		cmd, err = process.NewCommandNoOutputStreams([]string{
-			"docker",
+			config.DockerExecutable,
 			"image",
 			"inspect",
 			"--format={{.Id}}",
@@ -292,7 +292,7 @@ func (dtf *D2GTaskFeature) Start() *CommandExecutionError {
 
 	if dtf.task.DockerWorkerPayload.Features.ChainOfTrust {
 		cmd, err := process.NewCommandNoOutputStreams([]string{
-			"docker",
+			config.DockerExecutable,
 			"inspect",
 			"--format={{index .Id}}",
 			image.ID,
@@ -402,7 +402,7 @@ func (dtf *D2GTaskFeature) Stop(err *ExecutionErrors) {
 	// before copying artifacts, so it doesn't keep competing for resources
 	// while the worker tries to resolve the task.
 	cmd, e := process.NewCommandNoOutputStreams([]string{
-		"docker",
+		config.DockerExecutable,
 		"stop",
 		"--timeout",
 		"0",
@@ -425,7 +425,7 @@ func (dtf *D2GTaskFeature) Stop(err *ExecutionErrors) {
 	for _, artifact := range dtf.task.D2GInfo.CopyArtifacts {
 		group.Go(func() error {
 			cmd, e := process.NewCommandNoOutputStreams([]string{
-				"docker",
+				config.DockerExecutable,
 				"cp",
 				fmt.Sprintf("%s:%s", dtf.task.D2GInfo.ContainerName, artifact.SrcPath),
 				artifact.DestPath,
@@ -450,7 +450,7 @@ func (dtf *D2GTaskFeature) Stop(err *ExecutionErrors) {
 	}
 
 	dockerContainerRemovals.Go(func() {
-		if e := host.Run("docker", "rm", "--force", "--volumes", dtf.task.D2GInfo.ContainerName); e != nil {
+		if e := host.Run(config.DockerExecutable, "rm", "--force", "--volumes", dtf.task.D2GInfo.ContainerName); e != nil {
 			log.Printf("WARNING: could not remove docker container %v: %v", dtf.task.D2GInfo.ContainerName, e)
 		}
 	})

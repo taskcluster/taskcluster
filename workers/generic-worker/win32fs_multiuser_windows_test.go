@@ -16,7 +16,7 @@ import (
 
 func mkjunction(t *testing.T, link, target string) {
 	t.Helper()
-	if err := host.Run("cmd", "/c", "mklink", "/J", link, target); err != nil {
+	if err := host.Run(host.SystemProgram("cmd.exe"), "/c", "mklink", "/J", link, target); err != nil {
 		t.Fatalf("mklink %q -> %q: %v", link, target, err)
 	}
 }
@@ -24,17 +24,17 @@ func mkjunction(t *testing.T, link, target string) {
 func restrictToAdmins(t *testing.T, path string) {
 	t.Helper()
 	// *S-1-5-32-544 = BUILTIN\Administrators, *S-1-5-18 = NT AUTHORITY\SYSTEM
-	if err := host.Run("icacls", path, "/inheritance:r", "/grant:r", "*S-1-5-32-544:(OI)(CI)F", "*S-1-5-18:(OI)(CI)F"); err != nil {
+	if err := host.Run(host.SystemProgram("icacls.exe"), path, "/inheritance:r", "/grant:r", "*S-1-5-32-544:(OI)(CI)F", "*S-1-5-18:(OI)(CI)F"); err != nil {
 		t.Fatalf("could not restrict ACL of %q: %v", path, err)
 	}
-	if err := host.Run("icacls", path, "/setowner", "*S-1-5-18", "/T"); err != nil {
+	if err := host.Run(host.SystemProgram("icacls.exe"), path, "/setowner", "*S-1-5-18", "/T"); err != nil {
 		t.Fatalf("could not set owner of %q: %v", path, err)
 	}
 }
 
 func setOwner(t *testing.T, path, user string) {
 	t.Helper()
-	if err := host.Run("icacls", path, "/setowner", user); err != nil {
+	if err := host.Run(host.SystemProgram("icacls.exe"), path, "/setowner", user); err != nil {
 		t.Fatalf("could not set owner of %q to %q: %v", path, user, err)
 	}
 }
@@ -43,7 +43,7 @@ func grantedTo(t *testing.T, path, user string) bool {
 	t.Helper()
 	// 0x1F01FF is FILE_ALL_ACCESS
 	cmd := fmt.Sprintf(`if ((Get-Acl -LiteralPath '%s').Access | Where-Object { $_.IdentityReference.Value.Split('\')[-1] -eq '%s' -and $_.AccessControlType -eq 'Allow' -and ([int]$_.FileSystemRights -band 0x1F01FF) -eq 0x1F01FF }) { 'yes' } else { 'no' }`, path, user)
-	out, err := host.Output("powershell", "-NoProfile", "-NonInteractive", "-Command", cmd)
+	out, err := host.Output(host.PowerShell(), "-NoProfile", "-NonInteractive", "-Command", cmd)
 	if err != nil {
 		t.Fatalf("could not read ACL of %q: %v", path, err)
 	}
@@ -132,7 +132,7 @@ func assertGranted(t *testing.T, path string, users ...string) {
 func grantUsersInheritable(t *testing.T, path string) {
 	t.Helper()
 	// *S-1-5-32-545 = BUILTIN\Users
-	if err := host.Run("icacls", path, "/grant", "*S-1-5-32-545:(OI)(CI)(RX)"); err != nil {
+	if err := host.Run(host.SystemProgram("icacls.exe"), path, "/grant", "*S-1-5-32-545:(OI)(CI)(RX)"); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -416,7 +416,7 @@ func TestGrantFullControl(t *testing.T) {
 		paths := []string{cache, filepath.Dir(nested), nested}
 		// Stand in for the previous task user with BUILTIN\Backup Operators
 		for _, p := range paths {
-			if err := host.Run("icacls", p, "/grant", "*S-1-5-32-551:F"); err != nil {
+			if err := host.Run(host.SystemProgram("icacls.exe"), p, "/grant", "*S-1-5-32-551:F"); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -489,7 +489,7 @@ func TestRemoveAllDoesNotFollowJunctions(t *testing.T) {
 	// so guard it here just in case... A read-only file plus a junction
 	// escaping the tree. os.RemoveAll must delete the former and refuse to
 	// follow the latter.
-	if err := host.Run("attrib", "+r", roFile); err != nil {
+	if err := host.Run(host.SystemProgram("attrib.exe"), "+r", roFile); err != nil {
 		t.Fatalf("could not set read-only: %v", err)
 	}
 	mkjunction(t, filepath.Join(tree, "escape"), secret)

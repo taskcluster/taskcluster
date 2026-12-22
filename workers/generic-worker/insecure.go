@@ -27,14 +27,71 @@ const (
 
 var runningTests bool = false
 
-// validateEngineConfig validates engine-specific configuration.
+// validateEngineConfig validates engine-specific configuration, and replaces
+// the programs the worker runs with their absolute paths, found once in PATH
+// if not given by absolute path.
 func validateEngineConfig() error {
 	if config.Capacity > 1 {
 		log.Printf("WARNING: insecure engine with capacity=%d provides "+
 			"NO credential or file system isolation between concurrent tasks. "+
 			"Use multiuser engine for production workloads.", config.Capacity)
 	}
+	programs := []struct {
+		setting string
+		path    *string
+		needed  bool
+	}{
+		{"livelogExecutable", &config.LiveLogExecutable, config.EnableLiveLog},
+		{"taskclusterProxyExecutable", &config.TaskclusterProxyExecutable, config.EnableTaskclusterProxy},
+	}
+	for _, p := range programs {
+		if !p.needed {
+			continue
+		}
+		abs, err := absProgram(*p.path)
+		if err != nil {
+			// Tasks that need it will fail, as they did before the
+			// program was looked up at startup.
+			log.Printf("WARNING: config setting %v: %v", p.setting, err)
+			continue
+		}
+		*p.path = abs
+	}
+	// docker is used by d2g, and by taskcluster-proxy for tasks that use
+	// taskclusterProxyInterface docker-bridge. If it can't be found, tasks
+	// that need it fail.
+	explicit := config.DockerExecutable != ""
+	if explicit || config.D2GEnabled() || config.EnableTaskclusterProxy {
+		name := config.DockerExecutable
+		if !explicit {
+			name = "docker"
+		}
+		abs, err := absProgram(name)
+		if err == nil {
+			_, err = os.Stat(abs)
+		}
+		if err != nil {
+			if explicit || config.D2GEnabled() {
+				log.Printf("WARNING: config setting dockerExecutable: %v", err)
+			}
+			abs = ""
+		}
+		config.DockerExecutable = abs
+	}
 	return nil
+}
+
+// absProgram returns the absolute path of the program that running path
+// starts, looking it up in PATH if it is a bare name.
+func absProgram(path string) (string, error) {
+	if filepath.IsAbs(path) {
+		return path, nil
+	}
+	found, err := exec.LookPath(path)
+	if err != nil {
+		return "", err
+	}
+	return filepath.Abs(found)
 }
 
 const (
@@ -56,7 +113,7 @@ func (task *TaskRun) generateInteractiveCommand(d2gConversionInfo *d2g.Conversio
 		pathEnv := os.Getenv("PATH")
 		env = []string{"PATH=" + pathEnv}
 
-		cmd = []string{"docker", "exec", "-it", d2gConversionInfo.ContainerName, "/bin/bash"}
+		cmd = []string{config.DockerExecutable, "exec", "-it", d2gConversionInfo.ContainerName, "/bin/bash"}
 	} else {
 		env = task.EnvVars()
 		cmd = []string{"bash"}
@@ -68,7 +125,7 @@ func (task *TaskRun) generateInteractiveCommand(d2gConversionInfo *d2g.Conversio
 func (task *TaskRun) generateInteractiveIsReadyCommand(d2gConversionInfo *d2g.ConversionInfo, ctx context.Context) (*exec.Cmd, error) {
 	pathEnv := os.Getenv("PATH")
 	env := []string{"PATH=" + pathEnv}
-	cmd := []string{"/bin/bash", "-cx", "/bin/[ \"`docker container inspect -f '{{.State.Running}}' " + d2gConversionInfo.ContainerName + "`\" = \"true\" ]"}
+	cmd := []string{"/bin/bash", "-cx", "/bin/[ \"$(" + shell.Escape(config.DockerExecutable) + " container inspect -f '{{.State.Running}}' " + d2gConversionInfo.ContainerName + ")\" = \"true\" ]"}
 
 	return task.newCommandForInteractive(cmd, env, ctx)
 }

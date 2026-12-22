@@ -239,6 +239,9 @@ func install(arguments map[string]any) (err error) {
 	switch {
 	case arguments["service"]:
 		nssm := convertNilToEmptyString(arguments["--nssm"])
+		if !filepath.IsAbs(nssm) {
+			return fmt.Errorf("--nssm must be an absolute path, but is %q", nssm)
+		}
 		serviceName := convertNilToEmptyString(arguments["--service-name"])
 		var extraOpts strings.Builder
 		for k := range arguments {
@@ -470,31 +473,9 @@ func deployService(configFile, nssm, serviceName, exePath, dir string, extraOpts
 	)
 }
 
+// ExePath returns the absolute path of the running generic-worker executable.
 func ExePath() (string, error) {
-	log.Printf("Command args: %#v", os.Args)
-	prog := os.Args[0]
-	p, err := filepath.Abs(prog)
-	if err != nil {
-		return "", err
-	}
-	fi, err := os.Stat(p)
-	if err == nil {
-		if !fi.Mode().IsDir() {
-			return p, nil
-		}
-		err = fmt.Errorf("%s is directory", p)
-	}
-	if filepath.Ext(p) == "" {
-		p += ".exe"
-		fi, err = os.Stat(p)
-		if err == nil {
-			if !fi.Mode().IsDir() {
-				return p, nil
-			}
-			err = fmt.Errorf("%s is directory", p)
-		}
-	}
-	return "", err
+	return os.Executable()
 }
 
 func GrantSIDFullControlOfInteractiveWindowsStationAndDesktop(sid string) (err error) {
@@ -593,7 +574,7 @@ func (task *TaskRun) generateInteractiveCommand(d2gConversionInfo any, ctx conte
 	for k, v := range task.Payload.Env {
 		envVars = append(envVars, k+"="+win32.CMDExeEscape(v))
 	}
-	return interactive.StartConPty([]string{"c:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"}, task.TaskDir(), envVars, windows.Token(task.pd.CommandAccessToken))
+	return interactive.StartConPty([]string{host.PowerShell()}, task.TaskDir(), envVars, windows.Token(task.pd.CommandAccessToken))
 }
 
 func (task *TaskRun) generateInteractiveIsReadyCommand(d2gConversionInfo any, ctx context.Context) (*exec.Cmd, error) {

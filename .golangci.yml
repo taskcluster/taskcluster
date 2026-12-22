@@ -3,11 +3,20 @@ linters:
   default: none
   enable:
     - errcheck
+    - forbidigo
     - govet
     - ineffassign
     - staticcheck
     - thelper
     - unused
+  settings:
+    forbidigo:
+      forbid:
+        # generic-worker and worker-runner run programs by absolute path, so
+        # that which file runs never depends on PATH or the working
+        # directory. generic-worker's host package enforces this.
+        - pattern: ^exec\.Command(Context)?$
+          msg: run programs by absolute path with generic-worker's host or process package; otherwise ensure the path is absolute and add //nolint:forbidigo with the reason
   exclusions:
     generated: lax
     presets:
@@ -15,6 +24,18 @@ linters:
       - common-false-positives
       - legacy
       - std-error-handling
+    rules:
+      # The exec.Command rule only applies to generic-worker and worker-runner,
+      # outside the packages that wrap it, tests and test programs.
+      - path-except: ^(workers/generic-worker|tools/worker-runner)/
+        linters:
+          - forbidigo
+      - path: ^workers/generic-worker/(host|process)/
+        linters:
+          - forbidigo
+      - path: (_test\.go$|/testdata/)
+        linters:
+          - forbidigo
     paths:
       - third_party$
       - builtin$

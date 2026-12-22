@@ -39,6 +39,7 @@ func setupFakeDocker(t *testing.T, dataRoot string) func() []string {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	config.DockerExecutable = filepath.Join(binDir, "docker")
 
 	// removeD2GCacheFile removes d2g-image-cache.json from the working directory
 	t.Chdir(t.TempDir())

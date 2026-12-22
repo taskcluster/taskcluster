@@ -28,8 +28,9 @@ var lookUpProgramStarted = func(*os.Process) {}
 // resolveCommandProgram looks up the program of the task command with the
 // given index in the task's PATH, as the task user. Tasks converted from
 // Docker Worker payloads are skipped: their command runs docker, which the
-// worker generates rather than the task, and resolving it like this keeps
-// it the same docker that the worker uses to prepare the image.
+// worker generates rather than the task, by the absolute path in
+// dockerExecutable, the same docker that the worker uses to prepare the
+// image.
 func (task *TaskRun) resolveCommandProgram(index int) {
 	if task.D2GInfo != nil {
 		return

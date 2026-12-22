@@ -162,3 +162,33 @@ func TestNewRefusesEmptyConfigPath(t *testing.T) {
 	_, err := New(runnercfg)
 	require.ErrorContains(t, err, "configPath")
 }
+
+func TestNewRefusesRelativePath(t *testing.T) {
+	for _, path := range []string{"generic-worker", filepath.Join("bin", "generic-worker")} {
+		runnercfg := &cfg.RunnerConfig{
+			WorkerImplementation: cfg.WorkerImplementationConfig{
+				Implementation: "generic-worker",
+				Data: map[string]any{
+					"configPath": filepath.Join(t.TempDir(), "generic-worker.config"),
+					"path":       path,
+				},
+			},
+		}
+		_, err := New(runnercfg)
+		require.ErrorContains(t, err, "worker.path must be an absolute path")
+	}
+}
+
+func TestNewAcceptsAbsolutePath(t *testing.T) {
+	runnercfg := &cfg.RunnerConfig{
+		WorkerImplementation: cfg.WorkerImplementationConfig{
+			Implementation: "generic-worker",
+			Data: map[string]any{
+				"configPath": filepath.Join(t.TempDir(), "generic-worker.config"),
+				"path":       filepath.Join(t.TempDir(), "generic-worker"),
+			},
+		},
+	}
+	_, err := New(runnercfg)
+	require.NoError(t, err)
+}

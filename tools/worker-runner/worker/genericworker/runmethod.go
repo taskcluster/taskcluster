@@ -28,7 +28,7 @@ type cmdRunMethod struct {
 
 func (m *cmdRunMethod) start(w *genericworker, state *run.State) (workerproto.Transport, error) {
 	// path to generic-worker binary
-	cmd := exec.Command(w.wicfg.Path)
+	cmd := exec.Command(w.wicfg.Path) //nolint:forbidigo // New requires worker.path to be absolute
 	cmd.Env = os.Environ()
 	cmd.Stderr = os.Stderr
 
