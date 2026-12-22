@@ -4,6 +4,7 @@ package files
 
 import (
 	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -13,7 +14,11 @@ import (
 
 func requireServiceDACL(t *testing.T, path string) {
 	t.Helper()
-	si, err := windows.GetNamedSecurityInfo(path, windows.SE_FILE_OBJECT, windows.DACL_SECURITY_INFORMATION)
+	// use the extended-length form, so that this works for long paths even
+	// where they are not enabled system-wide
+	abs, err := filepath.Abs(path)
+	require.NoError(t, err)
+	si, err := windows.GetNamedSecurityInfo(`\\?\`+abs, windows.SE_FILE_OBJECT, windows.DACL_SECURITY_INFORMATION)
 	require.NoError(t, err)
 	require.Equal(t, perms.SERVICE_SDDL, si.String(), "DACL of %s", path)
 }

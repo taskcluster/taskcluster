@@ -120,7 +120,11 @@ func mkdirAllPrivate(path string) error {
 func mkdirPrivateNoFollow(path string) error {
 	info, err := os.Lstat(path)
 	if err == nil {
-		if !info.IsDir() {
+		switch {
+		case info.Mode()&(os.ModeSymlink|os.ModeIrregular) != 0:
+			// os.Lstat reports Windows junctions as irregular
+			return fmt.Errorf("%s is a symlink or junction; refusing to follow it", path)
+		case !info.IsDir():
 			return fmt.Errorf("%s exists and is not a directory", path)
 		}
 		return nil
@@ -191,8 +195,11 @@ func extractZipEntry(zf *zip.File, dest string) error {
 	if err != nil {
 		return err
 	}
-	defer rc.Close()
-	if err := perms.CopyToPrivateFileForService(path, rc); err != nil {
+	err = perms.CopyToPrivateFileForService(path, rc)
+	if closeErr := rc.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
 		return fmt.Errorf("could not extract %s from zip: %w", zf.Name, err)
 	}
 	return nil

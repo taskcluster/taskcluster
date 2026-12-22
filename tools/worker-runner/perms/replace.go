@@ -23,11 +23,11 @@ var renameRetryDelays = []time.Duration{
 	2000 * time.Millisecond,
 }
 
-// replaceWithPrivateFile writes everything read from content to a new file that is private from
-// the moment it is created (see createPrivate), then renames it over
-// filename. Nothing is ever written to an existing file, so anything that
-// already has it open never sees the new content, and nothing is written at
-// all unless the private file could be created.
+// replaceWithPrivateFile writes everything read from content to a new file
+// that is private from the moment it is created (see createPrivate), then
+// renames it over filename. Nothing is ever written to an existing file, so
+// anything that already has it open never sees the new content, and nothing
+// is written at all unless the private file could be created.
 func replaceWithPrivateFile(filename string, content io.Reader, forService bool) (err error) {
 	if filename == "" {
 		// regression check for

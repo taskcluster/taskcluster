@@ -202,8 +202,8 @@ func Run(configFile string) (state run.State, err error) {
 func extractFilesAndCache(state *run.State, cacheFile string) error {
 	log.Printf("Writing files")
 	state.Lock()
+	defer state.Unlock()
 	err := files.ExtractAll(state.Files)
-	state.Unlock()
 	if err != nil {
 		return err
 	}
