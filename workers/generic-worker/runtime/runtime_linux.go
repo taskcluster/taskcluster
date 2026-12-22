@@ -21,14 +21,15 @@ func (user *OSUser) CreateNew(okIfExists bool) (err error) {
 		set -eu
 		username="${0}"
 		homedir="/home/${0}"
-		password="${1}"
+		password="$(cat)"
 		echo "Creating user '${username}' with home directory '${homedir}'..."
 		/usr/sbin/useradd -m -d "${homedir}" "${username}"
 		/usr/bin/chfn -f "${username}"
 		echo "${username}:${password}" | /usr/sbin/chpasswd
 	`
 
-	return host.Run("/usr/bin/env", "bash", "-c", createUserScript, user.Name, user.Password)
+	_, err = host.CombinedOutputWithStdin(user.Password, "/usr/bin/env", "bash", "-c", createUserScript, user.Name)
+	return err
 }
 
 func DeleteUser(username string) (err error) {
