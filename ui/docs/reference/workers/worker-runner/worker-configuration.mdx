@@ -82,23 +82,31 @@ Two backward-compatibility measures exist:
 
 ## Files
 
-Files can also be stored in the secrets service and in provider configuration, under the `files` properties described above.
-These can be used to write (small) files to disk on the worker before it starts up.
+Worker runner can write (small) files to disk on the worker before it starts up.
+Files can come from the provider configuration and from the secrets service, under the `files` properties described above.
 For example:
 
 ```yaml
 files:
   - content: U....x8j==
-    description: Secret Data!
+    description: Pool-specific credentials
     encoding: base64
     format: zip
-    path: 'C:\secrets'
+    path: 'C:\worker-files'
 ```
 
-This would unzip the zipfile represented by `content` at `C:\secrets`.
+This would unzip the zipfile represented by `content` at `C:\worker-files`.
 
 The only encoding supported is `base64`.
 The formats supported are:
 
  * `file` -- the content is decoded and written to the file named by `path`
  * `zip` -- the content is treated as a ZIP archive and extracted at the directory named by `path`
+
+Each file is written as a new file, readable only by the user worker runner runs as (on Windows, also by Local System and the Administrators group), and then moved into place, replacing anything already at its path.
+Modes stored in a ZIP archive are ignored.
+Directories that worker runner creates are private in the same way; existing directories are left as they are.
+For the `zip` format, `path` must not be a symlink, and entries must stay within `path` and must not pass through existing symlinks.
+
+Provider configuration, including `files`, is part of the worker pool definition, which is visible to anyone who can read the worker pool in worker-manager.
+Put files containing secrets in the `worker-pool:<workerPoolId>` secret, not in the worker pool definition.
