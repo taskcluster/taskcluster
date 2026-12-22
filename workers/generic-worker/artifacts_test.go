@@ -3,6 +3,10 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
+	"io"
+	"net"
+	"net/url"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -11,9 +15,11 @@ import (
 	"time"
 
 	"github.com/mcuadros/go-defaults"
+	"github.com/stretchr/testify/require"
 	"github.com/taskcluster/httpbackoff/v3"
 	tcclient "github.com/taskcluster/taskcluster/v120/clients/client-go"
 	"github.com/taskcluster/taskcluster/v120/clients/client-go/tcqueue"
+	"github.com/taskcluster/taskcluster/v120/internal/mocktc/tc"
 	"github.com/taskcluster/taskcluster/v120/internal/slugid"
 	"github.com/taskcluster/taskcluster/v120/workers/generic-worker/artifacts"
 )
@@ -848,7 +854,7 @@ func TestClassifyCreateArtifactError4xxIsMalformedPayload(t *testing.T) {
 			// branch) to prove the generic "any 4xx" fallback is exercised
 			HttpResponseCode: 456,
 		},
-	})
+	}, false)
 
 	if cee == nil {
 		t.Fatal("Expected classifyCreateArtifactError to return a malformed-payload error, but got nil")
@@ -918,7 +924,7 @@ func TestClassifyCreateArtifactError401And403Panic(t *testing.T) {
 				RootCause: httpbackoff.BadHttpResponseCode{
 					HttpResponseCode: code,
 				},
-			})
+			}, false)
 		}()
 	}
 }
@@ -949,7 +955,7 @@ func TestClassifyCreateArtifactError408And429AreResourceUnavailable(t *testing.T
 			RootCause: httpbackoff.BadHttpResponseCode{
 				HttpResponseCode: code,
 			},
-		})
+		}, false)
 		if cee == nil {
 			t.Fatalf("Expected a resource-unavailable error for response code %v, but got nil", code)
 		}
@@ -1623,5 +1629,145 @@ func TestBinaryFileArtifactUpload(t *testing.T) {
 	actual := getArtifactContent(t, taskID, "public/mozharness.zip")
 	if !bytes.Equal(expected, actual) {
 		t.Fatalf("Artifact content mismatch: expected %d bytes, got %d bytes", len(expected), len(actual))
+	}
+}
+
+// A network error creating an artifact skips a task artifact, but not a
+// reserved artifact, which is part of every run.
+func TestClassifyCreateArtifactErrorNetworkErrorOnlySkipsTaskArtifacts(t *testing.T) {
+	task := &TaskRun{}
+	artifact := &artifacts.S3Artifact{
+		BaseArtifact: &artifacts.BaseArtifact{
+			Name: "public/logs/live_backing.log",
+		},
+	}
+	netErr := &tcclient.APICallException{
+		CallSummary: &tcclient.CallSummary{},
+		RootCause: &url.Error{
+			Op:  "Post",
+			URL: "https://queue.example.com",
+			Err: &net.OpError{Op: "dial", Net: "tcp", Err: errors.New("connection refused")},
+		},
+	}
+	if cee := task.classifyCreateArtifactError(artifact, []byte("{}"), netErr, false); cee != nil {
+		t.Fatalf("Expected task artifact to be skipped, but got %v", cee)
+	}
+	cee := task.classifyCreateArtifactError(artifact, []byte("{}"), netErr, true)
+	if cee == nil || cee.Reason != resourceUnavailable {
+		t.Fatalf("Expected a resource-unavailable error for reserved artifact, but got %v", cee)
+	}
+}
+
+// queueWithFailingCreateArtifact is a Queue whose CreateArtifact method
+// fails with response code code.
+type queueWithFailingCreateArtifact struct {
+	tc.Queue
+	code int
+}
+
+func (q *queueWithFailingCreateArtifact) CreateArtifact(taskID, runID, name string, payload *tcqueue.PostArtifactRequest) (*tcqueue.PostArtifactResponse, error) {
+	return nil, &tcclient.APICallException{
+		CallSummary: &tcclient.CallSummary{HTTPResponseBody: "failed"},
+		RootCause:   httpbackoff.BadHttpResponseCode{HttpResponseCode: q.code},
+	}
+}
+
+// uploadTestLog claims a task, and uploads a reserved log artifact called name
+// to it, using queue (if not nil) for the Queue.
+func uploadTestLog(t *testing.T, name string, queue func(tc.Queue) tc.Queue) *CommandExecutionError {
+	t.Helper()
+	scheduleTask(t, testTask(t), GenericWorkerPayload{})
+	tasks := ClaimWork(1)
+	require.Len(t, tasks, 1)
+	task := tasks[0]
+	// resolve the task, which stops reclaiming it
+	t.Cleanup(func() { _ = task.StatusManager.ReportCompleted() })
+	if queue != nil {
+		task.Queue = queue(task.Queue)
+	}
+	logFile := filepath.Join(t.TempDir(), "test.log")
+	require.NoError(t, os.WriteFile(logFile, []byte("hello"), 0600))
+	return task.uploadLog(name, logFile)
+}
+
+// A Queue failure uploading a reserved artifact resolves the run as
+// internal-error, but doesn't mark the worker as broken, since a Queue outage
+// shouldn't make every worker exit.
+func TestReservedArtifactQueueFailureIsInternalError(t *testing.T) {
+	if os.Getenv("GW_TESTS_USE_EXTERNAL_TASKCLUSTER") != "" {
+		t.Skip("This test requires mock services")
+	}
+	setup(t)
+	sentryReports := captureSentryReports(t)
+	t.Cleanup(func() { workerBroken.Store(false) })
+
+	cee := uploadTestLog(t, "public/logs/test.log", func(q tc.Queue) tc.Queue {
+		return &queueWithFailingCreateArtifact{Queue: q, code: 500}
+	})
+	require.NotNil(t, cee)
+	require.Equal(t, internalError, cee.Reason)
+	require.False(t, workerBroken.Load(), "worker should not be marked as broken")
+	reported := sentryReports()
+	require.Len(t, reported, 1)
+	require.Contains(t, reported[0], "could not upload reserved artifact public/logs/test.log")
+}
+
+// A failure uploading a reserved artifact's content resolves the run as
+// worker-shutdown, so the Queue retries it, and marks the worker as broken.
+func TestReservedArtifactContentFailureMarksWorkerBroken(t *testing.T) {
+	if os.Getenv("GW_TESTS_USE_EXTERNAL_TASKCLUSTER") != "" {
+		t.Skip("This test requires mock services")
+	}
+	setup(t)
+	sentryReports := captureSentryReports(t)
+	t.Cleanup(func() { workerBroken.Store(false) })
+
+	// mock S3 rejects uploads of objects whose name contains fail-with-403
+	cee := uploadTestLog(t, "public/logs/fail-with-403.log", nil)
+	require.NotNil(t, cee)
+	require.Equal(t, workerShutdown, cee.Reason)
+	require.True(t, workerBroken.Load(), "worker should be marked as broken")
+	require.Len(t, sentryReports(), 1)
+}
+
+// A reserved artifact that the Queue rejects as malformed (e.g. a backing log
+// name from the task payload that the Queue doesn't allow) is the task's
+// problem, so isn't reported, and doesn't mark the worker as broken.
+func TestReservedArtifactMalformedPayloadUnchanged(t *testing.T) {
+	if os.Getenv("GW_TESTS_USE_EXTERNAL_TASKCLUSTER") != "" {
+		t.Skip("This test requires mock services")
+	}
+	setup(t)
+	sentryReports := captureSentryReports(t)
+	t.Cleanup(func() { workerBroken.Store(false) })
+
+	cee := uploadTestLog(t, "public/logs/test.log", func(q tc.Queue) tc.Queue {
+		return &queueWithFailingCreateArtifact{Queue: q, code: 400}
+	})
+	require.NotNil(t, cee)
+	require.Equal(t, malformedPayload, cee.Reason)
+	require.False(t, workerBroken.Load(), "worker should not be marked as broken")
+	require.Empty(t, sentryReports())
+}
+
+// A dropped connection or timeout talking to the Queue is a temporary
+// problem, not a worker bug, so it shouldn't panic.
+func TestClassifyCreateArtifactErrorURLErrorIsResourceUnavailable(t *testing.T) {
+	task := &TaskRun{}
+	artifact := &artifacts.S3Artifact{
+		BaseArtifact: &artifacts.BaseArtifact{
+			Name: "public/build/firefox.exe",
+		},
+	}
+	cee := task.classifyCreateArtifactError(artifact, []byte("{}"), &tcclient.APICallException{
+		CallSummary: &tcclient.CallSummary{},
+		RootCause: &url.Error{
+			Op:  "Post",
+			URL: "https://queue.example.com",
+			Err: io.EOF,
+		},
+	}, false)
+	if cee == nil || cee.Reason != resourceUnavailable {
+		t.Fatalf("Expected a resource-unavailable error, but got %v", cee)
 	}
 }
