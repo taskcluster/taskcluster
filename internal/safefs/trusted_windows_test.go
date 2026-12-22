@@ -188,3 +188,9 @@ func TestTrustedHardLinkAllowed(t *testing.T) {
 		t.Fatalf("a second name was refused: %v", err)
 	}
 }
+
+// letOthersCreate lets Users create folders in dir, as C:\ does.
+func letOthersCreate(t *testing.T, dir string) {
+	t.Helper()
+	icacls(t, dir, "/grant", users+":(AD)")
+}
