@@ -11,7 +11,7 @@ run_standalone() {
     echo "No /etc/generic-worker/config.json found, please create one"
     echo "Example config.json:"
     echo "{"
-    echo '  "accessToken": "---access--token---,'
+    echo '  "accessToken": "---access--token---",'
     echo '  "clientId": "---client-id----",'
     echo '  "signingKeysDir": "/etc/generic-worker/signing-keys",'
     echo '  "headlessTasks": true,'
@@ -27,8 +27,8 @@ run_standalone() {
   fi
 
   # Copy the bind-mounted config into the container and chmod it to 0600
-  # before handing it to generic-worker. Without the copy, generic-worker's
-  # auto-tightening would chmod the host-side file via the bind mount.
+  # before handing it to generic-worker, which refuses to start if others can
+  # read it. The copy avoids a chmod of the host-side file via the bind mount.
   worker_config=/run/config.json
   cp /etc/generic-worker/config.json "${worker_config}"
   chmod 0600 "${worker_config}"
