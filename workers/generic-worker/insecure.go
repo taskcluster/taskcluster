@@ -42,11 +42,14 @@ const (
 	defaultTaskclusterProxyExecutable = "taskcluster-proxy"
 )
 
-// checkTrustedPaths can't protect anything from tasks, since they run as the
-// same user as the worker.
-func checkTrustedPaths(configFile string) {
-	log.Printf("WARNING: can't secure generic-worker config file %q", configFile)
+// checkConfigFile can't protect the config file from tasks, since they run as
+// the same user as the worker.
+func checkConfigFile(path string) {
+	log.Printf("WARNING: can't secure generic-worker config file %q", path)
 }
+
+// checkTrustedPaths does nothing, for the same reason.
+func checkTrustedPaths(string) {}
 
 func (task *TaskRun) generateInteractiveCommand(d2gConversionInfo *d2g.ConversionInfo, ctx context.Context) (*exec.Cmd, error) {
 	var cmd []string

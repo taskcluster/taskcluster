@@ -26,6 +26,16 @@ var trustedStateFiles = []string{
 	"tasks-resolved-count.txt",
 }
 
+// checkConfigFile exits the worker unless the config file is protected from
+// task users. It runs before the file is read. Since a file that passes can't
+// be replaced by them, the file that is read is the one that was checked. A
+// missing file is left for loading the config to report.
+func checkConfigFile(path string) {
+	if err := safefs.CheckPrivateFile(path); !errors.Is(err, fs.ErrNotExist) {
+		exitOnError(UNTRUSTED_PATH, err, "Refusing to start, since config file %q isn't protected from task users", path)
+	}
+}
+
 // checkTrustedPaths exits the worker unless task users are unable to change
 // any of the files and directories the worker trusts. It runs once the config
 // is loaded, before anything else uses them.

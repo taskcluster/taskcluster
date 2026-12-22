@@ -5,6 +5,7 @@ package main
 import (
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/taskcluster/taskcluster/v120/internal/safefs"
 	"github.com/taskcluster/taskcluster/v120/workers/generic-worker/gwconfig"
+	gwruntime "github.com/taskcluster/taskcluster/v120/workers/generic-worker/runtime"
 )
 
 // workerTree is a worker installation, laid out in a trusted directory, that
@@ -206,6 +208,35 @@ func TestTrustedPathsConfigReadableByOthers(t *testing.T) {
 	wt := newWorkerTree(t)
 	makeReadableByOthers(t, wt.configFile)
 	wantUntrusted(t, wt.check(), wt.configFile)
+}
+
+// The config file is checked before it is read: one that others can change is
+// refused as such, although its content is invalid too.
+func TestConfigFileCheckedBeforeItIsRead(t *testing.T) {
+	configFile := filepath.Join(trustedKeysDir(t), "generic-worker.config")
+	run := func() ExitCode {
+		t.Helper()
+		cmd := exec.Command(gwruntime.GenericWorkerBinary(), "run", "--config", configFile)
+		out, err := cmd.CombinedOutput()
+		var exitErr *exec.ExitError
+		if !errors.As(err, &exitErr) {
+			t.Fatalf("Expected generic-worker to exit with an error, but got: %v\n%s", err, out)
+		}
+		return ExitCode(exitErr.ExitCode())
+	}
+	if got := run(); got != CANT_LOAD_CONFIG {
+		t.Fatalf("Missing config file: expected exit code %v, but got %v", CANT_LOAD_CONFIG, got)
+	}
+	if err := writePrivateFile(configFile, []byte("not json"), false); err != nil {
+		t.Fatal(err)
+	}
+	if got := run(); got != CANT_LOAD_CONFIG {
+		t.Fatalf("Protected, invalid config file: expected exit code %v, but got %v", CANT_LOAD_CONFIG, got)
+	}
+	makeWritableByOthers(t, configFile)
+	if got := run(); got != UNTRUSTED_PATH {
+		t.Fatalf("Unprotected, invalid config file: expected exit code %v, but got %v", UNTRUSTED_PATH, got)
+	}
 }
 
 func TestTrustedPathsDisabledFeatureExecutablesNotChecked(t *testing.T) {

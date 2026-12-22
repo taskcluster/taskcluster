@@ -183,6 +183,8 @@ func main() {
 		configFile = &gwconfig.File{
 			Path: configFileAbs,
 		}
+		// Check the config file before anything in it is used.
+		checkConfigFile(configFile.Path)
 		err = loadConfig(configFile)
 		exitOnError(CANT_LOAD_CONFIG, err, "Error loading configuration")
 
