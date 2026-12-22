@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"time"
@@ -22,12 +23,12 @@ var renameRetryDelays = []time.Duration{
 	2000 * time.Millisecond,
 }
 
-// replaceWithPrivateFile writes content to a new file that is private from
+// replaceWithPrivateFile writes everything read from content to a new file that is private from
 // the moment it is created (see createPrivate), then renames it over
 // filename. Nothing is ever written to an existing file, so anything that
 // already has it open never sees the new content, and nothing is written at
 // all unless the private file could be created.
-func replaceWithPrivateFile(filename string, content []byte, forService bool) (err error) {
+func replaceWithPrivateFile(filename string, content io.Reader, forService bool) (err error) {
 	if filename == "" {
 		// regression check for
 		// https://bugzilla.mozilla.org/show_bug.cgi?id=1594353
@@ -51,7 +52,7 @@ func replaceWithPrivateFile(filename string, content []byte, forService bool) (e
 		}
 	}()
 
-	_, err = f.Write(content)
+	_, err = io.Copy(f, content)
 	if closeErr := f.Close(); err == nil {
 		err = closeErr
 	}

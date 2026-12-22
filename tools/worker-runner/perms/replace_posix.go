@@ -3,6 +3,7 @@
 package perms
 
 import (
+	"io"
 	"os"
 	"syscall"
 )
@@ -11,6 +12,15 @@ import (
 // root can access any file.
 func WritePrivateFileForService(filename string, content []byte) error {
 	return WritePrivateFile(filename, content)
+}
+
+// CopyToPrivateFileForService is like WritePrivateFileForService, but writes
+// everything read from content, without holding it all in memory.
+func CopyToPrivateFileForService(filename string, content io.Reader) error {
+	if err := replaceWithPrivateFile(filename, content, false); err != nil {
+		return err
+	}
+	return verifyPrivateToOwner(filename)
 }
 
 // MkdirPrivateForService creates a new directory with mode 0700, failing if

@@ -3,9 +3,13 @@
 package perms
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"os"
+	"path/filepath"
+	"strings"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -20,10 +24,16 @@ const SERVICE_SDDL = "D:PAI(A;;FA;;;OW)(A;;FA;;;SY)(A;;FA;;;BA)"
 // service running as either can read it when the current user is someone
 // else.
 func WritePrivateFileForService(filename string, content []byte) error {
+	return CopyToPrivateFileForService(filename, bytes.NewReader(content))
+}
+
+// CopyToPrivateFileForService is like WritePrivateFileForService, but writes
+// everything read from content, without holding it all in memory.
+func CopyToPrivateFileForService(filename string, content io.Reader) error {
 	if err := replaceWithPrivateFile(filename, content, true); err != nil {
 		return err
 	}
-	si, err := windows.GetNamedSecurityInfo(filename, windows.SE_FILE_OBJECT, windows.DACL_SECURITY_INFORMATION)
+	si, err := windows.GetNamedSecurityInfo(longPath(filename), windows.SE_FILE_OBJECT, windows.DACL_SECURITY_INFORMATION)
 	if err != nil {
 		return err
 	}
@@ -31,6 +41,26 @@ func WritePrivateFileForService(filename string, content []byte) error {
 		return fmt.Errorf("file %s did not have expected DACL; got %s, expected %s", filename, si, SERVICE_SDDL)
 	}
 	return nil
+}
+
+// longPath returns path in the extended-length form (\\?\...) when it is
+// too long for Win32 calls given a plain path, as the os package does for its
+// own calls, so that long paths work even where they are not enabled
+// system-wide. The extended-length form turns off Win32 path normalisation,
+// so the path is made absolute and cleaned first.
+func longPath(path string) string {
+	if strings.HasPrefix(path, `\\?\`) || strings.HasPrefix(path, `\\.\`) {
+		return path
+	}
+	abs, err := filepath.Abs(path)
+	// 248 is the limit for directories (MAX_PATH less room for an 8.3 name)
+	if err != nil || len(abs) < 248 {
+		return path
+	}
+	if strings.HasPrefix(abs, `\\`) {
+		return `\\?\UNC\` + abs[2:]
+	}
+	return `\\?\` + abs
 }
 
 // privateSecurity returns the owner, group and DACL that createPrivate and
@@ -88,7 +118,7 @@ func MkdirPrivateForService(path string) error {
 	if err != nil {
 		return err
 	}
-	name, err := windows.UTF16PtrFromString(path)
+	name, err := windows.UTF16PtrFromString(longPath(path))
 	if err != nil {
 		return err
 	}
@@ -138,7 +168,7 @@ func createPrivate(filename string, forService bool) (*os.File, error) {
 		return nil, err
 	}
 
-	name, err := windows.UTF16PtrFromString(filename)
+	name, err := windows.UTF16PtrFromString(longPath(filename))
 	if err != nil {
 		return nil, err
 	}

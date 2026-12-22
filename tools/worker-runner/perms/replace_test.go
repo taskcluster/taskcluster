@@ -1,6 +1,7 @@
 package perms
 
 import (
+	"bytes"
 	"io"
 	"os"
 	"path/filepath"
@@ -13,6 +14,9 @@ import (
 var writers = map[string]func(string, []byte) error{
 	"WritePrivateFile":           WritePrivateFile,
 	"WritePrivateFileForService": WritePrivateFileForService,
+	"CopyToPrivateFileForService": func(filename string, content []byte) error {
+		return CopyToPrivateFileForService(filename, bytes.NewReader(content))
+	},
 }
 
 // A reader that opened the file before it was rewritten must not see the new

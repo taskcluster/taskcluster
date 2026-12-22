@@ -124,22 +124,10 @@ func Run(configFile string) (state run.State, err error) {
 		}
 	}
 
-	// cache the state if we might end up restarting
-
-	if !runCached && runnercfg.CacheOverRestarts != "" {
-		err = state.WriteCacheFile(runnercfg.CacheOverRestarts)
-		if err != nil {
-			return
-		}
-	}
-
-	// extract files
+	// extract files, then cache the state if we might end up restarting
 
 	if !runCached {
-		log.Printf("Writing files")
-		state.Lock()
-		err = files.ExtractAll(state.Files)
-		state.Unlock()
+		err = extractFilesAndCache(&state, runnercfg.CacheOverRestarts)
 		if err != nil {
 			return
 		}
@@ -206,4 +194,22 @@ func Run(configFile string) (state run.State, err error) {
 	}
 
 	return
+}
+
+// extractFilesAndCache writes the run's files, and then, if cacheFile is set,
+// caches the state. The cache is only written once the files are in place,
+// since a run started from the cache doesn't write them again.
+func extractFilesAndCache(state *run.State, cacheFile string) error {
+	log.Printf("Writing files")
+	state.Lock()
+	err := files.ExtractAll(state.Files)
+	state.Unlock()
+	if err != nil {
+		return err
+	}
+
+	if cacheFile != "" {
+		return state.WriteCacheFile(cacheFile)
+	}
+	return nil
 }

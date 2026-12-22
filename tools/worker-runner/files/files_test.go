@@ -266,3 +266,54 @@ func TestZipRejectsSymlinkEntry(t *testing.T) {
 	_, err := os.Lstat(filepath.Join(dest, "link"))
 	require.ErrorIs(t, err, os.ErrNotExist)
 }
+
+func TestZipRejectsSymlinkedDest(t *testing.T) {
+	dir := t.TempDir()
+	outside := filepath.Join(dir, "outside")
+	require.NoError(t, os.Mkdir(outside, 0755))
+	dest := filepath.Join(dir, "unpack")
+	symlinkOrSkip(t, outside, dest)
+
+	for _, d := range []string{dest, dest + string(os.PathSeparator)} {
+		content := makeZip(t, zipEntry{name: "file", mode: 0644, content: "x"})
+		require.Error(t, ExtractAll([]File{zipFile(d, content)}))
+		entries, err := os.ReadDir(outside)
+		require.NoError(t, err)
+		require.Empty(t, entries)
+	}
+}
+
+func TestZipCorruptEntryLeavesNothing(t *testing.T) {
+	dest := filepath.Join(t.TempDir(), "unpack")
+	raw, err := base64.StdEncoding.DecodeString(makeZip(t, zipEntry{name: "file", mode: 0644, content: "hello, world"}))
+	require.NoError(t, err)
+	// corrupt the stored content, so that its checksum no longer matches
+	i := bytes.Index(raw, []byte("hello, world"))
+	require.GreaterOrEqual(t, i, 0)
+	raw[i] = 'j'
+
+	require.Error(t, ExtractAll([]File{zipFile(dest, base64.StdEncoding.EncodeToString(raw))}))
+	entries, err := os.ReadDir(dest)
+	require.NoError(t, err)
+	require.Empty(t, entries, "no file or temporary file should be left behind")
+}
+
+func TestLongPath(t *testing.T) {
+	dir := t.TempDir()
+	long := dir
+	for len(long) < 300 {
+		long = filepath.Join(long, "a-fairly-long-directory-name")
+	}
+	path := filepath.Join(long, "greeting")
+	require.NoError(t, ExtractAll([]File{plainFile(path, "hello")}))
+	requireContent(t, path, "hello")
+	requirePrivateFile(t, path)
+	requirePrivateDir(t, long)
+
+	dest := filepath.Join(long, "unpack")
+	content := makeZip(t, zipEntry{name: "sub/file", mode: 0644, content: "x"})
+	require.NoError(t, ExtractAll([]File{zipFile(dest, content)}))
+	requireContent(t, filepath.Join(dest, "sub", "file"), "x")
+	requirePrivateFile(t, filepath.Join(dest, "sub", "file"))
+	requirePrivateDir(t, filepath.Join(dest, "sub"))
+}

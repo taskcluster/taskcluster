@@ -106,7 +106,7 @@ The formats supported are:
 Each file is written as a new file, readable only by the user worker runner runs as (on Windows, also by Local System and the Administrators group), and then moved into place, replacing anything already at its path.
 Modes stored in a ZIP archive are ignored.
 Directories that worker runner creates are private in the same way; existing directories are left as they are.
-ZIP entries must stay within `path`, and must not pass through existing symlinks.
+For the `zip` format, `path` must not be a symlink, and entries must stay within `path` and must not pass through existing symlinks.
 
 Provider configuration, including `files`, is part of the worker pool definition, which is visible to anyone who can read the worker pool in worker-manager.
 Put files containing secrets in the `worker-pool:<workerPoolId>` secret, not in the worker pool definition.

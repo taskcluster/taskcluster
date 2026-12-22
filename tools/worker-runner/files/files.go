@@ -6,7 +6,6 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
-	"io"
 	"log"
 	"os"
 	"path/filepath"
@@ -132,17 +131,22 @@ func mkdirPrivateNoFollow(path string) error {
 	return perms.MkdirPrivateForService(path)
 }
 
-// unzip extracts the in-memory zip archive b into the directory dest. Each
-// entry must be a relative path inside dest, and no directory between dest
-// and an entry may be an existing symlink. Modes stored in the archive are
-// ignored.
+// unzip extracts the in-memory zip archive b into the directory dest. dest
+// itself must not be a symlink, each entry must be a relative path inside
+// dest, and no directory between dest and an entry may be an existing
+// symlink. Modes stored in the archive are ignored.
 func unzip(b []byte, dest string) error {
 	r, err := zip.NewReader(bytes.NewReader(b), int64(len(b)))
 	if err != nil {
 		return err
 	}
 
-	err = mkdirAllPrivate(dest)
+	dest = filepath.Clean(dest)
+	err = mkdirAllPrivate(filepath.Dir(dest))
+	if err != nil {
+		return err
+	}
+	err = mkdirPrivateNoFollow(dest)
 	if err != nil {
 		return err
 	}
@@ -187,13 +191,9 @@ func extractZipEntry(zf *zip.File, dest string) error {
 	if err != nil {
 		return err
 	}
-	content, err := io.ReadAll(rc)
-	closeErr := rc.Close()
-	if err == nil {
-		err = closeErr
+	defer rc.Close()
+	if err := perms.CopyToPrivateFileForService(path, rc); err != nil {
+		return fmt.Errorf("could not extract %s from zip: %w", zf.Name, err)
 	}
-	if err != nil {
-		return fmt.Errorf("could not read %s from zip: %w", zf.Name, err)
-	}
-	return perms.WritePrivateFileForService(path, content)
+	return nil
 }
