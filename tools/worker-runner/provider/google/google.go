@@ -110,11 +110,13 @@ func (p *GoogleProvider) SetProtocol(proto *workerproto.Protocol) {
 	proto.AddCapability("should-worker-terminate")
 }
 
-func (p *GoogleProvider) checkTerminationTime() bool {
+func (p *GoogleProvider) checkTerminationTime(state *run.State) bool {
 	value, err := p.metadataService.queryMetadata(TERMINATION_PATH + "?wait_for_change=true")
 	// if the file exists and contains TRUE, it's time to go away
 	if err == nil && value == "TRUE" {
 		log.Println("GCP Metadata Service says termination is imminent")
+		// /instance/preempted is only TRUE when GCE is preempting this instance
+		state.SetTerminationReason(run.TerminationReasonPreempted)
 		if p.proto != nil && p.proto.Capable("graceful-termination") && !p.terminationMsgSent {
 			log.Println("Sending graceful-termination request with finish-tasks=false")
 			p.proto.Send(workerproto.Message{
@@ -137,7 +139,7 @@ func (p *GoogleProvider) WorkerStarted(state *run.State) error {
 	go func() {
 		for {
 			log.Println("polling for termination-time")
-			p.checkTerminationTime()
+			p.checkTerminationTime(state)
 		}
 	}()
 

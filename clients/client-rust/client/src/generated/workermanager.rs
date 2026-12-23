@@ -648,9 +648,13 @@ impl WorkerManager {
     /// do not support removing workers at all, and will return a 400 error.
     /// Others may begin removing the worker, but it may remain available via
     /// the API (perhaps even in state RUNNING) afterward.
-    pub async fn removeWorker(&self, workerPoolId: &str, workerGroup: &str, workerId: &str) -> Result<(), Error> {
+    ///
+    /// The optional `reason` says why the worker is being removed, and is
+    /// included in the `workerRemoved` event.  The only supported value is
+    /// `preempted`, for a spot instance that the cloud provider is reclaiming.
+    pub async fn removeWorker(&self, workerPoolId: &str, workerGroup: &str, workerId: &str, reason: Option<&str>) -> Result<(), Error> {
         let method = "DELETE";
-        let (path, query) = Self::removeWorker_details(workerPoolId, workerGroup, workerId);
+        let (path, query) = Self::removeWorker_details(workerPoolId, workerGroup, workerId, reason);
         let body = None;
         let resp = self.client.request(method, &path, query, body).await?;
         resp.bytes().await?;
@@ -658,9 +662,12 @@ impl WorkerManager {
     }
 
     /// Determine the HTTP request details for removeWorker
-    fn removeWorker_details<'a>(workerPoolId: &'a str, workerGroup: &'a str, workerId: &'a str) -> (String, Option<Vec<(&'static str, &'a str)>>) {
+    fn removeWorker_details<'a>(workerPoolId: &'a str, workerGroup: &'a str, workerId: &'a str, reason: Option<&'a str>) -> (String, Option<Vec<(&'static str, &'a str)>>) {
         let path = format!("workers/{}/{}/{}", urlencode(workerPoolId), urlencode(workerGroup), urlencode(workerId));
-        let query = None;
+        let mut query = None;
+        if let Some(q) = reason {
+            query.get_or_insert_with(Vec::new).push(("reason", q));
+        }
 
         (path, query)
     }
