@@ -189,7 +189,7 @@ describe('subscribeToPulseMessages', () => {
     expect(onError).toHaveBeenCalledWith(new Error('boom'));
   });
 
-  it('calls onError on WebSocket error', () => {
+  it('defers onError on WebSocket error until the recovery window expires', () => {
     const onError = vi.fn();
 
     subscribeToPulseMessages([{ exchange: 'e', pattern: '#' }], {
@@ -198,11 +198,13 @@ describe('subscribeToPulseMessages', () => {
     });
 
     FakeWebSocket._lastInstance.simulateError();
+    expect(onError).not.toHaveBeenCalled();
 
+    vi.advanceTimersByTime(10000);
     expect(onError).toHaveBeenCalledWith(expect.any(Error));
   });
 
-  it('calls onError on unexpected close', () => {
+  it('defers onError on unexpected close until the recovery window expires', () => {
     const onError = vi.fn();
 
     subscribeToPulseMessages([{ exchange: 'e', pattern: '#' }], {
@@ -211,7 +213,9 @@ describe('subscribeToPulseMessages', () => {
     });
 
     FakeWebSocket._lastInstance.simulateClose(1006, false);
+    expect(onError).not.toHaveBeenCalled();
 
+    vi.advanceTimersByTime(10000);
     expect(onError).toHaveBeenCalledWith(expect.any(Error));
   });
 
@@ -316,7 +320,9 @@ describe('error and reconnection handling', () => {
     // A failed connect fires onerror and then onclose(1006, wasClean:false).
     ws.simulateError();
     ws.simulateClose(1006, false);
+    expect(onError).not.toHaveBeenCalled();
 
+    vi.advanceTimersByTime(10000);
     expect(onError).toHaveBeenCalledTimes(1);
   });
 
@@ -492,6 +498,343 @@ describe('error and reconnection handling', () => {
     vi.runOnlyPendingTimers();
 
     expect(FakeWebSocket._lastInstance).toBe(first);
+  });
+
+  it('does not report an error when a quick reconnect succeeds', () => {
+    const onError = vi.fn();
+
+    subscribeToPulseMessages([{ exchange: 'e', pattern: '#' }], {
+      onMessage: vi.fn(),
+      onError,
+    });
+
+    const first = FakeWebSocket._lastInstance;
+    first.simulateOpen();
+    first.simulateMessage({ type: 'connection_ack' });
+    first.simulateMessage({ type: 'subscribe_ack', subscriptionId: 'srv-1' });
+    first.simulateClose(1006, false);
+    expect(onError).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(1000);
+    const second = FakeWebSocket._lastInstance;
+    expect(second).not.toBe(first);
+    second.simulateOpen();
+    second.simulateMessage({ type: 'connection_ack' });
+    second.simulateMessage({ type: 'subscribe_ack', subscriptionId: 'srv-2' });
+
+    expect(onError).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(60000);
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('reports the error when a reconnect attempt fails', () => {
+    const onError = vi.fn();
+
+    subscribeToPulseMessages([{ exchange: 'e', pattern: '#' }], {
+      onMessage: vi.fn(),
+      onError,
+    });
+
+    const first = FakeWebSocket._lastInstance;
+    first.simulateOpen();
+    first.simulateMessage({ type: 'connection_ack' });
+    first.simulateClose(1006, false);
+    expect(onError).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(1000);
+    const second = FakeWebSocket._lastInstance;
+    expect(second).not.toBe(first);
+    second.simulateClose(1006, false);
+
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.calls[0][0].message).toContain(
+      'WebSocket closed unexpectedly (code 1006)'
+    );
+  });
+
+  it('surfaces a deferred error after the bounded recovery window', () => {
+    const onError = vi.fn();
+
+    subscribeToPulseMessages([{ exchange: 'e', pattern: '#' }], {
+      onMessage: vi.fn(),
+      onError,
+    });
+
+    const first = FakeWebSocket._lastInstance;
+    first.simulateOpen();
+    first.simulateMessage({ type: 'connection_ack' });
+    first.simulateClose(1006, false);
+    expect(onError).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(1000);
+    expect(FakeWebSocket._lastInstance).not.toBe(first);
+    expect(onError).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(9000);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.calls[0][0].message).toContain(
+      'WebSocket closed unexpectedly (code 1006)'
+    );
+  });
+
+  it('does not hide a real server error while a transient error is pending', () => {
+    const onError = vi.fn();
+
+    subscribeToPulseMessages([{ exchange: 'e', pattern: '#' }], {
+      onMessage: vi.fn(),
+      onError,
+    });
+
+    const first = FakeWebSocket._lastInstance;
+
+    first.simulateOpen();
+    first.simulateMessage({ type: 'connection_ack' });
+    first.simulateMessage({ type: 'subscribe_ack', subscriptionId: 'srv-1' });
+    first.simulateClose(1006, false);
+    expect(onError).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(1000);
+    const second = FakeWebSocket._lastInstance;
+    expect(second).not.toBe(first);
+    second.simulateOpen();
+    second.simulateMessage({ type: 'connection_ack' });
+    second.simulateMessage({
+      type: 'error',
+      code: 'SubscriptionError',
+      message: 'server boom',
+    });
+
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledWith(new Error('server boom'));
+
+    vi.advanceTimersByTime(60000);
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
+
+  it('clears reconnect and error-defer timers on teardown', () => {
+    const onError = vi.fn();
+    const teardown = subscribeToPulseMessages(
+      [{ exchange: 'e', pattern: '#' }],
+      { onMessage: vi.fn(), onError }
+    );
+
+    const first = FakeWebSocket._lastInstance;
+
+    first.simulateOpen();
+    first.simulateMessage({ type: 'connection_ack' });
+    first.simulateClose(1006, false);
+    // Fire the reconnect timer; the deferred-error timer remains pending.
+    vi.advanceTimersByTime(1000);
+    const second = FakeWebSocket._lastInstance;
+    expect(second).not.toBe(first);
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+
+    teardown();
+    expect(vi.getTimerCount()).toBe(0);
+
+    vi.advanceTimersByTime(60000);
+    expect(FakeWebSocket._lastInstance).toBe(second);
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('calls onRecovered only after a surfaced connection error recovers', () => {
+    const onError = vi.fn();
+    const onRecovered = vi.fn();
+
+    subscribeToPulseMessages([{ exchange: 'e', pattern: '#' }], {
+      onMessage: vi.fn(),
+      onError,
+      onRecovered,
+    });
+
+    const first = FakeWebSocket._lastInstance;
+    first.simulateOpen();
+    first.simulateMessage({ type: 'connection_ack' });
+    first.simulateMessage({ type: 'subscribe_ack', subscriptionId: 'srv-1' });
+    // First connect must not fire onRecovered.
+    expect(onRecovered).not.toHaveBeenCalled();
+
+    // Quick reconnect that showed no error must not fire onRecovered.
+    first.simulateClose(1006, false);
+    vi.advanceTimersByTime(1000);
+    const second = FakeWebSocket._lastInstance;
+    second.simulateOpen();
+    second.simulateMessage({ type: 'connection_ack' });
+    second.simulateMessage({ type: 'subscribe_ack', subscriptionId: 'srv-2' });
+    expect(onRecovered).not.toHaveBeenCalled();
+
+    // A reconnect that takes past the defer window surfaces the error.
+    second.simulateClose(1006, false);
+    expect(onError).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(10000);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onRecovered).not.toHaveBeenCalled();
+
+    // Once the replacement subscription is acknowledged, recovery is reported.
+    const third = FakeWebSocket._lastInstance;
+    third.simulateOpen();
+    third.simulateMessage({ type: 'connection_ack' });
+    third.simulateMessage({ type: 'subscribe_ack', subscriptionId: 'srv-3' });
+    expect(onRecovered).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls onRecovered after a failed reconnect later recovers', () => {
+    const onError = vi.fn();
+    const onRecovered = vi.fn();
+
+    subscribeToPulseMessages([{ exchange: 'e', pattern: '#' }], {
+      onMessage: vi.fn(),
+      onError,
+      onRecovered,
+    });
+
+    const first = FakeWebSocket._lastInstance;
+    first.simulateOpen();
+    first.simulateMessage({ type: 'connection_ack' });
+    first.simulateClose(1006, false);
+    vi.advanceTimersByTime(1000);
+    const second = FakeWebSocket._lastInstance;
+    second.simulateClose(1006, false);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onRecovered).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(2000);
+    const third = FakeWebSocket._lastInstance;
+    third.simulateOpen();
+    third.simulateMessage({ type: 'connection_ack' });
+    third.simulateMessage({ type: 'subscribe_ack', subscriptionId: 'srv-1' });
+    expect(onRecovered).toHaveBeenCalledTimes(1);
+  });
+
+  it('never calls onRecovered for server, scope or credential errors', () => {
+    const onError = vi.fn();
+    const onRecovered = vi.fn();
+
+    subscribeToPulseMessages([{ exchange: 'e', pattern: '#' }], {
+      onMessage: vi.fn(),
+      onError,
+      onRecovered,
+    });
+
+    const first = FakeWebSocket._lastInstance;
+    first.simulateOpen();
+    first.simulateMessage({ type: 'connection_ack' });
+    first.simulateMessage({ type: 'subscribe_ack', subscriptionId: 'srv-1' });
+
+    // Server error frame followed by another ack must not be cleared.
+    first.simulateMessage({
+      type: 'error',
+      code: 'SubscriptionError',
+      message: 'boom',
+    });
+    first.simulateMessage({ type: 'subscribe_ack', subscriptionId: 'srv-1' });
+    expect(onError).toHaveBeenCalledWith(new Error('boom'));
+    expect(onRecovered).not.toHaveBeenCalled();
+
+    // A surfaced connection error followed by a server error on the reconnect
+    // must not clear the server error when subscribe_ack later arrives.
+    first.simulateClose(1006, false);
+    vi.advanceTimersByTime(10000);
+    const second = FakeWebSocket._lastInstance;
+    second.simulateOpen();
+    second.simulateMessage({ type: 'connection_ack' });
+    second.simulateMessage({
+      type: 'error',
+      code: 'AuthenticationFailed',
+      message: 'credentials expired',
+    });
+    second.simulateMessage({ type: 'subscribe_ack', subscriptionId: 'srv-2' });
+    expect(onError).toHaveBeenLastCalledWith(new Error('credentials expired'));
+    expect(onRecovered).not.toHaveBeenCalled();
+  });
+
+  it('suppresses onRecovered after teardown', () => {
+    const onRecovered = vi.fn();
+    const teardown = subscribeToPulseMessages(
+      [{ exchange: 'e', pattern: '#' }],
+      { onMessage: vi.fn(), onError: vi.fn(), onRecovered }
+    );
+
+    const first = FakeWebSocket._lastInstance;
+    first.simulateOpen();
+    first.simulateMessage({ type: 'connection_ack' });
+    first.simulateClose(1006, false);
+    vi.advanceTimersByTime(1000);
+    const second = FakeWebSocket._lastInstance;
+    teardown();
+
+    // Late frames on the old socket must not re-open the view.
+    second.simulateOpen();
+    second.simulateMessage({ type: 'connection_ack' });
+    second.simulateMessage({ type: 'subscribe_ack', subscriptionId: 'srv-1' });
+    vi.advanceTimersByTime(60000);
+    expect(onRecovered).not.toHaveBeenCalled();
+  });
+
+  it('keeps a server error on a dropped socket from being cleared by later recovery', () => {
+    const onError = vi.fn();
+    const onRecovered = vi.fn();
+
+    subscribeToPulseMessages([{ exchange: 'e', pattern: '#' }], {
+      onMessage: vi.fn(),
+      onError,
+      onRecovered,
+    });
+
+    const first = FakeWebSocket._lastInstance;
+    first.simulateOpen();
+    first.simulateMessage({ type: 'connection_ack' });
+    first.simulateMessage({ type: 'subscribe_ack', subscriptionId: 'srv-1' });
+    first.simulateClose(1006, false);
+    vi.advanceTimersByTime(10000);
+    expect(onError).toHaveBeenCalledTimes(1);
+
+    const second = FakeWebSocket._lastInstance;
+    second.simulateOpen();
+    second.simulateMessage({ type: 'connection_ack' });
+    second.simulateMessage({
+      type: 'error',
+      code: 'ProtocolError',
+      message: 'server error',
+    });
+    expect(onError).toHaveBeenCalledTimes(2);
+    expect(onError).toHaveBeenLastCalledWith(new Error('server error'));
+
+    second.simulateClose(1006, false);
+    expect(onError).toHaveBeenCalledTimes(2);
+
+    vi.advanceTimersByTime(1000);
+    const third = FakeWebSocket._lastInstance;
+    third.simulateOpen();
+    third.simulateMessage({ type: 'connection_ack' });
+    third.simulateMessage({ type: 'subscribe_ack', subscriptionId: 'srv-2' });
+    expect(onRecovered).not.toHaveBeenCalled();
+    expect(onError).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not call onRecovered for missing-scope or expired-credential closes', () => {
+    for (const [code, message] of [
+      [4403, 'Missing scope'],
+      [4401, 'Expired credentials'],
+    ]) {
+      const onError = vi.fn();
+      const onRecovered = vi.fn();
+
+      subscribeToPulseMessages([{ exchange: 'e', pattern: '#' }], {
+        onMessage: vi.fn(),
+        onError,
+        onRecovered,
+      });
+
+      const ws = FakeWebSocket._lastInstance;
+      ws.simulateOpen();
+      ws.simulateMessage({ type: 'connection_ack' });
+      ws.simulateMessage({ type: 'error', message });
+      ws.simulateClose(code, true);
+
+      expect(onError).toHaveBeenCalledWith(new Error(message));
+      expect(onRecovered).not.toHaveBeenCalled();
+    }
   });
 });
 
