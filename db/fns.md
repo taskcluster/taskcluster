@@ -48,6 +48,7 @@
    * [`get_last_fires_with_task_state`](#get_last_fires_with_task_state)
    * [`insert_hooks_audit_history`](#insert_hooks_audit_history)
    * [`update_hook`](#update_hook)
+   * [`update_hook_schedule_if_unchanged`](#update_hook_schedule_if_unchanged)
    * [`update_hooks_queue_bindings`](#update_hooks_queue_bindings)
  * [index functions](#index)
    * [`create_index_namespace`](#create_index_namespace)
@@ -1383,6 +1384,7 @@ end
 * [`get_last_fires_with_task_state`](#get_last_fires_with_task_state)
 * [`insert_hooks_audit_history`](#insert_hooks_audit_history)
 * [`update_hook`](#update_hook)
+* [`update_hook_schedule_if_unchanged`](#update_hook_schedule_if_unchanged)
 * [`update_hooks_queue_bindings`](#update_hooks_queue_bindings)
 
 ### create_hook
@@ -1966,6 +1968,42 @@ begin
   else
     raise exception 'no such row' using errcode = 'P0002';
   end if;
+end
+```
+
+</details>
+
+### update_hook_schedule_if_unchanged
+
+* *Mode*: write
+* *Arguments*:
+  * `hook_group_id_in text`
+  * `hook_id_in text`
+  * `expected_next_task_id_in jsonb`
+  * `encrypted_next_task_id_in jsonb`
+  * `next_scheduled_date_in timestamptz`
+* *Returns*: `table`
+  * `hook_group_id text`
+  * `hook_id text`
+* *Last defined on version*: 136
+
+Update a hook's next task ID and scheduled date only if its stored encrypted
+next task ID still matches the value read by the scheduler. Returns an empty
+set if the hook was deleted or its next task ID changed.
+
+<details><summary>Function Body</summary>
+
+```
+begin
+  return query update hooks
+  set
+    encrypted_next_task_id = encrypted_next_task_id_in,
+    next_scheduled_date = next_scheduled_date_in
+  where
+    hooks.hook_group_id = hook_group_id_in and
+    hooks.hook_id = hook_id_in and
+    hooks.encrypted_next_task_id = expected_next_task_id_in
+  returning hooks.hook_group_id, hooks.hook_id;
 end
 ```
 
