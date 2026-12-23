@@ -627,14 +627,22 @@ func (workerManager *WorkerManager) UpdateWorker(workerPoolId, workerGroup, work
 // Others may begin removing the worker, but it may remain available via
 // the API (perhaps even in state RUNNING) afterward.
 //
+// The optional `reason` says why the worker is being removed, and is
+// included in the `workerRemoved` event.  The only supported value is
+// `preempted`, for a spot instance that the cloud provider is reclaiming.
+//
 // Required scopes:
 //
 //	worker-manager:remove-worker:<workerPoolId>/<workerGroup>/<workerId>
 //
 // See #removeWorker
-func (workerManager *WorkerManager) RemoveWorker(workerPoolId, workerGroup, workerId string) error {
+func (workerManager *WorkerManager) RemoveWorker(workerPoolId, workerGroup, workerId, reason string) error {
+	v := url.Values{}
+	if reason != "" {
+		v.Add("reason", reason)
+	}
 	cd := tcclient.Client(*workerManager)
-	_, _, err := (&cd).APICall(nil, "DELETE", "/workers/"+url.PathEscape(workerPoolId)+"/"+url.PathEscape(workerGroup)+"/"+url.PathEscape(workerId), nil, nil)
+	_, _, err := (&cd).APICall(nil, "DELETE", "/workers/"+url.PathEscape(workerPoolId)+"/"+url.PathEscape(workerGroup)+"/"+url.PathEscape(workerId), nil, v)
 	return err
 }
 

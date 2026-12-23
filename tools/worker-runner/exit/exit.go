@@ -1,8 +1,11 @@
 package exit
 
 import (
+	"errors"
 	"log"
+	"net/http"
 
+	"github.com/taskcluster/httpbackoff/v3"
 	taskcluster "github.com/taskcluster/taskcluster/v120/clients/client-go"
 	"github.com/taskcluster/taskcluster/v120/clients/client-go/tcworkermanager"
 	"github.com/taskcluster/taskcluster/v120/tools/worker-runner/cfg"
@@ -67,10 +70,27 @@ func (em *ExitManager) shutdown() {
 		shutdown()
 	}
 
-	if err = wc.RemoveWorker(em.state.WorkerPoolID, em.state.WorkerGroup, em.state.WorkerID); err != nil {
+	reason := em.state.TerminationReason
+	err = wc.RemoveWorker(em.state.WorkerPoolID, em.state.WorkerGroup, em.state.WorkerID, reason)
+	if reason != "" && isBadRequest(err) {
+		// worker-manager versions that do not know `reason` reject it
+		log.Printf("Could not remove the worker with reason %q, retrying without it: %v\n", reason, err)
+		err = wc.RemoveWorker(em.state.WorkerPoolID, em.state.WorkerGroup, em.state.WorkerID, "")
+	}
+	if err != nil {
 		log.Printf("Error removing the worker: %v\n", err)
 		shutdown()
 	}
+}
+
+// isBadRequest returns true if err is a 400 response from a Taskcluster API
+func isBadRequest(err error) bool {
+	var apiErr *taskcluster.APICallException
+	if !errors.As(err, &apiErr) {
+		return false
+	}
+	var httpErr httpbackoff.BadHttpResponseCode
+	return errors.As(apiErr.RootCause, &httpErr) && httpErr.HttpResponseCode == http.StatusBadRequest
 }
 
 // Make a new ExitManager object
