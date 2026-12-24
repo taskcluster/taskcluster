@@ -272,6 +272,39 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
       assert.equal(helper.notify.emails[0].address, 'whatever@example.com');
     });
 
+    test('report errors (w/ email that fails to send)', async () => {
+      const workerPool = await createWP({ emailOnError: true });
+      const errorDetails = {
+        workerPool,
+        kind: 'something-error',
+        title: 'And Error about Something',
+        description: 'the email about this cannot be sent',
+        notify: helper.notify,
+        WorkerPoolError: WorkerPoolError,
+      };
+
+      const email = sinon.stub(provider.notify, 'email').rejects(new Error('uhoh'));
+      try {
+        await provider.reportError(errorDetails);
+      } finally {
+        email.restore();
+      }
+
+      const errors = await helper.db.fns.get_worker_pool_errors_for_worker_pool2(null, 'ww/tt', null, null, null);
+      assert.equal(errors.length, 1);
+      assert.equal(errors[0].worker_pool_id, 'ww/tt');
+      helper.assertPulseMessage('worker-pool-error', m => m.payload.errorId === errors[0].error_id);
+      assert(monitor.manager.messages.some(({ Type }) => Type === 'worker-error'));
+
+      // the failure to send the email is itself reported
+      assert.equal(monitor.manager.messages.filter(({ Fields }) => Fields.message === 'uhoh').length, 1);
+      monitor.manager.reset();
+
+      // the unsent email does not count as a duplicate, so the next occurrence is emailed
+      await provider.reportError(errorDetails);
+      assert.equal(helper.notify.emails.length, 1);
+    });
+
     test('report errors (no duplicate emails)', async () => {
       const workerPool = await createWP({ emailOnError: true });
       const errorDetails = {
