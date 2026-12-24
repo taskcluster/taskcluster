@@ -3,6 +3,7 @@ import assert from 'node:assert';
 import _ from 'lodash';
 import got from 'got';
 import testing from '@taskcluster/lib-testing';
+import sinon from 'sinon';
 
 /**
  * Tests of endpoints in the api _other than_
@@ -90,6 +91,8 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
     await helper.db.fns.upsert_github_integration('abc123', 9090);
 
     await helper.db.fns.upsert_github_integration('qwerty', 9091);
+
+    await helper.db.fns.upsert_github_integration('uninstalledOwner', 9092);
   });
 
   let github;
@@ -489,6 +492,51 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
       () => client.repository('a', 'b'),
       err => err.code === 'InsufficientScopes'
     );
+  });
+
+  suite('installation token creation returns 404', () => {
+    setup(async () => {
+      const github = await helper.load('github');
+      const getInstallationGithub = github.getInstallationGithub.bind(github);
+      sinon.stub(github, 'getInstallationGithub').callsFake(async installationId => {
+        if (installationId === 9092) {
+          const err = new Error('Not Found');
+          err.status = 404;
+          throw err;
+        }
+        return getInstallationGithub(installationId);
+      });
+    });
+
+    teardown(() => {
+      sinon.restore();
+    });
+
+    test('repository() reports not installed', async () => {
+      const result = await helper.apiClient.repository('uninstalledOwner', 'someRepo');
+      assert.deepEqual(result, { installed: false });
+    });
+
+    test('latest() returns 404', async () => {
+      await testing.fakeauth.withAnonymousScopes(['github:latest-status:uninstalledOwner:*'], async () => {
+        await assert.rejects(
+          () =>
+            got(helper.apiClient.buildUrl(helper.apiClient.latest, 'uninstalledOwner', 'someRepo', 'main'), {
+              followRedirect: false,
+            }),
+          err => err.response.statusCode === 404
+        );
+      });
+    });
+
+    test('badge() returns the no-github badge', async () => {
+      await testing.fakeauth.withAnonymousScopes(['github:get-badge:uninstalledOwner:*'], async () => {
+        const res = await got(
+          helper.apiClient.buildUrl(helper.apiClient.badge, 'uninstalledOwner', 'someRepo', 'main')
+        );
+        assert.equal(res.headers['x-taskcluster-status'], 'nogithub');
+      });
+    });
   });
 
   test('build badges - status:failure', async () => {

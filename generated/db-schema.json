@@ -8241,6 +8241,21 @@
         }
       },
       "version": 135
+    },
+    {
+      "description": "add delete_github_integration",
+      "methods": {
+        "delete_github_integration": {
+          "args": "installation_id_in integer",
+          "body": "begin\n  delete from github_integrations\n  where github_integrations.installation_id = installation_id_in;\nend",
+          "deprecated": false,
+          "description": "Delete the integration with the given installation ID, if it exists.\nAn owner that has since been given a new installation ID is not affected.",
+          "mode": "write",
+          "returns": "void",
+          "serviceName": "github"
+        }
+      },
+      "version": 136
     }
   ]
 }

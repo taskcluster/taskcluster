@@ -198,12 +198,22 @@ const load = loader(
       setup: ({ github, db, monitor }, ownName) => {
         return monitor.oneShot(ownName, async () => {
           const gh = await github.getAppGithub();
-          const installations = (await gh.apps.listInstallations({})).data;
-          await Promise.all(
-            installations.map(i => {
-              return db.fns.upsert_github_integration(i.account.login, i.id);
-            })
-          );
+          // read the known integrations before asking GitHub, so that one created while
+          // this is running is not mistaken for one that was removed
+          const known = await db.fns.get_github_integrations(null, null);
+          const active = new Map();
+          for await (const { data } of gh.paginate.iterator(gh.apps.listInstallations, { per_page: 100 })) {
+            for (const installation of data) {
+              if (!installation.suspended_at) {
+                active.set(installation.id, installation.account.login);
+              }
+            }
+          }
+          const removed = new Set(known.map(i => i.installation_id).filter(id => !active.has(id)));
+          await Promise.all([...removed].map(id => db.fns.delete_github_integration(id)));
+          const knownByOwner = new Map(known.map(i => [i.owner, i.installation_id]));
+          const changed = [...active].filter(([id, login]) => knownByOwner.get(login) !== id);
+          await Promise.all(changed.map(([id, login]) => db.fns.upsert_github_integration(login, id)));
         });
       },
     },

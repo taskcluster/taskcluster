@@ -255,6 +255,25 @@ suite(testing.suiteName(), () => {
       [fetched] = await db.fns.get_github_integration(integrations[0].owner);
       assert.deepEqual(fetched, { ...integrations[0], installation_id: 12345 });
     });
+    helper.dbTest('delete', async (db, _isFake) => {
+      await upsert_integration(db, integrations[0]);
+      await upsert_integration(db, integrations[1]);
+
+      await db.fns.delete_github_integration(integrations[0].installation_id);
+      assert.deepEqual(await db.fns.get_github_integrations(null, null), [integrations[1]]);
+
+      // deleting again is not an error
+      await db.fns.delete_github_integration(integrations[0].installation_id);
+      assert.deepEqual(await db.fns.get_github_integrations(null, null), [integrations[1]]);
+    });
+    helper.dbTest('delete does not affect a newer installation of the same owner', async (db, _isFake) => {
+      await upsert_integration(db, integrations[0]);
+      await upsert_integration(db, { ...integrations[0], installation_id: 12345 });
+
+      await db.fns.delete_github_integration(integrations[0].installation_id);
+      const [fetched] = await db.fns.get_github_integration(integrations[0].owner);
+      assert.deepEqual(fetched, { ...integrations[0], installation_id: 12345 });
+    });
     helper.dbTest('list', async (db, _isFake) => {
       for (let i = 0; i < 10; i++) {
         await upsert_integration(db, integrations[i]);
