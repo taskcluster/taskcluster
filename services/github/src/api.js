@@ -15,13 +15,7 @@ import {
   USER_YAML_SCHEMA,
 } from './constants.js';
 
-import {
-  shouldSkipCommit,
-  shouldSkipPullRequest,
-  checkGithubSignature,
-  shouldSkipComment,
-  getTaskclusterCommand,
-} from './utils.js';
+import { shouldSkipPullRequest, checkGithubSignature, shouldSkipComment, getTaskclusterCommand } from './utils.js';
 import { getEventPayload } from './fake-payloads.js';
 
 // Strips/replaces undesirable characters which GitHub allows in
@@ -334,13 +328,6 @@ builder.declare(
           break;
 
         case EVENT_TYPES.PUSH:
-          if (shouldSkipCommit(body)) {
-            debugMonitor.debug({
-              message: 'Skipping push event',
-              body,
-            });
-            return resolve(res, 200, 'Skipping push event');
-          }
           msg.organization = sanitizeGitHubField(body.repository.owner.name);
           msg.details = getPushDetails(body);
           msg.installationId = installationId;

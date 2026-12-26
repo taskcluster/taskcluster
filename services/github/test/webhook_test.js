@@ -75,7 +75,9 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
   statusTest('Push SHA256', 'webhook.push.sha256.json', 204, TC_DEV_INSTALLATION_ID);
   statusTest('Push from merge queue bot', 'webhook.push.merge_queue_bot.json', 204, 5116332);
   statusTest('Push wrong signature', 'webhook.push.bad_signature.json', 403, TC_DEV_INSTALLATION_ID);
-  statusTest('Push skip ci', 'webhook.push.skip-ci.json', 200);
+  statusTest('Push with [skip ci] still publishes to Pulse', 'webhook.push.skip-ci.json', 204, 5808, () => {
+    helper.assertPulseMessage('push', m => m.payload.body.head_commit.message.includes('[skip ci]'));
+  });
   statusTest('Push from enterprise GitHub', 'webhook.push.enterprise.json', 204);
   statusTest('Release', 'webhook.release.json', 204);
   statusTest('Tag', 'webhook.tag_push.json', 204);
