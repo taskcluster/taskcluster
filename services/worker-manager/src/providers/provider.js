@@ -632,17 +632,22 @@ export class Provider {
     try {
       if (workerPool.emailOnError) {
         if (!this.isDuplicate(extra, fullDescription, workerPool.workerPoolId)) {
-          await this.notify.email({
-            address: workerPool.owner,
-            subject: `Taskcluster Worker Manager Error: ${title}`,
-            content: getExtraInfo({
-              extra,
-              description: fullDescription,
-              workerPoolId: workerPool.workerPoolId,
-              errorId,
-            }),
-          });
-          this.markSent(extra, fullDescription, workerPool.workerPoolId);
+          // failing to send the email must not prevent the error from being recorded
+          try {
+            await this.notify.email({
+              address: workerPool.owner,
+              subject: `Taskcluster Worker Manager Error: ${title}`,
+              content: getExtraInfo({
+                extra,
+                description: fullDescription,
+                workerPoolId: workerPool.workerPoolId,
+                errorId,
+              }),
+            });
+            this.markSent(extra, fullDescription, workerPool.workerPoolId);
+          } catch (err) {
+            this.monitor.reportError(err, { workerPool, kind, title });
+          }
         } else {
           this.monitor.debug('Duplicate error email detected. Not attempting resend.');
         }
