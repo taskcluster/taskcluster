@@ -16,7 +16,7 @@ suite(testing.suiteName(), () => {
   const two_hours = taskcluster.fromNow('2 hour');
   const three_hours = taskcluster.fromNow('3 hour');
 
-  let validator;
+  let validator, monitor;
   const clients = {
     root: {
       clientId: 'root',
@@ -30,7 +30,20 @@ suite(testing.suiteName(), () => {
       expires: two_hours,
       scopes: ['scope2'],
     },
+    'static/rotating': {
+      clientId: 'static/rotating',
+      accessToken: 'database-secret',
+      expires: two_hours,
+      scopes: ['*'],
+    },
+    'static/unconfigured': {
+      clientId: 'static/unconfigured',
+      accessToken: 'static/unconfigured-secret',
+      expires: two_hours,
+      scopes: ['*'],
+    },
   };
+  const staticAccessTokens = new Map([['static/rotating', ['new-secret', 'old-secret', 'older-secret']]]);
 
   // Expand `assume:anonymous` to include scopes `anonscope`
   // Expand `assume:expansion` to include `expansion` to test
@@ -47,6 +60,7 @@ suite(testing.suiteName(), () => {
   };
 
   suiteSetup(async () => {
+    monitor = await helper.load('monitor');
     validator = createSignatureValidator({
       clientLoader: async clientId => {
         if (!clients[clientId]) {
@@ -55,7 +69,8 @@ suite(testing.suiteName(), () => {
         return clients[clientId];
       },
       expandScopes,
-      monitor: await helper.load('monitor'),
+      staticAccessTokens,
+      monitor,
     });
   });
 
@@ -107,7 +122,7 @@ suite(testing.suiteName(), () => {
             key: input.bewit.key,
             algorithm: input.bewit.algorithm,
           },
-          ttlSec: 15 * 60,
+          ttlSec: input.bewit.ttlSec ?? 15 * 60,
           ext: input.bewit.ext,
         });
         input.resource += `?bewit=${bewit}`;
@@ -1049,6 +1064,175 @@ suite(testing.suiteName(), () => {
     }),
     success(['anonscope', 'assume:anonymous', 'scope3'], { clientId: 'root/temp-url' })
   );
+
+  suite('static clients with additional access tokens', () => {
+    const anon = ['anonscope', 'assume:anonymous'];
+    const rotating = (scopes, options) => success(scopes, { clientId: 'static/rotating', ...options });
+
+    const additionalTokenLogs = () =>
+      monitor.manager.messages.filter(({ Type }) => Type === 'auth.additional-token-used').map(({ Fields }) => Fields);
+
+    setup(() => monitor.manager.reset());
+
+    // check the additional-token log messages emitted by the previously defined test
+    const testLogged = (name, define, expected) => {
+      suite(name, () => {
+        teardown(() => {
+          assert.deepStrictEqual(
+            additionalTokenLogs().map(({ staticClientId, clientId, scheme }) => ({ staticClientId, clientId, scheme })),
+            expected
+          );
+        });
+        define(name);
+      });
+    };
+
+    for (const [key, isAdditional] of [
+      ['new-secret', false],
+      ['old-secret', true],
+      ['older-secret', true],
+    ]) {
+      const logged = (scheme, clientId = 'static/rotating') =>
+        isAdditional ? [{ staticClientId: 'static/rotating', clientId, scheme }] : [];
+
+      for (const scheme of ['hawk', 'bewit']) {
+        const makeInput = (id, key, ext) =>
+          scheme === 'hawk' ? { authorization: { credentials: { id, key }, ext } } : { bewit: { id, key, ext } };
+
+        testLogged(
+          `${scheme} signed with ${key}`,
+          name => makeTest(name, makeInput('static/rotating', key), rotating(['*'])),
+          logged(scheme)
+        );
+
+        testLogged(
+          `${scheme} signed with ${key}, with authorizedScopes`,
+          name =>
+            makeTest(
+              name,
+              makeInput('static/rotating', key, { authorizedScopes: ['scope3'] }),
+              rotating([...anon, 'scope3'])
+            ),
+          logged(scheme)
+        );
+
+        testLogged(
+          `${scheme} with temporary credentials issued with ${key}`,
+          name =>
+            testWithTemp(
+              name,
+              { id: 'static/rotating', accessToken: key, scopes: ['scope3'] },
+              (id, tempKey, certificate) => makeInput(id, tempKey, { certificate }),
+              rotating([...anon, 'scope3'])
+            ),
+          logged(scheme)
+        );
+
+        testLogged(
+          `${scheme} with named temporary credentials issued with ${key}`,
+          name =>
+            testWithTemp(
+              name,
+              {
+                id: 'my-task',
+                accessToken: key,
+                scopes: ['scope3'],
+                credentialName: 'my-task',
+                issuer: 'static/rotating',
+              },
+              (id, tempKey, certificate) => makeInput(id, tempKey, { certificate }),
+              success([...anon, 'scope3'], { clientId: 'my-task' })
+            ),
+          logged(scheme, 'my-task')
+        );
+      }
+
+      testLogged(
+        `stale timestamp signed with ${key} is reported as such`,
+        name =>
+          makeTest(
+            name,
+            {
+              authorization: {
+                credentials: { id: 'static/rotating', key },
+                timestamp: Math.floor(Date.now() / 1000) - 60 * 60,
+              },
+            },
+            failed('Unauthorized: Stale timestamp')
+          ),
+        []
+      );
+    }
+
+    testLogged(
+      'expired bewit signed with old-secret is reported as such',
+      name =>
+        makeTest(
+          name,
+          { bewit: { id: 'static/rotating', key: 'old-secret', ttlSec: -60 } },
+          failed('Unauthorized: Access expired')
+        ),
+      []
+    );
+
+    for (const key of ['wrong-secret', 'database-secret']) {
+      testLogged(
+        `hawk signed with ${key} fails`,
+        name =>
+          makeTest(
+            name,
+            { authorization: { credentials: { id: 'static/rotating', key } } },
+            failed('Unauthorized: Bad mac')
+          ),
+        []
+      );
+
+      testLogged(
+        `bewit signed with ${key} fails`,
+        name => makeTest(name, { bewit: { id: 'static/rotating', key } }, failed('Unauthorized: Bad mac')),
+        []
+      );
+
+      testLogged(
+        `temporary credentials issued with ${key} fail`,
+        name =>
+          testWithTemp(
+            name,
+            { id: 'static/rotating', accessToken: key, scopes: ['scope3'] },
+            (id, tempKey, certificate) => ({
+              authorization: { credentials: { id, key: tempKey }, ext: { certificate } },
+            }),
+            failed('ext.certificate.signature is not valid')
+          ),
+        []
+      );
+    }
+
+    testLogged(
+      'valid certificate with a request signed with the wrong key fails',
+      name =>
+        testWithTemp(
+          name,
+          { id: 'static/rotating', accessToken: 'old-secret', scopes: ['scope3'] },
+          (id, _key, certificate) => ({
+            authorization: { credentials: { id, key: 'old-secret' }, ext: { certificate } },
+          }),
+          failed('Unauthorized: Bad mac')
+        ),
+      []
+    );
+
+    testLogged(
+      'static client missing from the configuration uses the database token',
+      name =>
+        makeTest(
+          name,
+          { authorization: { credentials: { id: 'static/unconfigured' } } },
+          success(['*'], { clientId: 'static/unconfigured' })
+        ),
+      []
+    );
+  });
 
   // prometheus metrics utils
   test('normalizeClientId', () => {

@@ -603,6 +603,13 @@
   },
   {
     "element": "h2",
+    "id": "rotating-accesstokens",
+    "path": "/manual/deploying/static-clients",
+    "subtitle": "Rotating AccessTokens",
+    "title": "Static Clients"
+  },
+  {
+    "element": "h2",
     "id": "static-clients-1",
     "path": "/manual/deploying/static-clients",
     "subtitle": "Static Clients",

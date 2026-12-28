@@ -20,7 +20,7 @@ import './monitor.js';
 import googleapis from '@googleapis/iamcredentials';
 import assert from 'node:assert';
 import { fileURLToPath } from 'node:url';
-import { syncStaticClients } from './static-clients.js';
+import { getStaticAccessTokens, syncStaticClients } from './static-clients.js';
 
 // Create component loader
 const load = Loader(
@@ -148,6 +148,7 @@ const load = Loader(
         const signatureValidator = createSignatureValidator({
           expandScopes: scopes => resolver.resolve(scopes),
           clientLoader: clientId => resolver.loadClient(clientId),
+          staticAccessTokens: getStaticAccessTokens(cfg.app.staticClients || []),
           monitor: monitor.childMonitor('signature-validator'),
         });
 
