@@ -89,6 +89,10 @@ func checkACLReply(buf []byte, path string, leafDir bool) error {
 	}
 	offset, length := int32(le.Uint32(buf[4:])), int(le.Uint32(buf[8:]))
 	if length == 0 {
+		// No ACL, so nothing may follow the reference.
+		if total != 12 {
+			return untrusted(path, "could not parse its ACL")
+		}
 		return nil
 	}
 	start := 4 + int(offset)

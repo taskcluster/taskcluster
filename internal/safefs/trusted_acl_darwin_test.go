@@ -178,6 +178,10 @@ func TestACLReplyParsing(t *testing.T) {
 	le.PutUint32(overlap[4:], 0)
 	bad["filesec overlaps header"] = overlap
 	bad["short buffer"] = make([]byte, 8)
+	// The reference has no length, but the reply goes on past the header.
+	emptyRef := aclReply(1, allow)
+	le.PutUint32(emptyRef[8:], 0)
+	bad["empty reference with payload"] = emptyRef
 	magic := aclReply(1, deny)
 	le.PutUint32(magic[12:], 0)
 	bad["bad magic"] = magic
