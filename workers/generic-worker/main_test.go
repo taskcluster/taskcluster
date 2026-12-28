@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -432,4 +433,81 @@ func TestNonExistentCommandFailsTask(t *testing.T) {
 	td := testTask(t)
 
 	_ = submitAndAssert(t, td, payload, "failed", "failed")
+}
+
+// captureSentryReports replaces reportToSentry for the duration of the test,
+// and returns a function that returns what was reported.
+func captureSentryReports(t *testing.T) func() []string {
+	t.Helper()
+	var mu sync.Mutex
+	var reported []string
+	reportToSentry = func(r any) {
+		mu.Lock()
+		defer mu.Unlock()
+		reported = append(reported, fmt.Sprint(r))
+	}
+	t.Cleanup(func() { reportToSentry = ReportCrashToSentry })
+	return func() []string {
+		backgroundReports.Wait()
+		mu.Lock()
+		defer mu.Unlock()
+		return append([]string{}, reported...)
+	}
+}
+
+// testBackingLogContentUploadFailure runs a task whose backing log can't be
+// uploaded to S3, and checks that the run resolves as
+// exception/worker-shutdown (so the Queue retries it), the failure is
+// reported to Sentry, and the worker exits with INTERNAL_ERROR.
+func testBackingLogContentUploadFailure(t *testing.T, payload GenericWorkerPayload) {
+	t.Helper()
+	if os.Getenv("GW_TESTS_USE_EXTERNAL_TASKCLUSTER") != "" {
+		t.Skip("This test requires mock services")
+	}
+	setup(t)
+	sentryReports := captureSentryReports(t)
+
+	payload.MaxRunTime = 10
+	defaults.SetDefaults(&payload)
+	// mock S3 rejects uploads of objects whose name contains fail-with-403
+	payload.Logs.Backing = "public/logs/fail-with-403.log"
+	td := testTask(t)
+	taskID := scheduleTask(t, td, payload)
+
+	execute(t, INTERNAL_ERROR)
+
+	queue := serviceFactory.Queue(config.Credentials(), config.RootURL)
+	status, err := queue.Status(taskID)
+	require.NoError(t, err)
+	run := status.Status.Runs[0]
+	require.Equal(t, "exception/worker-shutdown", run.State+"/"+run.ReasonResolved)
+
+	reported := sentryReports()
+	require.Len(t, reported, 1)
+	require.Contains(t, reported[0], "could not upload reserved artifact public/logs/fail-with-403.log")
+}
+
+// A backing log upload failure should resolve the run as an exception that
+// the Queue retries, even if the task had already failed.
+func TestBackingLogContentUploadFailureAfterTaskFailure(t *testing.T) {
+	testBackingLogContentUploadFailure(t, GenericWorkerPayload{Command: returnExitCode(1)})
+}
+
+func TestBackingLogContentUploadFailureAfterTaskSuccess(t *testing.T) {
+	testBackingLogContentUploadFailure(t, GenericWorkerPayload{Command: returnExitCode(0)})
+}
+
+// When the worker can't upload content, a task artifact usually fails to
+// upload before the backing log does, so is the first error.
+func TestBackingLogContentUploadFailureAfterTaskArtifactFailure(t *testing.T) {
+	testBackingLogContentUploadFailure(t, GenericWorkerPayload{
+		Command: copyTestdataFile("SampleArtifacts/_/X.txt"),
+		Artifacts: []Artifact{
+			{
+				Path: "SampleArtifacts/_/X.txt",
+				Type: "file",
+				Name: "public/fail-with-403/X.txt",
+			},
+		},
+	})
 }

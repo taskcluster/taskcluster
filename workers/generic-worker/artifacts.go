@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"net"
@@ -59,12 +60,50 @@ func createDataArtifact(
 
 // uploadReservedArtifact uploads an artifact the worker created, reading it
 // as the worker user.
+//
+// Reserved artifacts (e.g. the backing log and Chain of Trust files) are part
+// of every run, so failing to upload one is a worker problem, not a task
+// problem, even if the task had already failed. The failure is reported to
+// Sentry. If the artifact's content couldn't be uploaded (an
+// artifacts.ContentUploadError, e.g. the S3 PUT failed), the worker is marked
+// as broken, so it exits once its running tasks finish, and the run resolves
+// as exception/worker-shutdown so that the Queue retries the task on another
+// worker (see TaskRun.resolve). Otherwise (e.g. a Queue API failure), the run
+// resolves as exception/internal-error.
 func (task *TaskRun) uploadReservedArtifact(artifact artifacts.TaskArtifact) *CommandExecutionError {
 	defer artifact.DiscardContent()
 	if err := artifact.PrepareContent(); err != nil {
 		return executionError(internalError, errored, fmt.Errorf("could not read reserved artifact %v: %w", artifact.SourcePath(), err))
 	}
-	return task.uploadArtifact(artifact)
+	cee := task.createArtifact(artifact, true)
+	// A malformed payload (e.g. an invalid backing log name) is the task's
+	// problem, so leave it as it is.
+	if cee == nil || cee.Reason == malformedPayload {
+		return cee
+	}
+	uploadErr := &reservedArtifactUploadError{name: artifact.Base().Name, err: cee.Cause}
+	log.Printf("ERROR: task %v/%v: %v", task.TaskID, task.RunID, uploadErr)
+	reportToSentryInBackground(uploadErr)
+	if _, ok := errors.AsType[*artifacts.ContentUploadError](cee.Cause); ok {
+		log.Print("Worker can no longer upload artifacts, so will exit once running tasks finish")
+		workerBroken.Store(true)
+		return executionError(workerShutdown, errored, uploadErr)
+	}
+	return executionError(internalError, errored, uploadErr)
+}
+
+// reservedArtifactUploadError is a failure to upload a reserved artifact.
+type reservedArtifactUploadError struct {
+	name string
+	err  error
+}
+
+func (e *reservedArtifactUploadError) Error() string {
+	return fmt.Sprintf("could not upload reserved artifact %v: %v", e.name, e.err)
+}
+
+func (e *reservedArtifactUploadError) Unwrap() error {
+	return e.err
 }
 
 func (task *TaskRun) uploadLog(name, path string) *CommandExecutionError {
@@ -84,6 +123,13 @@ func (task *TaskRun) uploadLog(name, path string) *CommandExecutionError {
 }
 
 func (task *TaskRun) uploadArtifact(artifact artifacts.TaskArtifact) *CommandExecutionError {
+	return task.createArtifact(artifact, false)
+}
+
+// createArtifact creates the artifact in the Queue and uploads its content.
+// Set reserved for artifacts the worker creates itself (see
+// uploadReservedArtifact).
+func (task *TaskRun) createArtifact(artifact artifacts.TaskArtifact, reserved bool) *CommandExecutionError {
 	task.artifactsMux.Lock()
 	task.Artifacts[artifact.Base().Name] = artifact
 	task.artifactsMux.Unlock()
@@ -102,7 +148,7 @@ func (task *TaskRun) uploadArtifact(artifact artifacts.TaskArtifact) *CommandExe
 		&par,
 	)
 	if err != nil {
-		return task.classifyCreateArtifactError(artifact, payload, err)
+		return task.classifyCreateArtifactError(artifact, payload, err, reserved)
 	}
 	// unmarshal response into object
 	resp := artifact.ResponseObject()
@@ -125,7 +171,10 @@ func (task *TaskRun) uploadArtifact(artifact artifacts.TaskArtifact) *CommandExe
 	return nil
 }
 
-func (task *TaskRun) classifyCreateArtifactError(artifact artifacts.TaskArtifact, payload []byte, err error) *CommandExecutionError {
+// classifyCreateArtifactError converts an error from the Queue's
+// createArtifact method into a task resolution. If reserved is set, the
+// artifact is a reserved artifact (see uploadReservedArtifact).
+func (task *TaskRun) classifyCreateArtifactError(artifact artifacts.TaskArtifact, payload []byte, err error, reserved bool) *CommandExecutionError {
 	switch t := err.(type) {
 	case *tcclient.APICallException:
 		switch rootCause := t.RootCause.(type) {
@@ -171,9 +220,15 @@ func (task *TaskRun) classifyCreateArtifactError(artifact artifacts.TaskArtifact
 			switch subCause := rootCause.Err.(type) {
 			case *net.OpError:
 				log.Printf("Got *net.OpError - probably got no network at the moment: %#v", *subCause)
+				// A reserved artifact is part of every run, so it can't be
+				// skipped.
+				if reserved {
+					return ResourceUnavailable(fmt.Errorf("could not create artifact %v: %w", artifact.Base().Name, subCause))
+				}
 				return nil
 			default:
-				panic(fmt.Errorf("WORKER EXCEPTION due to unexpected *url.Error when requesting url from queue to upload artifact to: %#v", subCause))
+				// e.g. a dropped connection or a timeout talking to the Queue
+				return ResourceUnavailable(fmt.Errorf("could not create artifact %v: %w", artifact.Base().Name, rootCause))
 			}
 		default:
 			panic(fmt.Errorf("WORKER EXCEPTION due to *tcclient.APICallException error when requesting url from queue to upload artifact to. Root cause: %#v", rootCause))

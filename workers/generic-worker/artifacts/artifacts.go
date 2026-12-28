@@ -132,3 +132,18 @@ func (*BaseArtifact) PrepareContent() error {
 }
 
 func (*BaseArtifact) DiscardContent() {}
+
+// ContentUploadError is a failure to upload an artifact's content (e.g. the
+// S3 PUT, or reading the content to upload it), as opposed to a failure of a
+// Taskcluster API call.
+type ContentUploadError struct {
+	Err error
+}
+
+func (e *ContentUploadError) Error() string {
+	return e.Err.Error()
+}
+
+func (e *ContentUploadError) Unwrap() error {
+	return e.Err
+}

@@ -4,10 +4,40 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"sync"
 	"time"
 
 	"github.com/getsentry/sentry-go"
 )
+
+// reportToSentry reports r to Sentry. Tests override it.
+var reportToSentry = ReportCrashToSentry
+
+// backgroundReports tracks Sentry reports sent by reportToSentryInBackground,
+// so that RunWorker can wait for them before returning.
+var backgroundReports sync.WaitGroup
+
+// reportToSentryInBackground reports r to Sentry without blocking the caller,
+// e.g. so that a network outage doesn't delay resolving a task.
+func reportToSentryInBackground(r any) {
+	backgroundReports.Go(func() { reportToSentry(r) })
+}
+
+// waitForBackgroundReports waits up to timeout for Sentry reports sent by
+// reportToSentryInBackground, e.g. so that a network outage doesn't delay the
+// worker exiting for the 15 minutes the Taskcluster client retries for.
+func waitForBackgroundReports(timeout time.Duration) {
+	done := make(chan struct{})
+	go func() {
+		backgroundReports.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(timeout):
+		log.Printf("WARNING: Timed out after %v waiting for Sentry reports", timeout)
+	}
+}
 
 func ReportCrashToSentry(r any) {
 	if config.SentryProject == "" {
