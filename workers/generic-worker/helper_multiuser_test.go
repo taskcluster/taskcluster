@@ -48,6 +48,7 @@ func engineTestSetup(t *testing.T, testConfig *gwconfig.Config) {
 	testConfig.HeadlessTasks = (runtime.GOOS != "darwin")
 	testConfig.EnableRunTaskAsCurrentUser = true
 	testConfig.EnableD2G(t)
+	testConfig.DockerExecutable = dockerExecutableForTests()
 	testConfig.Ed25519SigningKeyLocation = copyTestKey(t, filepath.Join(testdataDir, "ed25519_private_key"), trustedKeysDir(t))
 	// The multiuser engine runs these by absolute path only.
 	testConfig.LiveLogExecutable = absExecutable(t, "livelog")

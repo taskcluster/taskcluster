@@ -3,9 +3,11 @@
 package host
 
 import (
+	"fmt"
 	"io"
 	"log"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -22,24 +24,44 @@ func BootTime() (time.Time, error) {
 	return time.Unix(int64(bootTime), 0), nil
 }
 
+// command returns exec.Command(name, arg...), or an error if name is not an
+// absolute path. Programs run by this package are always given by absolute
+// path, so that which file runs never depends on PATH or the working
+// directory.
+func command(name string, arg ...string) (*exec.Cmd, error) {
+	if !filepath.IsAbs(name) {
+		return nil, fmt.Errorf("refusing to run %q: program must be given by absolute path", name)
+	}
+	return exec.Command(name, arg...), nil
+}
+
 // Run is equivalent to exec.Command(name, arg...).Run() but with logging.
+// name must be an absolute path.
 func Run(name string, arg ...string) (err error) {
-	_, err = runCommand(exec.Command(name, arg...))
+	_, err = CombinedOutput(name, arg...)
 	return
 }
 
 // CombinedOutput is equivalent to exec.Command(name, arg...).CombinedOutput()
-// but with logging.
+// but with logging. name must be an absolute path.
 func CombinedOutput(name string, arg ...string) (combinedOutput string, err error) {
-	return runCommand(exec.Command(name, arg...))
+	cmd, err := command(name, arg...)
+	if err != nil {
+		return "", err
+	}
+	return runCommand(cmd)
 }
 
 // Output is like CombinedOutput but only returns Standard Out output. If an
 // error is encountered, both standard error and standard output are logged.
+// name must be an absolute path.
 func Output(name string, arg ...string) (string, error) {
-	log.Printf("Running command: %s %s", shell.Escape(name), shell.Escape(arg...))
+	cmd, err := command(name, arg...)
+	if err != nil {
+		return "", err
+	}
 
-	cmd := exec.Command(name, arg...)
+	log.Printf("Running command: %s %s", shell.Escape(name), shell.Escape(arg...))
 
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {

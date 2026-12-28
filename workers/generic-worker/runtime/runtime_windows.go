@@ -25,7 +25,7 @@ func (user *OSUser) CreateNew(okIfExists bool) error {
 	log.Print("Creating Windows user " + user.Name + "...")
 	userExisted, err := host.RunIgnoreError(
 		"User "+user.Name+" already exists",
-		"powershell", "-Command", "New-LocalUser -Name '"+host.EscapePowerShellSingleQuote(user.Name)+"' -Password (ConvertTo-SecureString '"+host.EscapePowerShellSingleQuote(user.Password)+"' -AsPlainText -Force) -AccountNeverExpires -PasswordNeverExpires -UserMayNotChangePassword",
+		host.PowerShell(), "-Command", "New-LocalUser -Name '"+host.EscapePowerShellSingleQuote(user.Name)+"' -Password (ConvertTo-SecureString '"+host.EscapePowerShellSingleQuote(user.Password)+"' -AsPlainText -Force) -AccountNeverExpires -PasswordNeverExpires -UserMayNotChangePassword",
 	)
 	if err != nil {
 		return err
@@ -143,7 +143,7 @@ func DeleteUser(username string) (err error) {
 	} else {
 		log.Printf("WARNING: not able to look up SID for user %v: %v", username, err)
 	}
-	err2 := host.Run("powershell", "-Command", "Remove-LocalUser -Name '"+host.EscapePowerShellSingleQuote(username)+"'")
+	err2 := host.Run(host.PowerShell(), "-Command", "Remove-LocalUser -Name '"+host.EscapePowerShellSingleQuote(username)+"'")
 	if err2 != nil {
 		log.Printf("WARNING: not able to delete user account %v: %v", username, err2)
 		if err == nil {
@@ -155,7 +155,7 @@ func DeleteUser(username string) (err error) {
 
 func ListUserAccounts() (usernames []string, err error) {
 	var out string
-	out, err = host.Output("powershell", "-Command", "Get-LocalUser | Select-Object -ExpandProperty Name")
+	out, err = host.Output(host.PowerShell(), "-Command", "Get-LocalUser | Select-Object -ExpandProperty Name")
 	if err != nil {
 		return
 	}

@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"os"
 	"slices"
 
 	"github.com/taskcluster/taskcluster/v120/internal/scopes"
@@ -72,13 +73,13 @@ func (lat *LoopbackAudioTask) Stop(err *ExecutionErrors) {
 }
 
 func (lat *LoopbackAudioTask) setupAudioDevice() *CommandExecutionError {
-	opts := fmt.Sprintf("options snd-aloop enable=1 index=%d", config.LoopbackAudioDeviceNumber)
-	out, err := host.CombinedOutput("/usr/bin/env", "bash", "-c", fmt.Sprintf("/usr/bin/echo %s > /etc/modprobe.d/snd-aloop.conf", opts))
+	opts := fmt.Sprintf("options snd-aloop enable=1 index=%d\n", config.LoopbackAudioDeviceNumber)
+	err := os.WriteFile("/etc/modprobe.d/snd-aloop.conf", []byte(opts), 0644)
 	if err != nil {
-		return executionError(internalError, errored, fmt.Errorf("could not set snd-aloop kernel module options. Output: %s. Error: %v", out, err))
+		return executionError(internalError, errored, fmt.Errorf("could not set snd-aloop kernel module options: %v", err))
 	}
 
-	out, err = host.CombinedOutput("/usr/sbin/modprobe", "snd-aloop")
+	out, err := host.CombinedOutput("/usr/sbin/modprobe", "snd-aloop")
 	if err != nil {
 		return executionError(internalError, errored, fmt.Errorf("could not load the snd-aloop kernel module. Output: %s. Error: %v", out, err))
 	}

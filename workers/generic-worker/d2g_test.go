@@ -1093,10 +1093,10 @@ func TestD2GNamedDockerImageAlwaysRepulls(t *testing.T) {
 
 		// Point the tag at an image without taskcluster-proxy, so the
 		// next task only succeeds if it pulls the tag again
-		if err := host.Run("docker", "pull", "busybox"); err != nil {
+		if err := host.Run(dockerExecutableForTests(), "pull", "busybox"); err != nil {
 			t.Fatal(err)
 		}
-		if err := host.Run("docker", "tag", "busybox", imageName); err != nil {
+		if err := host.Run(dockerExecutableForTests(), "tag", "busybox", imageName); err != nil {
 			t.Fatal(err)
 		}
 

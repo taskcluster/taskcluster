@@ -36,6 +36,7 @@ type (
 		CreateObjectArtifacts          bool           `json:"createObjectArtifacts"`
 		DisableOOMProtection           bool           `json:"disableOOMProtection"`
 		DisableReboots                 bool           `json:"disableReboots"`
+		DockerExecutable               string         `json:"dockerExecutable"`
 		DownloadsDir                   string         `json:"downloadsDir"`
 		Ed25519SigningKeyLocation      string         `json:"ed25519SigningKeyLocation"`
 		EnableChainOfTrust             bool           `json:"enableChainOfTrust"`

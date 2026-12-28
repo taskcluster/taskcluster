@@ -215,6 +215,13 @@ and reports back results to the queue.
                                             AND maxMemoryUsagePercent for longer than
                                             allowedHighMemoryDurationSecs seconds.
                                             [default: false]
+          dockerExecutable                  Absolute path of the docker client, used by D2G and
+                                            by taskcluster-proxy for tasks that set
+                                            taskclusterProxyInterface to docker-bridge. Tasks
+                                            that need docker fail if it is not set. The
+                                            multiuser engine requires it if D2G is enabled. The
+                                            insecure engine looks up docker in PATH if it is
+                                            not set.
           downloadsDir                      The directory to cache downloaded files for
                                             populating preloaded caches and readonly mounts. The
                                             directory will be created if it does not exist. This

@@ -16,7 +16,7 @@ func TestSecureFilesDropsExplicitEntries(t *testing.T) {
 	}
 
 	// *S-1-1-0 is the Everyone group
-	if err := host.Run("icacls", path, "/grant", "*S-1-1-0:(F)"); err != nil {
+	if err := host.Run(host.SystemProgram("icacls.exe"), path, "/grant", "*S-1-1-0:(F)"); err != nil {
 		t.Fatalf("Could not grant Everyone access to %v: %v", path, err)
 	}
 

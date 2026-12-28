@@ -31,7 +31,7 @@ func TestTrustedPathsInheritableWriteOnWorkerDir(t *testing.T) {
 	if err := mkdirPrivate(caches); err != nil {
 		t.Fatal(err)
 	}
-	if err := host.Run("icacls", caches, "/grant", "*S-1-5-32-545:(OI)(CI)(IO)(M)"); err != nil {
+	if err := host.Run(host.SystemProgram("icacls.exe"), caches, "/grant", "*S-1-5-32-545:(OI)(CI)(IO)(M)"); err != nil {
 		t.Fatal(err)
 	}
 	wantUntrusted(t, wt.check(), caches)
