@@ -70,6 +70,11 @@ helper.withDenier = skipping => {
   });
 };
 
+// Every test run shares one SQS queue, so it also has other runs' emails. The
+// checkEmails deadline is much shorter than this, so no run still needs an
+// email this old.
+const STALE_EMAIL_MS = 10 * 60 * 1000;
+
 const emailToken = randomUUID().slice(0, 8);
 let emailSeq = 0;
 helper.emailAddress = () => `success+${emailToken}-${emailSeq++}@simulator.amazonses.com`;
@@ -183,6 +188,7 @@ helper.withSES = (mock, skipping) => {
         // 25s from now so we dont get past the mocha timeout
         const deadline = Date.now() + 25000;
         let email;
+        const ignored = new Set();
 
         while (!email && Date.now() < deadline) {
           const remaining = Math.floor((deadline - Date.now()) / 1000);
@@ -198,29 +204,40 @@ helper.withSES = (mock, skipping) => {
 
           const messages = resp.Messages || [];
 
-          for (const message of messages) {
-            const notification = JSON.parse(JSON.parse(message.Body).Message);
-            if (!notification.delivery.recipients.includes(address)) {
-              debug(`Ignoring email notification for ${notification.delivery.recipients}`);
-              continue;
-            }
-            await sqs.send(
+          const deleteMessage = message =>
+            sqs.send(
               new DeleteMessageCommand({
                 QueueUrl: emailSQSQueue,
                 ReceiptHandle: message.ReceiptHandle,
               })
             );
+          const staleMessages = [];
 
-            email = notification;
-            break;
+          for (const message of messages) {
+            const notification = JSON.parse(JSON.parse(message.Body).Message);
+            if (notification.delivery.recipients.includes(address)) {
+              await deleteMessage(message);
+              email = notification;
+              break;
+            }
+            debug(`Ignoring email notification for ${notification.delivery.recipients}`);
+            ignored.add(message.MessageId);
+            if (Date.now() - Date.parse(notification.mail.timestamp) > STALE_EMAIL_MS) {
+              staleMessages.push(message);
+            }
           }
+
+          // Delete stale emails from other runs, as they would otherwise build up
+          // and hide the email we are looking for. This is best effort: another run
+          // may be deleting them too, and it shouldn't fail this test.
+          await Promise.allSettled(staleMessages.map(deleteMessage));
 
           if (!email && messages.length > 0) {
             await testing.sleep(1000);
           }
         }
 
-        assert(email, `expected an email delivered to ${address}`);
+        assert(email, `expected an email delivered to ${address} (saw ${ignored.size} emails to other addresses)`);
       };
     }
   });
