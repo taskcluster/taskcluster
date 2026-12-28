@@ -109,7 +109,7 @@ func (p *AzureProvider) SetProtocol(proto *workerproto.Protocol) {
 	proto.AddCapability("should-worker-terminate")
 }
 
-func (p *AzureProvider) checkTerminationTime() bool {
+func (p *AzureProvider) checkTerminationTime(state *run.State) bool {
 	evts, err := p.metadataService.queryScheduledEvents()
 	if err != nil {
 		log.Printf("While fetching scheduled-events metadata: %v", err)
@@ -125,6 +125,11 @@ func (p *AzureProvider) checkTerminationTime() bool {
 				continue
 			}
 			log.Printf("Azure Metadata Service says a %s maintenance event is imminent\n", evt.EventType)
+			// only Preempt means the spot VM is being evicted; Reboot, Redeploy and
+			// Terminate are maintenance or user actions, and keep the default reason
+			if evt.EventType == "Preempt" {
+				state.SetTerminationReason(run.TerminationReasonPreempted)
+			}
 			if p.proto != nil && p.proto.Capable("graceful-termination") {
 				log.Println("Sending graceful-termination request with finish-tasks=false")
 				p.proto.Send(workerproto.Message{
@@ -166,7 +171,7 @@ func (p *AzureProvider) WorkerStarted(state *run.State) error {
 			// NOTE: the first call to this method may take up to 120s:
 			// https://docs.microsoft.com/en-us/azure/virtual-machines/linux/scheduled-events#enabling-and-disabling-scheduled-events
 			// that may lead to a "backlog" of checks, but that won't do any real harm.
-			p.checkTerminationTime()
+			p.checkTerminationTime(state)
 		}
 	}()
 

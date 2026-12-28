@@ -101,11 +101,13 @@ func (p *AWSProvider) SetProtocol(proto *workerproto.Protocol) {
 	proto.AddCapability("should-worker-terminate")
 }
 
-func (p *AWSProvider) checkTerminationTime() bool {
+func (p *AWSProvider) checkTerminationTime(state *run.State) bool {
 	_, err := p.metadataService.queryMetadata(TERMINATION_PATH)
 	// if the file exists (so, no error), it's time to go away
 	if err == nil {
 		log.Println("EC2 Metadata Service says termination is imminent")
+		// spot/termination-time only exists when EC2 is reclaiming this spot instance
+		state.SetTerminationReason(run.TerminationReasonPreempted)
 		if p.proto != nil && p.proto.Capable("graceful-termination") {
 			log.Println("Sending graceful-termination request with finish-tasks=false")
 			p.proto.Send(workerproto.Message{
@@ -130,7 +132,7 @@ func (p *AWSProvider) WorkerStarted(state *run.State) error {
 		for {
 			<-p.terminationTicker.C
 			log.Println("polling for termination-time")
-			p.checkTerminationTime()
+			p.checkTerminationTime(state)
 		}
 	}()
 

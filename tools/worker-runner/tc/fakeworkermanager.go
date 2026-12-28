@@ -31,6 +31,7 @@ type removedWorker struct {
 	WorkerPoolID string
 	WorkerGroup  string
 	WorkerID     string
+	Reason       string
 }
 
 type FakeWorkerManager struct {
@@ -93,11 +94,12 @@ func (wm *FakeWorkerManager) ReregisterWorker(payload *tcworkermanager.Reregiste
 	}, nil
 }
 
-func (wm *FakeWorkerManager) RemoveWorker(workerPoolID, workerGroup, workerID string) error {
+func (wm *FakeWorkerManager) RemoveWorker(workerPoolID, workerGroup, workerID, reason string) error {
 	wmWorkerRemovals = append(wmWorkerRemovals, &removedWorker{
 		WorkerPoolID: workerPoolID,
 		WorkerGroup:  workerGroup,
 		WorkerID:     workerID,
+		Reason:       reason,
 	})
 	return nil
 }

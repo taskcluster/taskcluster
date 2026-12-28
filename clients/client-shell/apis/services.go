@@ -2475,7 +2475,7 @@ var services = map[string]definitions.Service{
 			definitions.Entry{
 				Name:        "removeWorker",
 				Title:       "Remove a Worker",
-				Description: "Remove an existing worker.  The precise behavior of this method depends\non the provider implementing the given worker.  Some providers\ndo not support removing workers at all, and will return a 400 error.\nOthers may begin removing the worker, but it may remain available via\nthe API (perhaps even in state RUNNING) afterward.",
+				Description: "Remove an existing worker.  The precise behavior of this method depends\non the provider implementing the given worker.  Some providers\ndo not support removing workers at all, and will return a 400 error.\nOthers may begin removing the worker, but it may remain available via\nthe API (perhaps even in state RUNNING) afterward.\n\nThe optional `reason` says why the worker is being removed, and is\nincluded in the `workerRemoved` event.  The only supported value is\n`preempted`, for a spot instance that the cloud provider is reclaiming.",
 				Stability:   "stable",
 				Method:      "delete",
 				Route:       "/workers/<workerPoolId>/<workerGroup>/<workerId>",
@@ -2484,7 +2484,9 @@ var services = map[string]definitions.Service{
 					"workerGroup",
 					"workerId",
 				},
-				Query: []string{},
+				Query: []string{
+					"reason",
+				},
 				Input: "",
 			},
 			definitions.Entry{

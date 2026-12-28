@@ -4,6 +4,7 @@ import assert from 'node:assert';
 import sinon from 'sinon';
 import helper from './helper.js';
 import { WorkerPool, Worker } from '../src/data.js';
+import { TestingProvider } from '../src/providers/testing.js';
 import testing from '@taskcluster/lib-testing';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -1332,6 +1333,31 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
       await helper.workerManager.removeWorker(workerPoolId, workerGroup, workerId);
       const worker = await Worker.get(helper.db, { workerPoolId, workerGroup, workerId });
       assert.equal(worker.state, 'stopped');
+    });
+
+    test('remove a worker passes the reason to the provider', async () => {
+      const removeWorker = sinon.stub(TestingProvider.prototype, 'removeWorker').resolves();
+      await createWorker();
+
+      await helper.workerManager.removeWorker(workerPoolId, workerGroup, workerId);
+      await helper.workerManager.removeWorker(workerPoolId, workerGroup, workerId, { reason: 'preempted' });
+
+      assert.deepEqual(
+        removeWorker.args.map(([{ reason }]) => reason),
+        ['workerManager.removeWorker API call', 'workerManager.removeWorker API call: preempted']
+      );
+    });
+
+    test('remove a worker with an unsupported reason', async () => {
+      await createWorker({
+        providerData: { allowRemoveWorker: true },
+      });
+      await assert.rejects(
+        () => helper.workerManager.removeWorker(workerPoolId, workerGroup, workerId, { reason: 'bored' }),
+        err => err.code === 'InvalidRequestArguments'
+      );
+      const worker = await Worker.get(helper.db, { workerPoolId, workerGroup, workerId });
+      assert.equal(worker.state, 'requested');
     });
   });
 

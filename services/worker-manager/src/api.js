@@ -992,16 +992,26 @@ builder.declare(
     stability: APIBuilder.stability.stable,
     // note that this pattern relies on workerGroup and workerId not containing `/`
     scopes: 'worker-manager:remove-worker:<workerPoolId>/<workerGroup>/<workerId>',
+    query: {
+      reason: /^preempted$/,
+    },
     description: [
       'Remove an existing worker.  The precise behavior of this method depends',
       'on the provider implementing the given worker.  Some providers',
       'do not support removing workers at all, and will return a 400 error.',
       'Others may begin removing the worker, but it may remain available via',
       'the API (perhaps even in state RUNNING) afterward.',
+      '',
+      'The optional `reason` says why the worker is being removed, and is',
+      'included in the `workerRemoved` event.  The only supported value is',
+      '`preempted`, for a spot instance that the cloud provider is reclaiming.',
     ].join('\n'),
   },
   async function (req, res) {
     const { workerPoolId, workerGroup, workerId } = req.params;
+    const removeReason = req.query.reason
+      ? `workerManager.removeWorker API call: ${req.query.reason}`
+      : 'workerManager.removeWorker API call';
     const worker = await Worker.get(this.db, { workerPoolId, workerGroup, workerId });
 
     if (!worker) {
@@ -1018,7 +1028,7 @@ builder.declare(
     }
 
     try {
-      await provider.removeWorker({ worker, reason: 'workerManager.removeWorker API call' });
+      await provider.removeWorker({ worker, reason: removeReason });
     } catch (err) {
       if (!(err instanceof ApiError)) {
         throw err;

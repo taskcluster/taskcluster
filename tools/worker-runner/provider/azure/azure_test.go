@@ -127,15 +127,16 @@ func TestCheckTerminationTime(t *testing.T) {
 			terminationTicker:          nil,
 		}
 
+		state := &run.State{}
 		proto.AddCapability("graceful-termination")
 		proto.Start(false)
 
 		// not time yet..
-		require.False(t, p.checkTerminationTime())
+		require.False(t, p.checkTerminationTime(state))
 
 		// oops, an error!
 		mds.ScheduledEventsError = fmt.Errorf("uhoh!")
-		require.False(t, p.checkTerminationTime())
+		require.False(t, p.checkTerminationTime(state))
 
 		mds.ScheduledEventsError = nil
 
@@ -150,10 +151,17 @@ func TestCheckTerminationTime(t *testing.T) {
 			EventSource       string
 			DurationInSeconds int
 		}{
-			EventType: "Preempt",
+			EventType: "Reboot",
 		}
 		evts.Events = append(evts.Events, evt)
-		require.True(t, p.checkTerminationTime())
+		require.True(t, p.checkTerminationTime(state))
+		// maintenance events are not preemptions
+		require.Equal(t, "", state.TerminationReason)
+
+		// checkTerminationTime stops at the first event, so replace it
+		evts.Events[0].EventType = "Preempt"
+		require.True(t, p.checkTerminationTime(state))
+		require.Equal(t, run.TerminationReasonPreempted, state.TerminationReason)
 	}
 
 	t.Run("without capability", func(t *testing.T) {

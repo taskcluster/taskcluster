@@ -60,6 +60,20 @@ type State struct {
 
 	// The worker location configuration
 	WorkerLocation map[string]string
+
+	// Why the cloud provider asked the worker to stop, if it did; passed to
+	// worker-manager's removeWorker.  Not cached, as it only applies to this run.
+	TerminationReason string `json:"-" yaml:",omitempty"`
+}
+
+// TerminationReasonPreempted means the cloud provider is reclaiming a spot instance.
+const TerminationReasonPreempted = "preempted"
+
+// SetTerminationReason records why the cloud provider asked the worker to stop.
+func (state *State) SetTerminationReason(reason string) {
+	state.Lock()
+	defer state.Unlock()
+	state.TerminationReason = reason
 }
 
 // Check that the provided provided the information it was supposed to.

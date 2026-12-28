@@ -23,5 +23,5 @@ func TestWorkerManagerRegisterWorker(t *testing.T) {
 
 func TestWorkerManagerRemoveWorker(t *testing.T) {
 	wm, _ := FakeWorkerManagerClientFactory("https://tc.example.com", nil)
-	require.NoError(t, wm.RemoveWorker("w/p", "wg", "wid"))
+	require.NoError(t, wm.RemoveWorker("w/p", "wg", "wid", ""))
 }

@@ -124,6 +124,7 @@ type (
 		// The reason the worker was removed. It can be one of the following:
 		//
 		// - workerManager.removeWorker API call
+		// - workerManager.removeWorker API call: preempted
 		// - terminateAfter time exceeded
 		// - operation expired
 		// - any other error encountered

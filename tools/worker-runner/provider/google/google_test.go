@@ -117,14 +117,17 @@ func TestCheckTerminationTime(t *testing.T) {
 			terminationMsgSent:         false,
 		}
 
+		state := &run.State{}
 		proto.AddCapability("graceful-termination")
 		proto.Start(false)
 
 		// not time yet..
-		require.False(t, p.checkTerminationTime())
+		require.False(t, p.checkTerminationTime(state))
+		require.Equal(t, "", state.TerminationReason)
 
 		metaData["/instance/preempted?wait_for_change=true"] = "TRUE"
-		require.True(t, p.checkTerminationTime())
+		require.True(t, p.checkTerminationTime(state))
+		require.Equal(t, run.TerminationReasonPreempted, state.TerminationReason)
 	}
 
 	t.Run("without capability", func(t *testing.T) {

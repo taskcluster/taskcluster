@@ -309,6 +309,10 @@ class WorkerManager(AsyncBaseClient):
         Others may begin removing the worker, but it may remain available via
         the API (perhaps even in state RUNNING) afterward.
 
+        The optional `reason` says why the worker is being removed, and is
+        included in the `workerRemoved` event.  The only supported value is
+        `preempted`, for a spot instance that the cloud provider is reclaiming.
+
         This method is ``stable``
         """
 
@@ -575,6 +579,7 @@ class WorkerManager(AsyncBaseClient):
             "args": ["workerPoolId", "workerGroup", "workerId"],
             "method": "delete",
             "name": "removeWorker",
+            "query": ["reason"],
             "route": "/workers/<workerPoolId>/<workerGroup>/<workerId>",
             "stability": "stable",
         },
