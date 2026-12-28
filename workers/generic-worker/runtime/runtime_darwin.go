@@ -19,7 +19,7 @@ func (user *OSUser) CreateNew(okIfExists bool) (err error) {
 		username="${0}"
 		homedir="/Users/${0}"
 		fullname="${0}"
-		password="${1}"
+		password="$(cat)"
 		echo "Creating user '${username}' with home directory '${homedir}'..."
 		# dscl -create silently updates an existing record, so check first
 		if /usr/bin/dscl . -read "/Users/${username}" >/dev/null 2>&1; then
@@ -32,7 +32,11 @@ func (user *OSUser) CreateNew(okIfExists bool) (err error) {
 		/usr/bin/dscl . -create "/Users/${username}" 'UserShell' '/bin/bash'
 		/usr/bin/dscl . -create "/Users/${username}" 'RealName' "${fullname}"
 		/usr/bin/dscl . -create "/Users/${username}" 'UniqueID' "${uid}"
-		/usr/bin/dscl . -passwd "/Users/${username}" "${password}"
+		dsclOutput="$(printf 'passwd /Users/%s %s\n' "${username}" "${password}" | /usr/bin/dscl . 2>&1)"
+		if ! /usr/bin/dscl . -read "/Users/${username}" AuthenticationAuthority 2>/dev/null | grep -q ';ShadowHash;'; then
+			echo "Failed to set password for user '${username}': ${dsclOutput//"${password}"/<redacted>}" >&2
+			exit 1
+		fi
 		staffGID="$(dscl . -read /Groups/staff | awk '($1 == "PrimaryGroupID:") { print $2 }')"
 		/usr/bin/dscl . -create "/Users/${username}" 'PrimaryGroupID' "${staffGID}"
 		/usr/bin/dscl . -create "/Users/${username}" 'NFSHomeDirectory' "${homedir}"
@@ -40,7 +44,8 @@ func (user *OSUser) CreateNew(okIfExists bool) (err error) {
 		chown -R "${username}:staff" "${homedir}"
 	`
 
-	return host.Run("/usr/bin/env", "bash", "-c", createUserScript, user.Name, user.Password)
+	_, err = host.CombinedOutputWithStdin(user.Password, "/usr/bin/env", "bash", "-c", createUserScript, user.Name)
+	return err
 }
 
 func DeleteUser(username string) (err error) {

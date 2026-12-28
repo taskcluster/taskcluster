@@ -23,11 +23,12 @@ type OSUser struct {
 
 func (user *OSUser) CreateNew(okIfExists bool) error {
 	log.Print("Creating Windows user " + user.Name + "...")
-	userExisted, err := host.RunIgnoreError(
-		"User "+user.Name+" already exists",
-		"powershell", "-Command", "New-LocalUser -Name '"+host.EscapePowerShellSingleQuote(user.Name)+"' -Password (ConvertTo-SecureString '"+host.EscapePowerShellSingleQuote(user.Password)+"' -AsPlainText -Force) -AccountNeverExpires -PasswordNeverExpires -UserMayNotChangePassword",
+	out, err := host.CombinedOutputWithStdin(
+		user.Password,
+		"powershell", "-Command", "New-LocalUser -Name '"+host.EscapePowerShellSingleQuote(user.Name)+"' -Password (ConvertTo-SecureString ([Console]::In.ReadToEnd()) -AsPlainText -Force) -AccountNeverExpires -PasswordNeverExpires -UserMayNotChangePassword",
 	)
-	if err != nil {
+	userExisted := err != nil && strings.Contains(out, "User "+user.Name+" already exists")
+	if err != nil && !userExisted {
 		return err
 	}
 	if !okIfExists && userExisted {
