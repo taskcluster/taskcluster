@@ -15,9 +15,8 @@ build() {
 }
 
 echo "Building livelog:"
-build linux amd64
-build linux arm64
-build windows amd64
-build windows arm64
-build darwin amd64
-build darwin arm64
+# separate assignment, so that `set -e` stops the build if this fails
+platforms="$(GOOS="" GOARCH="" go run github.com/taskcluster/taskcluster/v120/internal/platforms go-binaries)"
+for platform in ${platforms}; do
+    build "${platform%/*}" "${platform#*/}"
+done

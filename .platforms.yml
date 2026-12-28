@@ -1,6 +1,7 @@
 # The platforms Taskcluster ships binaries for. `pnpm generate` writes the
-# platform parts of .goreleaser.yaml and support-tiers.mdx from this file, and
-# the release tooling reads it (infrastructure/tooling/src/utils/platforms.js).
+# platform parts of .goreleaser.yaml and support-tiers.mdx from this file. The
+# release tooling (infrastructure/tooling/src/utils/platforms.js) and the Go
+# build and lint scripts (internal/platforms) read it.
 # Platforms are GOOS/GOARCH.
 
 # The taskcluster CLI (clients/client-shell), livelog, start-worker

@@ -89,35 +89,19 @@ function install {
 
 GIT_REVISION="$(git rev-parse HEAD)"
 
-# NOTE: this must match .platforms.yml (checked by `pnpm test:meta`)
-if ${ALL_PLATFORMS}; then
-  install multiuser windows amd64
-  install multiuser windows arm64
-
-  install multiuser darwin  amd64
-  install multiuser darwin  arm64
-  install insecure  darwin  amd64
-  install insecure  darwin  arm64
-
-  install multiuser linux   amd64
-  install multiuser linux   arm64
-  install insecure  linux   amd64
-  install insecure  linux   arm64
-
-else
-  MY_GOHOSTOS="$(go env GOHOSTOS)"
-  MY_GOHOSTARCH="$(go env GOHOSTARCH)"
-  case "${MY_GOHOSTOS}" in
-      linux) install insecure  "${MY_GOHOSTOS}" "${MY_GOHOSTARCH}"
-             install multiuser "${MY_GOHOSTOS}" "${MY_GOHOSTARCH}"
-             ;;
-     darwin) install insecure  "${MY_GOHOSTOS}" "${MY_GOHOSTARCH}"
-             install multiuser "${MY_GOHOSTOS}" "${MY_GOHOSTARCH}"
-             ;;
-    windows) install multiuser "${MY_GOHOSTOS}" "${MY_GOHOSTARCH}"
-             ;;
-  esac
+# engine/os/arch, from .platforms.yml
+PLATFORMS="$(GOOS="" GOARCH="" go run github.com/taskcluster/taskcluster/v120/internal/platforms generic-worker)"
+HOST_PLATFORM="$(go env GOHOSTOS)/$(go env GOHOSTARCH)"
+if ! ${ALL_PLATFORMS} && ! grep -q "/${HOST_PLATFORM}\$" <<< "${PLATFORMS}"; then
+  echo "generic-worker isn't built for ${HOST_PLATFORM}: it's not in .platforms.yml" >&2
+  exit 66
 fi
+for platform in ${PLATFORMS}; do
+  if ${ALL_PLATFORMS} || [ "${platform#*/}" == "${HOST_PLATFORM}" ]; then
+    IFS=/ read -r engine os arch <<< "${platform}"
+    install "${engine}" "${os}" "${arch}"
+  fi
+done
 
 ls -1 "$OUTPUT_DIR"/generic-worker-*
 
