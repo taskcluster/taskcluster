@@ -351,16 +351,22 @@ starting worker-runner.
         path: /usr/local/bin/generic-worker
         configPath: /etc/generic-worker/config
     workerConfig:
-        cachesDir: "/Library/Caches/generic-worker/caches"
+        cachesDir: "/var/generic-worker/caches"
         cleanUpTaskDirs: true
-        downloadsDir: "/Library/Caches/generic-worker/downloads"
+        downloadsDir: "/var/generic-worker/downloads"
         livelogExecutable: "/usr/local/bin/livelog"
-        reservedArtifactsDir: "/Library/Caches/generic-worker/reservedArtifacts"
+        reservedArtifactsDir: "/var/generic-worker/reservedArtifacts"
         signingKeysDir: "/etc/generic-worker/signing-keys"
         taskclusterProxyExecutable: "/usr/local/bin/taskcluster-proxy"
         taskclusterProxyPort: 8080
         tasksDir: "/Users"
     ```
+
+    Don't put `cachesDir`, `downloadsDir` or `reservedArtifactsDir` under
+    `/Library/Caches`: every user can write there, so a __multiuser__ build
+    refuses to start (exit code 89). It creates the directories above itself.
+    For an __insecure__ build, create `/var/generic-worker` and make
+    `genericworker` its owner.
 
     The `workerConfig` section is where generic-worker settings go. Worker-runner
     assembles the final generic-worker config file automatically — do not create

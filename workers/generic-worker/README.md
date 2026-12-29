@@ -447,8 +447,6 @@ and reports back results to the queue.
     73     The config provided to the worker is invalid.
     75     Not able to create an ed25519 key pair.
     76     Not able to write --cat-file to stdout.
-    77     Not able to apply required file access permissions to the generic-worker config
-           file so that task users can't read from or write to it.
     78     Not able to connect to --worker-runner-protocol-pipe.
     79     Not able to create file at --create-file path.
     80     Not able to create directory at --create-dir path.
@@ -463,6 +461,13 @@ and reports back results to the queue.
            replaced by someone other than root (posix) or SYSTEM and Administrators
            (Windows). The worker doesn't fix this itself, since the cause is unknown.
     88     Not able to look up the program named on stdin.
+    89     The config file, a program the worker runs, the working directory, tasksDir,
+           cachesDir, downloadsDir, reservedArtifactsDir, a state file in the working
+           directory, or a directory above one of them, can be changed by someone other
+           than root (posix) or SYSTEM and Administrators (Windows). The config file and
+           state files must also be unreadable by others, as must cachesDir,
+           downloadsDir and reservedArtifactsDir on Windows. The worker doesn't fix this
+           itself, since the cause is unknown.
 ```
 <!-- HELP END -->
 

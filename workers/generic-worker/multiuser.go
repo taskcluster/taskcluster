@@ -66,11 +66,6 @@ var (
 	runningTests bool = false
 )
 
-func secure(configFile string) {
-	secureError := fileutil.SecureFiles(configFile)
-	exitOnError(CANT_SECURE_CONFIG, secureError, "Not able to secure config file %q", configFile)
-}
-
 func rebootBetweenTasks() bool {
 	return !config.HeadlessTasks
 }
