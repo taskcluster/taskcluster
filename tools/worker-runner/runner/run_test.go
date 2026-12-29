@@ -10,8 +10,10 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"github.com/taskcluster/taskcluster/v120/tools/worker-runner/files"
 	"github.com/taskcluster/taskcluster/v120/tools/worker-runner/logging"
 	loggingCommon "github.com/taskcluster/taskcluster/v120/tools/worker-runner/logging/logging"
+	"github.com/taskcluster/taskcluster/v120/tools/worker-runner/run"
 )
 
 func buildFakeGenericWorker(workerPath string) error {
@@ -160,4 +162,36 @@ worker:
 	require.NoError(t, err)
 
 	require.Equal(t, true, run.WorkerConfig.MustGet("fromFirstRun"))
+}
+
+func TestExtractFilesAndCache(t *testing.T) {
+	dir := t.TempDir()
+	cachePath := filepath.Join(dir, "cache.json")
+	filePath := filepath.Join(dir, "greeting")
+	state := &run.State{Files: []files.File{{
+		Description: "greeting",
+		Path:        filePath,
+		Content:     "aGk=",
+		Encoding:    "base64",
+		Format:      "file",
+	}}}
+
+	require.NoError(t, extractFilesAndCache(state, cachePath))
+	require.FileExists(t, filePath)
+	require.FileExists(t, cachePath)
+}
+
+func TestExtractFilesAndCacheDoesNotCacheAfterFailure(t *testing.T) {
+	dir := t.TempDir()
+	cachePath := filepath.Join(dir, "cache.json")
+	state := &run.State{Files: []files.File{{
+		Description: "bad",
+		Path:        filepath.Join(dir, "bad"),
+		Content:     "aGk=",
+		Encoding:    "base64",
+		Format:      "no-such-format",
+	}}}
+
+	require.Error(t, extractFilesAndCache(state, cachePath))
+	require.NoFileExists(t, cachePath)
 }

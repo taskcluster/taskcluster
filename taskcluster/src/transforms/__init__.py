@@ -179,9 +179,6 @@ def add_pnpm_cache_env(config, tasks):
         if any(cache.get("mount-point") == CHECKOUT_CACHE_DIR for cache in caches):
             env = worker.setdefault("env", {})
             env["PNPM_CONFIG_STORE_DIR"] = f"{store_root}/.pnpm-store"
-            # Never reuse downloaded executables across untrusted forks.
-            if protected:
-                env["COREPACK_HOME"] = f"{CHECKOUT_CACHE_DIR}/corepack"
         yield task
 
 

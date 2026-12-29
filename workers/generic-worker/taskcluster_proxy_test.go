@@ -1,8 +1,13 @@
 package main
 
 import (
+	"bytes"
 	"encoding/base64"
+	"net"
+	"net/http"
+	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/mcuadros/go-defaults"
@@ -83,4 +88,49 @@ func testTaskclusterProxy(t *testing.T, features FeatureFlags, scopes ...string)
 	}
 
 	expectedArtifacts.Validate(t, taskID, 0)
+}
+
+// https://github.com/taskcluster/taskcluster/issues/9713
+// A failed credential refresh must not panic: the callback runs on the
+// reclaim goroutine, so a panic kills the worker while the task is still
+// claimed.
+func TestTaskclusterProxyCredentialRefreshFailureDoesNotPanic(t *testing.T) {
+	for name, handler := range map[string]http.HandlerFunc{
+		"connection dropped": func(w http.ResponseWriter, r *http.Request) {
+			// closes the connection without sending a response
+			panic(http.ErrAbortHandler)
+		},
+		"error response": func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusInternalServerError)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			server := httptest.NewServer(handler)
+			defer server.Close()
+
+			var taskLog bytes.Buffer
+			task := &TaskRun{
+				TaskID:    "task-id",
+				Status:    claimed,
+				logWriter: &taskLog,
+			}
+			task.StatusManager = &TaskStatusManager{
+				task:                  task,
+				statusChangeListeners: map[*TaskStatusChangeListener]bool{},
+			}
+			proxyTask := &TaskclusterProxyTask{
+				task:                    task,
+				taskclusterProxyAddress: "127.0.0.1",
+				taskclusterProxyPort:    uint16(server.Listener.Addr().(*net.TCPAddr).Port),
+			}
+			proxyTask.registerCredentialRefresh()
+
+			// a panic here fails the test
+			proxyTask.taskStatusChangeListener.Callback(reclaimed)
+
+			if !strings.Contains(taskLog.String(), "Could not refresh taskcluster-proxy credentials") {
+				t.Fatalf("expected refresh failure in task log, got: %q", taskLog.String())
+			}
+		})
+	}
 }

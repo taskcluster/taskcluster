@@ -29,7 +29,7 @@ RUN mkdir -p /builds && \
     git \
     gnupg \
     python3 && \
-    npm install -g corepack@0.37.0 && \
+    npm install -g pnpm@12.30.1 && \
     curl -sSfL https://golangci-lint.run/install.sh | \
     sh -s -- -b $(go env GOPATH)/bin v$(cat .golangci-lint-version) && \
     install -d /usr/share/postgresql-common/pgdg && \
