@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"strings"
+	"time"
 
 	tcclient "github.com/taskcluster/taskcluster/v120/clients/client-go"
 	"github.com/taskcluster/taskcluster/v120/internal/scopes"
@@ -227,7 +228,6 @@ func (l *TaskclusterProxyTask) registerCredentialRefresh() {
 			if err != nil {
 				panic(err)
 			}
-			buffer := bytes.NewBuffer(b)
 			// When the proxy is bound to a docker-bridge gateway IP,
 			// the worker (which lives in the host netns) talks to the
 			// proxy's loopback companion listener on 127.0.0.1. That
@@ -241,24 +241,42 @@ func (l *TaskclusterProxyTask) registerCredentialRefresh() {
 				refreshHost = "127.0.0.1"
 			}
 			putURL := fmt.Sprintf("http://%s:%v/credentials", refreshHost, l.taskclusterProxyPort)
-			req, err := http.NewRequest("PUT", putURL, buffer)
-			if err != nil {
-				panic(fmt.Sprintf("Could not create PUT request to taskcluster-proxy /credentials endpoint: %v", err))
+			// This runs on the reclaim goroutine, so don't panic: that would
+			// kill the worker while the task is still claimed. If the refresh
+			// fails, the proxy keeps the old credentials, and requests through
+			// it will fail once they expire.
+			// See https://github.com/taskcluster/taskcluster/issues/9713
+			if err := refreshProxyCredentials(putURL, b); err != nil {
+				log.Printf("ERROR: could not refresh taskcluster-proxy credentials: %v", err)
+				l.task.Errorf("[taskcluster-proxy] Could not refresh taskcluster-proxy credentials, so requests through the proxy will fail once the current credentials expire: %v", err)
+				return
 			}
-			client := &http.Client{}
-			res, err := client.Do(req)
-			if err != nil {
-				panic(fmt.Sprintf("Could not PUT to %v: %v", putURL, err))
-			}
-			defer res.Body.Close()
-			if res.StatusCode != 200 {
-				panic(fmt.Sprintf("Got http status code %v when issuing PUT to %v", res.StatusCode, putURL))
-			}
-			log.Printf("Got http status code %v when issuing PUT to %v with clientId %v", res.StatusCode, putURL, newCreds.ClientID)
+			log.Printf("Refreshed taskcluster-proxy credentials at %v with clientId %v", putURL, newCreds.ClientID)
 			l.task.Infof("[taskcluster-proxy] Successfully refreshed taskcluster-proxy credentials: %v", newCreds.ClientID)
 		},
 	}
 	l.task.StatusManager.RegisterListener(l.taskStatusChangeListener)
+}
+
+// refreshProxyCredentials PUTs credentials (JSON) to the taskcluster-proxy
+// /credentials endpoint at putURL.
+func refreshProxyCredentials(putURL string, credentials []byte) error {
+	req, err := http.NewRequest("PUT", putURL, bytes.NewReader(credentials))
+	if err != nil {
+		return fmt.Errorf("could not create PUT request to %v: %w", putURL, err)
+	}
+	// A timeout, since TaskclusterProxyTask.Stop waits for this callback to
+	// complete before it terminates the proxy.
+	client := &http.Client{Timeout: 30 * time.Second}
+	res, err := client.Do(req)
+	if err != nil {
+		return fmt.Errorf("could not PUT to %v: %w", putURL, err)
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return fmt.Errorf("got http status code %v when issuing PUT to %v", res.StatusCode, putURL)
+	}
+	return nil
 }
 
 func (l *TaskclusterProxyTask) Stop(err *ExecutionErrors) {
