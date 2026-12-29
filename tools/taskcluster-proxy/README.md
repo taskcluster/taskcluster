@@ -35,10 +35,10 @@ To build and install it under `${GOPATH}/bin` for just your own platform:
 $ go install .
 ```
 
-To build for all supported platforms into a directory (defaults to the current directory):
+To build for all supported platforms into this directory (or just your own, with `--host-only`):
 
 ```
-$ ./build.sh <output-dir>
+$ pnpm build:go
 ```
 
 ## Testing
@@ -48,8 +48,10 @@ It doesn't matter which one!
 
 ```
 $ export TASKCLUSTER_ROOT_URL='......'
-$ go test -race ./...
+$ pnpm test:go
 ```
+
+To lint, build and test in one go, run `pnpm all`. Add `--host-only` to skip the platforms other than your own.
 
 ## Passing credentials via command line options
 
