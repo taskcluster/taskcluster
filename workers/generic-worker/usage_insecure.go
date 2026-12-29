@@ -33,3 +33,12 @@ func customTargets() string {
 func exitCode87() string {
 	return ""
 }
+
+func executableDefault(defaultValue, _ string) string {
+	return `
+                                            [default: "` + defaultValue + `"]`
+}
+
+func runAfterUserCreationPath() string {
+	return ""
+}

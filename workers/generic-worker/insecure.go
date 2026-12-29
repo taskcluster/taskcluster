@@ -37,6 +37,11 @@ func validateEngineConfig() error {
 	return nil
 }
 
+const (
+	defaultLiveLogExecutable          = "livelog"
+	defaultTaskclusterProxyExecutable = "taskcluster-proxy"
+)
+
 func secure(configFile string) {
 	log.Printf("WARNING: can't secure generic-worker config file %q", configFile)
 }

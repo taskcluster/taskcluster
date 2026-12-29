@@ -5,6 +5,8 @@
   "accessToken" : "V7w5mcc3Q3mQHp3ns0C7dA",
   "workerGroup" : "abcde",
   "workerType" : "some-worker-type",
+  "livelogExecutable": "/usr/local/bin/livelog",
+  "taskclusterProxyExecutable": "/usr/local/bin/taskcluster-proxy",
   "publicIP" : "2.1.2.1",
   "ed25519SigningKeyLocation": "C:\\somewhere.ed25519.key",
   "workerTypeMetadata": {

@@ -41,3 +41,14 @@ func exitCode87() string {
            replaced by someone other than root (posix) or SYSTEM and Administrators
            (Windows). The worker doesn't fix this itself, since the cause is unknown.`
 }
+
+func executableDefault(defaultValue, enabledBy string) string {
+	return `
+                                            Required if ` + enabledBy + ` is true, as an
+                                            absolute path.`
+}
+
+func runAfterUserCreationPath() string {
+	return `
+                                            If set, it must be an absolute path.`
+}
