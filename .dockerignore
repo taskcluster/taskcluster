@@ -44,4 +44,5 @@ tools/worker-runner/start-worker
 tools/worker-runner/start-worker-*-*
 tools/taskcluster-proxy/taskcluster-proxy
 tools/taskcluster-proxy/target
+tools/taskcluster-proxy/taskcluster-proxy-*
 tools/livelog/livelog

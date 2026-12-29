@@ -125,7 +125,10 @@
   "scripts": {
     "lint": "biome check --error-on-warnings",
     "lint:fix": "biome check --write",
-    "lint:go": "bash test/go-lint.sh",
+    "all": "go run ./internal/goscripts all",
+    "build:go": "go run ./internal/goscripts build",
+    "test:go": "go run ./internal/goscripts test",
+    "lint:go": "go run ./internal/goscripts lint",
     "lint:py": "bash test/py-lint.sh",
     "format": "biome format --write",
     "test": "pnpm --recursive --workspace-concurrency=1 run test",

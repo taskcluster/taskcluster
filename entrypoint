@@ -67,6 +67,9 @@ worker-manager/check-dangling-resources) exec node services/worker-manager/src/m
 worker-manager/write-docs) exec node services/worker-manager/src/main.js writeDocs;;
 script/lint) shift; exec pnpm run lint "${@}";;
 script/lint:fix) shift; exec pnpm run lint:fix "${@}";;
+script/all) shift; exec pnpm run all "${@}";;
+script/build:go) shift; exec pnpm run build:go "${@}";;
+script/test:go) shift; exec pnpm run test:go "${@}";;
 script/lint:go) shift; exec pnpm run lint:go "${@}";;
 script/lint:py) shift; exec pnpm run lint:py "${@}";;
 script/format) shift; exec pnpm run format "${@}";;
