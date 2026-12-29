@@ -82,6 +82,8 @@ func TestTrustedPaths(t *testing.T) {
 	writeSecret(t, f)
 	for name, err := range map[string]error{
 		"CheckDir":         CheckDir(d),
+		"CheckPrivateDir":  CheckPrivateDir(d),
+		"CheckAncestorDir": CheckAncestorDir(d),
 		"CheckFile":        CheckFile(f),
 		"CheckPrivateFile": CheckPrivateFile(f),
 	} {
@@ -119,6 +121,12 @@ func TestFileIsNotDir(t *testing.T) {
 	writeSecret(t, f)
 	if err := CheckDir(f); err == nil {
 		t.Fatal("CheckDir accepted a file")
+	}
+	if err := CheckAncestorDir(f); err == nil {
+		t.Fatal("CheckAncestorDir accepted a file")
+	}
+	if err := CheckPrivateDir(f); err == nil {
+		t.Fatal("CheckPrivateDir accepted a file")
 	}
 	if err := CheckFile(d); err == nil {
 		t.Fatal("CheckFile accepted a directory")
