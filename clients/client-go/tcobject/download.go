@@ -74,21 +74,22 @@ func (object *Object) getUrlDownload(rawResponse *DownloadObjectResponse, name s
 		// if the URL has expired, fetch a new one, verifying that each response
 		// is used at least once to avoid infinitely re-fetching
 		if responseUsed && time.Time(downloadResponse.Expires).Before(time.Now()) {
-			rawResponse, err = object.StartDownload(
+			// StartDownload has its own retries, so failures here are permanent
+			rawResponse, permError = object.StartDownload(
 				name,
 				&DownloadObjectRequest{
 					AcceptDownloadMethods: SupportedDownloadMethods{GetURL: true},
 				},
 			)
-			if err != nil {
+			if permError != nil {
 				return
 			}
-			err = json.Unmarshal(*rawResponse, &downloadResponse)
-			if err != nil {
+			permError = json.Unmarshal(*rawResponse, &downloadResponse)
+			if permError != nil {
 				return
 			}
 			if downloadResponse.Method != "getUrl" {
-				err = fmt.Errorf("got unexpected download method %v", downloadResponse.Method)
+				permError = fmt.Errorf("got unexpected download method %v", downloadResponse.Method)
 				return
 			}
 			responseUsed = false
@@ -125,7 +126,10 @@ func (object *Object) getUrlDownload(rawResponse *DownloadObjectResponse, name s
 			Err:      err,
 		}
 	}
-	resp.Body.Close()
+	// there is no response if the last attempt didn't get one
+	if resp != nil {
+		resp.Body.Close()
+	}
 	if err != nil {
 		return
 	}

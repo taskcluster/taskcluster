@@ -41,6 +41,12 @@ func GetURL(httpBackoffClient *httpbackoff.Client, url string, writeSeeker io.Wr
 			// temporary error!
 			return
 		}
+		if resp.StatusCode/100 != 2 {
+			// httpbackoff decides whether to retry, and reads the body for its
+			// error message. Don't write it to writeSeeker, since it could be
+			// longer than the content written there by a later attempt.
+			return
+		}
 		defer resp.Body.Close()
 		contentType = resp.Header.Get("Content-Type")
 		contentLength, tempError = io.Copy(writeSeeker, resp.Body)
@@ -62,6 +68,9 @@ func GetURL(httpBackoffClient *httpbackoff.Client, url string, writeSeeker io.Wr
 			Err:      err,
 		}
 	}
-	defer resp.Body.Close()
+	// there is no response if the last attempt didn't get one
+	if resp != nil {
+		resp.Body.Close()
+	}
 	return
 }
