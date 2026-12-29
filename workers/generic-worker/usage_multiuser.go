@@ -51,9 +51,11 @@ func exitCode89() string {
 	return `
     89     The config file, a program the worker runs, the working directory, tasksDir,
            cachesDir, downloadsDir, reservedArtifactsDir, a state file in the working
-           directory, or a directory above one of them, can be changed by someone other
-           than root (posix) or SYSTEM and Administrators (Windows). The config file and
-           state files must also be unreadable by others, as must cachesDir,
-           downloadsDir and reservedArtifactsDir on Windows. The worker doesn't fix this
-           itself, since the cause is unknown.`
+           directory, a directory on the worker's PATH, or a directory above one of
+           them, can be changed by someone other than root (posix) or SYSTEM and
+           Administrators (Windows). The config file and state files must also be
+           unreadable by others, as must cachesDir, downloadsDir and
+           reservedArtifactsDir on Windows. Every PATH entry must be an absolute path
+           without "..", and a PATH directory that doesn't exist must not be creatable
+           by others. The worker doesn't fix this itself, since the cause is unknown.`
 }

@@ -7,8 +7,11 @@ import (
 
 	"github.com/stretchr/testify/require"
 	taskcluster "github.com/taskcluster/taskcluster/v120/clients/client-go"
+	"github.com/taskcluster/taskcluster/v120/internal/safefs"
 	"github.com/taskcluster/taskcluster/v120/tools/worker-runner/cfg"
 	"github.com/taskcluster/taskcluster/v120/tools/worker-runner/run"
+	"github.com/taskcluster/taskcluster/v120/tools/worker-runner/trust/trusttest"
+	"github.com/taskcluster/taskcluster/v120/tools/worker-runner/worker/worker"
 )
 
 func CallConfigureRun(t *testing.T, state *run.State) {
@@ -161,4 +164,77 @@ func TestNewRefusesEmptyConfigPath(t *testing.T) {
 	}
 	_, err := New(runnercfg)
 	require.ErrorContains(t, err, "configPath")
+}
+
+// newTrustedSetup returns a generic-worker implementation whose config
+// directory and binary pass the trust checks, without starting anything.
+func newTrustedSetup(t *testing.T) (gw worker.Worker, configDir, workerPath string) {
+	t.Helper()
+	d := trusttest.Dir(t)
+	configDir = filepath.Join(d, "config")
+	require.NoError(t, os.Mkdir(configDir, 0o700))
+	trusttest.Restrict(t, configDir)
+	workerPath = filepath.Join(d, "generic-worker.exe")
+	require.NoError(t, os.WriteFile(workerPath, []byte{}, 0o700))
+	trusttest.Restrict(t, workerPath)
+	require.NoError(t, os.Chmod(workerPath, 0o700))
+
+	gw, err := New(&cfg.RunnerConfig{
+		WorkerImplementation: cfg.WorkerImplementationConfig{
+			Implementation: "generic-worker",
+			Data: map[string]any{
+				"configPath": filepath.Join(configDir, "generic-worker.config"),
+				"path":       workerPath,
+			},
+		},
+	})
+	require.NoError(t, err)
+	return
+}
+
+func TestStartWorkerRefusesConfigDirOthersCanChange(t *testing.T) {
+	gw, configDir, _ := newTrustedSetup(t)
+	trusttest.LetOthersWrite(t, configDir)
+
+	_, err := gw.StartWorker(&run.State{WorkerConfig: cfg.NewWorkerConfig()})
+	require.ErrorContains(t, err, configDir)
+	var untrusted *safefs.UntrustedError
+	require.ErrorAs(t, err, &untrusted)
+	_, statErr := os.Stat(filepath.Join(configDir, "generic-worker.config"))
+	require.True(t, os.IsNotExist(statErr), "config should not be written")
+}
+
+func TestStartWorkerRefusesBinaryOthersCanChange(t *testing.T) {
+	gw, configDir, workerPath := newTrustedSetup(t)
+	trusttest.LetOthersWrite(t, workerPath)
+
+	_, err := gw.StartWorker(&run.State{WorkerConfig: cfg.NewWorkerConfig()})
+	require.ErrorContains(t, err, workerPath)
+	var untrusted *safefs.UntrustedError
+	require.ErrorAs(t, err, &untrusted)
+	_, statErr := os.Stat(filepath.Join(configDir, "generic-worker.config"))
+	require.True(t, os.IsNotExist(statErr), "config should not be written")
+}
+
+// At startup, before worker-runner extracts the worker pool's files, the
+// config directory and binary may not exist yet; they are checked again
+// just before generic-worker starts.
+func TestCheckTrustedAllowsMissingPathsAtStartup(t *testing.T) {
+	d := trusttest.Dir(t)
+	configDir := filepath.Join(d, "not-yet")
+	workerPath := filepath.Join(d, "not-yet-either.exe")
+	gw, err := New(&cfg.RunnerConfig{
+		WorkerImplementation: cfg.WorkerImplementationConfig{
+			Implementation: "generic-worker",
+			Data: map[string]any{
+				"configPath": filepath.Join(configDir, "generic-worker.config"),
+				"path":       workerPath,
+			},
+		},
+	})
+	require.NoError(t, err)
+	require.NoError(t, gw.(*genericworker).CheckTrusted())
+
+	_, err = gw.StartWorker(&run.State{WorkerConfig: cfg.NewWorkerConfig()})
+	require.ErrorContains(t, err, configDir)
 }

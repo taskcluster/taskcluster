@@ -2,13 +2,18 @@ package genericworker
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"log"
+	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/taskcluster/taskcluster/v120/tools/worker-runner/cfg"
 	"github.com/taskcluster/taskcluster/v120/tools/worker-runner/perms"
 	"github.com/taskcluster/taskcluster/v120/tools/worker-runner/run"
+	"github.com/taskcluster/taskcluster/v120/tools/worker-runner/trust"
 	"github.com/taskcluster/taskcluster/v120/tools/worker-runner/worker/worker"
 	"github.com/taskcluster/taskcluster/v120/tools/workerproto"
 )
@@ -130,6 +135,12 @@ func (d *genericworker) StartWorker(state *run.State) (workerproto.Transport, er
 	state.Lock()
 	defer state.Unlock()
 
+	// checked at startup too; again here, just before it is used, now that
+	// the worker pool's files are in place
+	if err := d.checkTrusted(false); err != nil {
+		return nil, err
+	}
+
 	err := d.writeConfig(state)
 	if err != nil {
 		return nil, err
@@ -148,6 +159,58 @@ func (d *genericworker) StartWorker(state *run.State) (workerproto.Transport, er
 	}
 
 	return d.runMethod.start(d, state)
+}
+
+// CheckTrusted checks, at startup, that nobody else can change the
+// generic-worker binary that will be started (with worker.service, the
+// service's program and, for NSSM, the program it runs), or the directory
+// its config is written to. Paths that don't exist yet are skipped, since
+// the worker pool's files may provide them; StartWorker checks everything
+// again just before starting generic-worker.
+func (d *genericworker) CheckTrusted() error {
+	return d.checkTrusted(true)
+}
+
+func (d *genericworker) checkTrusted(allowMissing bool) error {
+	if trust.Disabled {
+		return nil
+	}
+	skip := func(path string) bool {
+		if !allowMissing {
+			return false
+		}
+		if _, err := os.Stat(path); errors.Is(err, fs.ErrNotExist) {
+			log.Printf("%v doesn't exist yet; checking it before starting generic-worker", path)
+			return true
+		}
+		return false
+	}
+	configDir := filepath.Dir(d.wicfg.ConfigPath)
+	if !skip(configDir) {
+		if err := trust.CheckDir(configDir); err != nil {
+			return fmt.Errorf("directory of worker.configPath must be changeable only by root or administrators: %w", err)
+		}
+	}
+	var programs []string
+	switch {
+	case d.wicfg.Path != "":
+		programs = []string{d.wicfg.Path}
+	case d.wicfg.Service != "":
+		var err error
+		if programs, err = servicePrograms(d.wicfg.Service); err != nil {
+			return err
+		}
+	}
+	// with neither set, StartWorker reports the missing setting
+	for _, program := range programs {
+		if filepath.IsAbs(program) && skip(program) {
+			continue
+		}
+		if err := trust.CheckProgram(program); err != nil {
+			return fmt.Errorf("generic-worker binary %v must be changeable only by root or administrators: %w", program, err)
+		}
+	}
+	return nil
 }
 
 func (d *genericworker) SetProtocol(proto *workerproto.Protocol) {

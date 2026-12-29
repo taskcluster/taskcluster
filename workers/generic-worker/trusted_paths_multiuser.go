@@ -44,7 +44,7 @@ func checkTrustedPaths(configFile string) {
 	exitOnError(INVALID_CONFIG, validateEngineConfig(), "Invalid engine config")
 	executable, err := os.Executable()
 	exitOnError(INTERNAL_ERROR, err, "Could not find the path of the generic-worker executable")
-	err = checkTrustedPathsIn(config, configFile, cwd, executable)
+	err = checkTrustedPathsIn(config, configFile, cwd, executable, os.Getenv("PATH"))
 	exitOnError(UNTRUSTED_PATH, err, "Refusing to start, since a file or directory the worker relies on isn't protected from task users")
 }
 
@@ -52,7 +52,9 @@ func checkTrustedPaths(configFile string) {
 // worker's config file, executables, working directory, tasks directory,
 // worker directories (cachesDir and downloadsDir only if the mounts feature is
 // enabled) and state files, or any directory above them. The config
-// file and state files must also be unreadable by others.
+// file and state files must also be unreadable by others. Task users must
+// also be unable to add programs to the directories on pathList (the
+// worker's PATH), or to create any of them that don't exist.
 //
 // On Windows, cachesDir, downloadsDir and reservedArtifactsDir must also be
 // unreadable by others, since what is created in them inherits their access.
@@ -60,7 +62,7 @@ func checkTrustedPaths(configFile string) {
 // A missing worker directory, or tasks directory, is created, along with any
 // missing directories above it, once the nearest existing one has passed the
 // check. Missing state files are fine. Nothing is repaired.
-func checkTrustedPathsIn(c *gwconfig.Config, configFile, workingDir, executable string) error {
+func checkTrustedPathsIn(c *gwconfig.Config, configFile, workingDir, executable, pathList string) error {
 	if err := safefs.CheckPrivateFile(configFile); err != nil {
 		return fmt.Errorf("config file: %w", err)
 	}
@@ -123,7 +125,7 @@ func checkTrustedPathsIn(c *gwconfig.Config, configFile, workingDir, executable 
 			return fmt.Errorf("state file: %w", err)
 		}
 	}
-	return nil
+	return safefs.CheckPathList(pathList)
 }
 
 // programPath returns the file that running path starts. On Windows, a path
