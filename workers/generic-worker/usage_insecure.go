@@ -6,10 +6,6 @@ func headlessTasksUsage() string {
 	return ``
 }
 
-func exitCode77() string {
-	return ""
-}
-
 func exitCode82() string {
 	return ""
 }
@@ -31,6 +27,10 @@ func customTargets() string {
 }
 
 func exitCode87() string {
+	return ""
+}
+
+func exitCode89() string {
 	return ""
 }
 

@@ -406,13 +406,13 @@ and reports back results to the queue.
            spot termination notice, and therefore has shut down.
     73     The config provided to the worker is invalid.` + exitCode74() + `
     75     Not able to create an ed25519 key pair.
-    76     Not able to write --cat-file to stdout.` + exitCode77() + `
+    76     Not able to write --cat-file to stdout.
     78     Not able to connect to --worker-runner-protocol-pipe.
     79     Not able to create file at --create-file path.
     80     Not able to create directory at --create-dir path.
     81     Not able to unarchive --archive-src to --archive-dst.` + exitCode82() + exitCode83() + `
     84     Not able to get worker status.
     85     Not able to create keypairs in --dir directory.` + exitCode86() + exitCode87() + `
-    88     Not able to look up the program named on stdin.
+    88     Not able to look up the program named on stdin.` + exitCode89() + `
 `
 }
