@@ -85,7 +85,7 @@ export default class WMViewErrors extends Component {
     );
     const { from, to } = this.state;
 
-    this.setState({ statsLoading: true });
+    this.setState({ stats: null, statsLoading: true, statsError: null });
 
     try {
       const stats = await this.workerManagerClient.workerPoolErrorStats({
@@ -236,7 +236,7 @@ export default class WMViewErrors extends Component {
 
         {initialLoad && <Spinner loading />}
 
-        {!initialLoad && (
+        {!initialLoad && stats && (
           <WorkerManagerErrorsSummary
             stats={stats}
             loading={statsLoading}

@@ -8365,7 +8365,7 @@ end
 * *Returns*: `table`
   * `code text`
   * `count integer`
-* *Last defined on version*: 136
+* *Last defined on version*: 137
 
 Returns errors grouped by error code for given worker pool or all worker pools,
 optionally filtered to the specified time range.
@@ -8441,7 +8441,7 @@ end
   * `worker_pool text`
   * `launch_config_id text`
   * `count integer`
-* *Last defined on version*: 136
+* *Last defined on version*: 137
 
 Returns errors grouped by launch config for a given worker pool,
 optionally filtered to the specified time range.
@@ -8474,7 +8474,7 @@ end
 * *Returns*: `table`
   * `day timestamptz`
   * `count integer`
-* *Last defined on version*: 136
+* *Last defined on version*: 137
 
 Returns total number of errors for given worker pool or all worker pools
 broken down by day within the specified time range.
@@ -8525,7 +8525,7 @@ end
 * *Returns*: `table`
   * `hour timestamptz`
   * `count integer`
-* *Last defined on version*: 136
+* *Last defined on version*: 137
 
 Returns total number of errors for given worker pool or all worker pools
 broken down by hour within the specified time range.
@@ -8576,7 +8576,7 @@ end
 * *Returns*: `table`
   * `title text`
   * `count integer`
-* *Last defined on version*: 136
+* *Last defined on version*: 137
 
 Returns errors grouped by title for given worker pool or all worker pools,
 optionally filtered to the specified time range.
@@ -8609,7 +8609,7 @@ end
 * *Returns*: `table`
   * `worker_pool text`
   * `count integer`
-* *Last defined on version*: 136
+* *Last defined on version*: 137
 
 Returns errors grouped by worker pool, optionally filtered to the specified time range.
 

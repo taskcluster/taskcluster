@@ -52,7 +52,9 @@ it('loads stats with no bounds and default labels initially', async () => {
   expect(client.workerPoolErrorStats).toHaveBeenCalledWith();
   expect(screen.getByText('Total errors 7d')).toBeTruthy();
   expect(screen.getByText('Last 7 days')).toBeTruthy();
-  expect(screen.getByText('Errors by Worker Pool (last 7 days)')).toBeTruthy();
+  expect(
+    screen.getByText('Errors by Worker Pool (retained errors)')
+  ).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Clear range' })).toBeNull();
 });
 
@@ -164,7 +166,9 @@ it('clears the range and restores the default labels and unbounded request', asy
   expect(client.workerPoolErrorStats).toHaveBeenLastCalledWith();
   expect(screen.getByText('Total errors 7d')).toBeTruthy();
   expect(screen.getByText('Last 7 days')).toBeTruthy();
-  expect(screen.getByText('Errors by Worker Pool (last 7 days)')).toBeTruthy();
+  expect(
+    screen.getByText('Errors by Worker Pool (retained errors)')
+  ).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Clear range' })).toBeNull();
 });
 

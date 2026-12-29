@@ -59,5 +59,16 @@ describe('summarizeWorkerPoolStats ', () => {
 
     expect(out[2].value).toEqual('n/a');
     expect(out[3].title).toEqual('Selected range (hourly omitted)');
+    expect(out[3].type).toBeUndefined();
+    expect(out[3].value).toBe('n/a');
+  });
+  it('shows a single bucket as a count instead of a trend', () => {
+    const totals = { daily: { day: 3 }, hourly: { hour: 0 } };
+    const out = summarizeWorkerPoolStats({ data: { totals } }, undefined, true);
+
+    expect(out[1].type).toBeUndefined();
+    expect(out[1].value).toBe('3');
+    expect(out[3].type).toBeUndefined();
+    expect(out[3].value).toBe('0');
   });
 });

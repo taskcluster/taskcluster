@@ -153,7 +153,7 @@ export default class WMViewErrorCenter extends Component {
             />
 
             <Typography variant="h6" gutterBottom>
-              {`Errors by Worker Pool (${hasCustomRange ? 'selected range' : 'last 7 days'})`}
+              {`Errors by Worker Pool (${hasCustomRange ? 'selected range' : 'retained errors'})`}
             </Typography>
 
             <DataTable

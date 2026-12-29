@@ -26,9 +26,18 @@ export default (
     : customRange
       ? 'Selected range (hourly)'
       : 'Last 24 hours';
-  const totalHint = customRange
-    ? 'Sum of errors over the selected daily range'
-    : 'Usually means last 7 days, as errors are being deleted after that';
+  const totalHint =
+    'Only retained errors are included. Older errors may have expired.';
+
+  const trend = buckets => {
+    const values = loading ? [] : Object.values(buckets || {});
+
+    if (customRange && !loading && values.length < 2) {
+      return { value: values.length ? format(values[0]) : 'n/a' };
+    }
+
+    return { type: 'graph', value: values };
+  };
 
   return [
     {
@@ -41,8 +50,7 @@ export default (
     },
     {
       title: dailyLabel,
-      type: 'graph',
-      value: loading ? [] : Object.values(stats?.daily || {}),
+      ...trend(stats?.daily),
       link,
       error: error?.message,
       loading,
@@ -56,8 +64,7 @@ export default (
     },
     {
       title: hourlyLabel,
-      type: 'graph',
-      value: loading ? [] : Object.values(stats?.hourly || {}),
+      ...trend(stats?.hourly),
       link,
       error: error?.message,
       loading,
