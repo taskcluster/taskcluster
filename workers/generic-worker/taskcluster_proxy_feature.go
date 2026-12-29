@@ -10,10 +10,10 @@ import (
 	"strings"
 	"time"
 
-	tcclient "github.com/taskcluster/taskcluster/v120/clients/client-go"
-	"github.com/taskcluster/taskcluster/v120/internal/scopes"
-	"github.com/taskcluster/taskcluster/v120/workers/generic-worker/host"
-	"github.com/taskcluster/taskcluster/v120/workers/generic-worker/tcproxy"
+	tcclient "github.com/taskcluster/taskcluster/v121/clients/client-go"
+	"github.com/taskcluster/taskcluster/v121/internal/scopes"
+	"github.com/taskcluster/taskcluster/v121/workers/generic-worker/host"
+	"github.com/taskcluster/taskcluster/v121/workers/generic-worker/tcproxy"
 )
 
 type TaskclusterProxyFeature struct {

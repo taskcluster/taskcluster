@@ -1,6 +1,6 @@
 {
   "name": "@taskcluster/client-web",
-  "version": "120.0.1",
+  "version": "121.0.0",
   "type": "module",
   "main": "src/index.js",
   "exports": "./src/index.js",

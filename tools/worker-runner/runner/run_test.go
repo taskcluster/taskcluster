@@ -10,10 +10,10 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
-	"github.com/taskcluster/taskcluster/v120/tools/worker-runner/files"
-	"github.com/taskcluster/taskcluster/v120/tools/worker-runner/logging"
-	loggingCommon "github.com/taskcluster/taskcluster/v120/tools/worker-runner/logging/logging"
-	"github.com/taskcluster/taskcluster/v120/tools/worker-runner/run"
+	"github.com/taskcluster/taskcluster/v121/tools/worker-runner/files"
+	"github.com/taskcluster/taskcluster/v121/tools/worker-runner/logging"
+	loggingCommon "github.com/taskcluster/taskcluster/v121/tools/worker-runner/logging/logging"
+	"github.com/taskcluster/taskcluster/v121/tools/worker-runner/run"
 )
 
 func buildFakeGenericWorker(workerPath string) error {

@@ -16,11 +16,11 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/taskcluster/shell"
 	libUrls "github.com/taskcluster/taskcluster-lib-urls"
-	tcclient "github.com/taskcluster/taskcluster/v120/clients/client-go"
-	"github.com/taskcluster/taskcluster/v120/clients/client-go/tcauth"
-	"github.com/taskcluster/taskcluster/v120/clients/client-shell/cmds/root"
-	"github.com/taskcluster/taskcluster/v120/clients/client-shell/config"
-	"github.com/taskcluster/taskcluster/v120/internal/slugid"
+	tcclient "github.com/taskcluster/taskcluster/v121/clients/client-go"
+	"github.com/taskcluster/taskcluster/v121/clients/client-go/tcauth"
+	"github.com/taskcluster/taskcluster/v121/clients/client-shell/cmds/root"
+	"github.com/taskcluster/taskcluster/v121/clients/client-shell/config"
+	"github.com/taskcluster/taskcluster/v121/internal/slugid"
 )
 
 var log = root.Logger

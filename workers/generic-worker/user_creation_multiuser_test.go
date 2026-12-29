@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	gwruntime "github.com/taskcluster/taskcluster/v120/workers/generic-worker/runtime"
+	gwruntime "github.com/taskcluster/taskcluster/v121/workers/generic-worker/runtime"
 )
 
 func TestRunAfterUserCreation(t *testing.T) {

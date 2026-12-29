@@ -14,9 +14,9 @@ import (
 	"github.com/cenkalti/backoff/v3"
 	"github.com/taskcluster/httpbackoff/v3"
 	tcurls "github.com/taskcluster/taskcluster-lib-urls"
-	tcclient "github.com/taskcluster/taskcluster/v120/clients/client-go"
-	"github.com/taskcluster/taskcluster/v120/internal/slugid"
-	"github.com/taskcluster/taskcluster/v120/internal/testrooturl"
+	tcclient "github.com/taskcluster/taskcluster/v121/clients/client-go"
+	"github.com/taskcluster/taskcluster/v121/internal/slugid"
+	"github.com/taskcluster/taskcluster/v121/internal/testrooturl"
 )
 
 var (

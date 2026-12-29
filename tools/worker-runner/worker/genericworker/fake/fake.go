@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/taskcluster/taskcluster/v120/tools/workerproto"
+	"github.com/taskcluster/taskcluster/v121/tools/workerproto"
 )
 
 func main() {

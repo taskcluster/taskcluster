@@ -1671,7 +1671,7 @@ dependencies = [
 
 [[package]]
 name = "taskcluster"
-version = "120.0.1"
+version = "121.0.0"
 dependencies = [
  "anyhow",
  "backon",
@@ -1691,7 +1691,7 @@ dependencies = [
 
 [[package]]
 name = "taskcluster-download"
-version = "120.0.1"
+version = "121.0.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -1711,7 +1711,7 @@ dependencies = [
 
 [[package]]
 name = "taskcluster-integration-tests"
-version = "120.0.1"
+version = "121.0.0"
 dependencies = [
  "anyhow",
  "httptest",
@@ -1728,7 +1728,7 @@ dependencies = [
 
 [[package]]
 name = "taskcluster-upload"
-version = "120.0.1"
+version = "121.0.0"
 dependencies = [
  "anyhow",
  "async-trait",
