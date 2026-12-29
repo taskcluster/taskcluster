@@ -691,7 +691,7 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
       assert.equal(errors[0].title, 'Operation Error');
       assert.equal(errors[0].launch_config_id, 'lc1');
       assert.equal(errors[0].extra.code, 'ZONE_RESOURCE_POOL_EXHAUSTED');
-      const codes = await helper.db.fns.get_worker_pool_error_codes(workerPoolId);
+      const codes = await helper.db.fns.get_worker_pool_error_codes_2(workerPoolId, null, null);
       assert.deepEqual(codes, [{ code: 'ZONE_RESOURCE_POOL_EXHAUSTED', count: 1 }]);
       helper.assertPulseMessage(
         'worker-pool-error',

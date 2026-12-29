@@ -213,10 +213,20 @@ class WorkerManager(AsyncBaseClient):
         List Worker Pool Errors Count
 
         Get the list of worker pool errors count.
-        Contains total count of errors for the past 7 days and 24 hours
-        Also includes total counts grouped by titles of error and error code.
+        Contains total count of errors broken down by day and hour.
+        Also includes total counts grouped by title, error code, worker pool, and launch config.
 
-        If `workerPoolId` is not specified, it will return the count of all errors
+        If `workerPoolId` is not specified, it will return the count of all errors.
+
+        The optional `from` and `to` query parameters accept ISO 8601 datetime strings
+        to filter statistics to an arbitrary time range. When omitted, defaults to the
+        last 7 days (daily) and last 24 hours (hourly). If only `from` is given, `to`
+        defaults to now; if only `to` is given, `from` defaults to 7 days before `to`.
+        Ranges must fall between 1970 and 9999 and span at most 3660 days. When the
+        resolved range spans more than 31 days, the hourly breakdown is omitted to
+        bound response size.
+
+        The `total` field is always the sum over the daily series.
 
         This method is ``experimental``
         """
@@ -650,7 +660,7 @@ class WorkerManager(AsyncBaseClient):
             "method": "get",
             "name": "workerPoolErrorStats",
             "output": "v1/worker-pool-error-stats.json#",
-            "query": ["workerPoolId"],
+            "query": ["workerPoolId", "from", "to"],
             "route": "/worker-pool-errors/stats",
             "stability": "experimental",
         },
