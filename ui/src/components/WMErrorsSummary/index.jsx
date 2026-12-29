@@ -86,7 +86,7 @@ export default class WorkerManagerErrorsSummary extends Component {
       <Fragment>
         {!loading && errorWidgets && (
           <Fragment>
-            <StatusGroup widgets={errorWidgets} tiny />
+            <StatusGroup widgets={errorWidgets} showTitle={false} tiny />
             <Grid container spacing={2} style={{ marginBottom: 28 }}>
               <Grid size={{ xs: 12, md: 4 }}>
                 <MiniTable

@@ -11,7 +11,7 @@ import WorkerManagerErrorsSummary from '../../../components/WMErrorsSummary';
 import Breadcrumbs from '../../../components/Breadcrumbs';
 import Link from '../../../utils/Link';
 import WorkersNavbar from '../../../components/WorkersNavbar';
-import DatePicker from '../../../components/DatePicker';
+import SummaryHeader from '../../../components/WMErrorsSummary/SummaryHeader';
 import withPaginatedResource from '../../../hocs/withPaginatedResource';
 import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 
@@ -206,33 +206,13 @@ export default class WMViewErrors extends Component {
           </Breadcrumbs>
         </div>
 
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 2,
-            marginBottom: 2,
-            flexWrap: 'wrap',
-          }}>
-          <DatePicker
-            label="From"
-            value={from ? new Date(from) : null}
-            onChange={this.handleFromChange}
-          />
-          <DatePicker
-            label="To"
-            value={to ? new Date(to) : null}
-            onChange={this.handleToChange}
-          />
-          {hasCustomRange && (
-            <Button
-              variant="outlined"
-              size="small"
-              onClick={this.handleClearRange}>
-              Clear range
-            </Button>
-          )}
-        </Box>
+        <SummaryHeader
+          from={from}
+          to={to}
+          onFromChange={this.handleFromChange}
+          onToChange={this.handleToChange}
+          onClear={this.handleClearRange}
+        />
 
         {initialLoad && <Spinner loading />}
 

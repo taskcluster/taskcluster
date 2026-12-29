@@ -74,12 +74,12 @@ it('reloads with ISO bounds, shows custom labels, and keeps controls while loadi
 
   await act(async () => {
     fireEvent.change(screen.getByLabelText('From'), {
-      target: { value: '2022-02-16T10:00' },
+      target: { value: '2022-02-16' },
     });
   });
 
   expect(client.workerPoolErrorStats).toHaveBeenLastCalledWith({
-    from: '2022-02-16T09:00:00.000Z',
+    from: '2022-02-15T23:00:00.000Z',
   });
   expect(screen.getByLabelText('From')).toBeTruthy();
   expect(screen.getByLabelText('To')).toBeTruthy();
@@ -97,13 +97,13 @@ it('reloads with ISO bounds, shows custom labels, and keeps controls while loadi
 
   await act(async () => {
     fireEvent.change(screen.getByLabelText('To'), {
-      target: { value: '2022-02-17T12:30' },
+      target: { value: '2022-02-17' },
     });
   });
 
   expect(client.workerPoolErrorStats).toHaveBeenLastCalledWith({
-    from: '2022-02-16T09:00:00.000Z',
-    to: '2022-02-17T11:30:00.000Z',
+    from: '2022-02-15T23:00:00.000Z',
+    to: '2022-02-17T22:59:59.999Z',
   });
 });
 
@@ -118,12 +118,12 @@ it('omits a cleared bound while keeping the other bound', async () => {
 
   await act(async () => {
     fireEvent.change(screen.getByLabelText('From'), {
-      target: { value: '2022-02-16T10:00' },
+      target: { value: '2022-02-16' },
     });
   });
   await act(async () => {
     fireEvent.change(screen.getByLabelText('To'), {
-      target: { value: '2022-02-17T12:30' },
+      target: { value: '2022-02-17' },
     });
   });
   await act(async () => {
@@ -133,7 +133,7 @@ it('omits a cleared bound while keeping the other bound', async () => {
   });
 
   expect(client.workerPoolErrorStats).toHaveBeenLastCalledWith({
-    to: '2022-02-17T11:30:00.000Z',
+    to: '2022-02-17T22:59:59.999Z',
   });
   expect(
     screen.getByText('Errors by Worker Pool (selected range)')
@@ -152,7 +152,7 @@ it('clears the range and restores the default labels and unbounded request', asy
 
   await act(async () => {
     fireEvent.change(screen.getByLabelText('From'), {
-      target: { value: '2022-02-16T10:00' },
+      target: { value: '2022-02-16' },
     });
   });
   expect(
@@ -190,12 +190,12 @@ it('ignores a stale response from an earlier range request', async () => {
 
   await act(async () => {
     fireEvent.change(screen.getByLabelText('From'), {
-      target: { value: '2022-02-16T10:00' },
+      target: { value: '2022-02-16' },
     });
   });
   await act(async () => {
     fireEvent.change(screen.getByLabelText('To'), {
-      target: { value: '2022-02-17T12:30' },
+      target: { value: '2022-02-17' },
     });
   });
 
@@ -231,12 +231,12 @@ it('ignores a stale error response', async () => {
 
   await act(async () => {
     fireEvent.change(screen.getByLabelText('From'), {
-      target: { value: '2022-02-16T10:00' },
+      target: { value: '2022-02-16' },
     });
   });
   await act(async () => {
     fireEvent.change(screen.getByLabelText('To'), {
-      target: { value: '2022-02-17T12:30' },
+      target: { value: '2022-02-17' },
     });
   });
 
@@ -275,4 +275,38 @@ it('does not update state after unmount', async () => {
   } finally {
     setStateSpy.mockRestore();
   }
+});
+
+it('allows optional times and restores the end of the day when cleared', async () => {
+  const client = {
+    workerPoolErrorStats: vi.fn().mockResolvedValue(statsFor()),
+  };
+
+  await act(async () => {
+    renderErrorCenter(client);
+  });
+
+  const change = async (label, value) => {
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    });
+  };
+
+  await change('From', '2022-02-16');
+  await change('To', '2022-02-16');
+  expect(client.workerPoolErrorStats).toHaveBeenLastCalledWith({
+    from: '2022-02-15T23:00:00.000Z',
+    to: '2022-02-16T22:59:59.999Z',
+  });
+  await change('From time', '10:00');
+  await change('To time', '12:30');
+  expect(client.workerPoolErrorStats).toHaveBeenLastCalledWith({
+    from: '2022-02-16T09:00:00.000Z',
+    to: '2022-02-16T11:30:00.000Z',
+  });
+  await change('To time', '');
+  expect(client.workerPoolErrorStats).toHaveBeenLastCalledWith({
+    from: '2022-02-16T09:00:00.000Z',
+    to: '2022-02-16T22:59:59.999Z',
+  });
 });

@@ -1,6 +1,6 @@
 import React, { Component } from 'react';
 import { WorkerManager } from '@taskcluster/client-web';
-import { TableRow, TableCell, Typography, Box, Button } from '@mui/material';
+import { TableRow, TableCell, Typography } from '@mui/material';
 import MessageAlertIcon from 'mdi-react/MessageAlertIcon';
 import LinkIcon from 'mdi-react/LinkIcon';
 import Spinner from '../../../components/Spinner';
@@ -11,7 +11,7 @@ import DataTable from '../../../components/DataTable';
 import Link from '../../../utils/Link';
 import TableCellItem from '../../../components/TableCellItem';
 import Breadcrumbs from '../../../components/Breadcrumbs';
-import DatePicker from '../../../components/DatePicker';
+import SummaryHeader from '../../../components/WMErrorsSummary/SummaryHeader';
 import { withTaskclusterClient } from '../../../utils/TaskclusterClient';
 
 @withTaskclusterClient
@@ -114,33 +114,13 @@ export default class WMViewErrorCenter extends Component {
           </Breadcrumbs>
         </div>
 
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 2,
-            marginBottom: 2,
-            flexWrap: 'wrap',
-          }}>
-          <DatePicker
-            label="From"
-            value={from ? new Date(from) : null}
-            onChange={this.handleFromChange}
-          />
-          <DatePicker
-            label="To"
-            value={to ? new Date(to) : null}
-            onChange={this.handleToChange}
-          />
-          {hasCustomRange && (
-            <Button
-              variant="outlined"
-              size="small"
-              onClick={this.handleClearRange}>
-              Clear range
-            </Button>
-          )}
-        </Box>
+        <SummaryHeader
+          from={from}
+          to={to}
+          onFromChange={this.handleFromChange}
+          onToChange={this.handleToChange}
+          onClear={this.handleClearRange}
+        />
 
         {loading && <Spinner loading />}
 

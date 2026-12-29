@@ -39,7 +39,7 @@ it('hides previous pool counts when the selected range fails', async () => {
 
   await screen.findByText('Previous error');
   fireEvent.change(screen.getByLabelText('From'), {
-    target: { value: '2022-02-16T10:00' },
+    target: { value: '2022-02-16' },
   });
   await screen.findByText(/Invalid range/);
   expect(screen.queryByText('Previous error')).toBeNull();
