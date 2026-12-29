@@ -44,6 +44,7 @@ _fchmod
 _fchown
 _fcntl
 _fdopendir$INODE64
+_fgetattrlist
 _fork
 _free
 _freeaddrinfo
@@ -53,6 +54,7 @@ _fsync
 _ftruncate
 _gai_strerror
 _getaddrinfo
+_getattrlist
 _getcwd
 _geteuid
 _getgrgid_r
