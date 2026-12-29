@@ -11,7 +11,7 @@ run_standalone() {
     echo "No /etc/generic-worker/config.json found, please create one"
     echo "Example config.json:"
     echo "{"
-    echo '  "accessToken": "---access--token---,'
+    echo '  "accessToken": "---access--token---",'
     echo '  "clientId": "---client-id----",'
     echo '  "signingKeysDir": "/etc/generic-worker/signing-keys",'
     echo '  "headlessTasks": true,'
@@ -60,6 +60,8 @@ run_static() {
     echo '    "workerPoolID": "docker-compose/generic-worker"'
     echo '  },'
     echo '  "workerConfig": {'
+    echo '    "livelogExecutable": "/usr/local/bin/livelog",'
+    echo '    "taskclusterProxyExecutable": "/usr/local/bin/taskcluster-proxy",'
     echo '    "signingKeysDir": "/etc/generic-worker/signing-keys",'
     echo '    "headlessTasks": true',
     echo '    "requiredDiskSpaceMegabytes": 512'

@@ -274,7 +274,8 @@ and reports back results to the queue.
                                             [default: 53654]
           livelogExecutable                 Filepath of LiveLog executable to use; see
                                             https://github.com/taskcluster/livelog
-                                            [default: "livelog"]
+                                            Required if enableLiveLog is true, as an
+                                            absolute path.
           livelogPortBase                   Set the base port number for livelog. Livelog requires two
                                             ports: livelogPortBase & livelogPortBase + 1 are used.
                                             [default: 60098]
@@ -348,6 +349,7 @@ and reports back results to the queue.
                                             tasks) and be run as the task user itself. This
                                             option does *not* support running a command as
                                             Administrator.
+                                            If set, it must be an absolute path.
           sentryProject                     The project name used in https://sentry.io for
                                             reporting worker crashes. Permission to publish
                                             crash reports is granted via the scope
@@ -379,7 +381,8 @@ and reports back results to the queue.
                                             artifact.
           taskclusterProxyExecutable        Filepath of taskcluster-proxy executable to use; see
                                             https://github.com/taskcluster/taskcluster/tree/main/tools/taskcluster-proxy
-                                            [default: "taskcluster-proxy"]
+                                            Required if enableTaskclusterProxy is true, as an
+                                            absolute path.
           taskclusterProxyPort              Port number for taskcluster-proxy HTTP requests.
                                             [default: 80]
           tasksDir                          The location where task directories should be

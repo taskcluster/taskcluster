@@ -295,7 +295,7 @@ func loadConfig(configFile *gwconfig.File) error {
 		EnableTaskclusterProxy:         true,
 		IdleTimeoutSecs:                0,
 		InteractivePort:                53654,
-		LiveLogExecutable:              "livelog",
+		LiveLogExecutable:              defaultLiveLogExecutable,
 		LiveLogPortBase:                60098,
 		MaxMemoryUsagePercent:          90,
 		MaxTaskRunTime:                 86400,     // 86400s is 24 hours
@@ -309,7 +309,7 @@ func loadConfig(configFile *gwconfig.File) error {
 		SentryProject:                  "generic-worker",
 		ShutdownMachineOnIdle:          false,
 		ShutdownMachineOnInternalError: false,
-		TaskclusterProxyExecutable:     "taskcluster-proxy",
+		TaskclusterProxyExecutable:     defaultTaskclusterProxyExecutable,
 		TaskclusterProxyPort:           80,
 		TasksDir:                       defaultTasksDir(),
 		WorkerGroup:                    "test-worker-group",
