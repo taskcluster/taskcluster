@@ -62,7 +62,7 @@ func (object *Object) getUrlDownload(rawResponse *DownloadObjectResponse, name s
 	retryFunc := func() (resp *http.Response, tempError error, permError error) {
 		// Explicitly seek to start here, rather than only after a temp error,
 		// since not all temporary errors are caught by this code (e.g. status
-		// codes 500-599 are handled by httpbackoff library implicitly).
+		// codes 429 and 500-599 are handled by httpbackoff library implicitly).
 		_, permError = hashingWriter.Seek(0, io.SeekStart)
 		if permError != nil {
 			// not being able to seek to start is a problem that is unlikely to

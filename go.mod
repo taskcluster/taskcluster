@@ -28,7 +28,7 @@ require (
 	github.com/spf13/pflag v1.1.0
 	github.com/stretchr/testify v1.12.1
 	github.com/taskcluster/go-got v0.0.0-20190401132811-c63e3293a290
-	github.com/taskcluster/httpbackoff/v3 v3.1.0
+	github.com/taskcluster/httpbackoff/v3 v3.2.0
 	github.com/taskcluster/shell v0.0.0-20191115171910-c688067f12d3
 	github.com/taskcluster/taskcluster-lib-urls v13.0.1+incompatible
 	github.com/tent/hawk-go v0.0.0-20161026210932-d341ea318957

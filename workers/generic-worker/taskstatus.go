@@ -34,9 +34,19 @@ const (
 	intermittentTask    TaskUpdateReason = "intermittent-task"
 )
 
+// TaskStatusChangeListener callbacks run outside of the TaskStatusManager
+// lock, so they may call TaskStatusManager methods. However, a callback must
+// not deregister its own listener (DeregisterListener waits for it), and must
+// not block on anything that waits for DeregisterListener to return. Callbacks
+// for reclaims run on the reclaim goroutine, which task resolution waits for
+// (see stopReclaims) while holding the lock, so a listener must be
+// deregistered before its task is resolved.
 type TaskStatusChangeListener struct {
 	Name     string
 	Callback func(ts TaskStatus)
+	// callbacks scheduled or running for this listener, so that
+	// DeregisterListener can wait for them to complete
+	inFlight sync.WaitGroup
 }
 
 type TaskStatusManager struct {
@@ -57,14 +67,24 @@ type TaskStatusManager struct {
 
 func (tsm *TaskStatusManager) DeregisterListener(listener *TaskStatusChangeListener) {
 	// https://bugzil.la/1619925
-	// This lock ensures that no new callbacks are scheduled for this listener
-	// once this method has started.
+	// https://github.com/taskcluster/taskcluster/issues/9713
+	// Once this method returns, no callback for this listener is running, and
+	// no new ones will be scheduled. Callbacks run outside of tsm's lock (so
+	// that they can call tsm methods), so removing the listener under the lock
+	// only prevents new callbacks; we then wait for any in flight to complete.
+	// A callback must therefore not deregister its own listener.
+	//
+	// If Start() failed before registering a listener, listener may be nil.
+	if listener == nil {
+		return
+	}
 	tsm.Lock()
-	defer tsm.Unlock()
 	// if Start() failed, a listener might not be registered, so check before deleting it...
 	if tsm.statusChangeListeners[listener] {
 		delete(tsm.statusChangeListeners, listener)
 	}
+	tsm.Unlock()
+	listener.inFlight.Wait()
 }
 
 func (tsm *TaskStatusManager) RegisterListener(listener *TaskStatusChangeListener) {
@@ -288,12 +308,18 @@ func (tsm *TaskStatusManager) updateStatus(ts TaskStatus, f func(task *TaskRun) 
 			tsm.task.Status = ts
 			listeners := make([]*TaskStatusChangeListener, 0, len(tsm.statusChangeListeners))
 			for listener := range tsm.statusChangeListeners {
+				// Add while holding the lock, so that DeregisterListener
+				// can't miss this callback.
+				listener.inFlight.Add(1)
 				listeners = append(listeners, listener)
 			}
 			tsm.Unlock()
 			for _, listener := range listeners {
-				log.Printf("Notifying listener %v of state change", listener.Name)
-				listener.Callback(ts)
+				func() {
+					defer listener.inFlight.Done()
+					log.Printf("Notifying listener %v of state change", listener.Name)
+					listener.Callback(ts)
+				}()
 			}
 			return nil
 		}
