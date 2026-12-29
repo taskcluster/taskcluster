@@ -31,14 +31,14 @@ services:
     networks:
       - local
     build:
-      context: .
+      context: '.'
       dockerfile: generic-worker.Dockerfile
   generic-worker-static:
     image: ${IMAGE_GENERIC_WORKER}
     networks:
       - local
     build:
-      context: .
+      context: '.'
       dockerfile: generic-worker.Dockerfile
   auth-web:
     image: ${IMAGE_DEV}

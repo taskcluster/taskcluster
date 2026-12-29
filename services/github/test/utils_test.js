@@ -238,6 +238,16 @@ suite(testing.suiteName(), () => {
         })
       );
     });
+
+    test('should skip when /taskcluster is not followed by a command on the same line', () => {
+      for (const body of ['/taskcluster   ', '/taskcluster\nfoo', '/taskcluster\r\nfoo']) {
+        assert.equal(
+          true,
+          shouldSkipComment({ action: 'created', comment: { body }, issue: { state: 'open', pull_request: {} } }),
+          JSON.stringify(body)
+        );
+      }
+    });
   });
 
   suite('getTaskclusterCommand', () => {
@@ -263,6 +273,15 @@ suite(testing.suiteName(), () => {
           body: 'no taskcluster command here',
         });
       }, /No taskcluster command found/);
+      assert.equal(
+        'fuzz -r 10000 -n 3 --hook hooks.check-lambda-capture',
+        getTaskclusterCommand({ body: '/taskcluster fuzz -r 10000 -n 3 --hook hooks.check-lambda-capture  ' })
+      );
+      assert.equal('ci  please', getTaskclusterCommand({ body: '/taskcluster\tci  please\r\nmore' }));
+      assert.equal('ci', getTaskclusterCommand({ body: '/taskcluster \n/taskcluster ci' }));
+      for (const body of ['/taskcluster   ', '/taskcluster\nfoo', '/taskcluster \n foo', '/taskclusterci']) {
+        assert.throws(() => getTaskclusterCommand({ body }), /No taskcluster command found/, JSON.stringify(body));
+      }
     });
   });
 

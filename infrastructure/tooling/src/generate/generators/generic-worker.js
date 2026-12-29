@@ -69,6 +69,10 @@ tasks.push({
         'run',
         '--rm',
         '-q',
+        // the binary is built for linux/amd64; without this, Docker on an
+        // arm64 host prints a platform mismatch warning into the help text
+        '--platform',
+        'linux/amd64',
         '-v',
         `${tempDir}:/app`,
         '-w',
@@ -99,7 +103,8 @@ tasks.push({
     ]) {
       await modifyRepoFile(file, async content =>
         content.replace(
-          /(\{\/\* HELP BEGIN \*\/\})(?:.|\n)*(\{\/\* HELP END \*\/\})/m,
+          // README.md uses HTML comments, usage.mdx MDX comments
+          /(<!-- HELP BEGIN -->|\{\/\* HELP BEGIN \*\/\})(?:.|\n)*(<!-- HELP END -->|\{\/\* HELP END \*\/\})/m,
           `$1\n${ticks}\n${gwHelp.trimRight()}\n${ticks}\n$2`
         )
       );

@@ -250,7 +250,7 @@ This uses the generated schema by default.
 
 Similarly, the `upgrade` method will upgrade a database to the current version and set up table permissions for per-service postgres users.
 To upgrade to a specific version, pass `toVersion: <number>`.
-This functionality is typically used in tests, as in production deployments the deployers will run `yarn db:upgrade`.
+This functionality is typically used in tests, as in production deployments the deployers will run `pnpm db:upgrade`.
 
 ```javascript
 import tcdb from '@taskcluster/db';

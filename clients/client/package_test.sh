@@ -9,10 +9,10 @@ set -e -x
 tmpdir=$(mktemp -d)
 trap "cd /; rm -rf $tmpdir" EXIT
 
-yarn pack --filename $tmpdir/client.tgz
+pnpm pack --out $tmpdir/client.tgz
 cd $tmpdir
 echo '{"type": "module"}' > package.json
-yarn add ./client.tgz
+pnpm add ./client.tgz
 cat <<'EOF' > index.js
 import taskcluster from '@taskcluster/client';
 

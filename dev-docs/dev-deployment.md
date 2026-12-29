@@ -265,7 +265,7 @@ docker push username/taskcluster-dev:${VERSION}
 # dockerImage: username/taskcluster-dev:${VERSION}
 
 # run deployment
-yarn dev:apply
+pnpm dev:apply
 ```
 
 ### Deploying custom images from private registry
@@ -322,7 +322,7 @@ That much only needs to be done once, in fact -- multiple dev environments can s
        * Google creates this user as a superuser on the server, which is a bit more than required, but will do for development environments.
   1. Under "Databases", create one with the name of your deployment (`<yourname>`).
 
-You will need the following to tell `yarn dev:init`:
+You will need the following to tell `pnpm dev:init`:
 
  * Public and Private IP addresses (on the "Overview" tab)
  * The admin username and password
@@ -336,19 +336,19 @@ Someone with access to that account will need to create the A record, and add an
 
 ## Verify
 
-This section uses `yarn dev:init` to automatically set up the various things Taskcluster requires.
+This section uses `pnpm dev:init` to automatically set up the various things Taskcluster requires.
 This includes users on the RabbitMQ and Postgres cluster, AWS resources, and so on.
 It creates and updates a file named `dev-config.yml` in the root of the repository.
 
-To run `yarn dev:..` commands, you'll need to install the node dependencies, as described in [development-process](development-process.md).
+To run `pnpm dev:..` commands, you'll need to install the node dependencies, as described in [development-process](development-process.md).
 
-1. `yarn dev:init` will ask you a bunch of questions and fill out your local config for you (most of it anyway).
+1. `pnpm dev:init` will ask you a bunch of questions and fill out your local config for you (most of it anyway).
    Once it has done this, your `dev-config.yml` is filled with secrets so don't leak it.
    These are dev-only secrets though so don't be too worried.
    Once this command has completed successfully, you can edit `dev-config.yml` to suit yourself.
-1. Run `yarn dev:verify` and see if it complains about any missing values in your configuration.
+1. Run `pnpm dev:verify` and see if it complains about any missing values in your configuration.
    If any are missing or incorrect, fix them in `dev-config.yml` and try again.
-   Please file issues for any fields that `yarn dev:init` missed or got wrong.
+   Please file issues for any fields that `pnpm dev:init` missed or got wrong.
 
 ### Troubleshooting
 
@@ -360,14 +360,14 @@ To run `yarn dev:..` commands, you'll need to install the node dependencies, as 
 
 Until now, nothing has been deployed into the Kubernetes cluster.
 
-1. Run `yarn dev:db:upgrade` to upgrade the DB to the current version of the database.
+1. Run `pnpm dev:db:upgrade` to upgrade the DB to the current version of the database.
    You will generally want to do this before deploying with `dev:apply`, if any DB changes need to be applied.
-   This command is a thin wrapper around `yarn db:upgrade` that sets the necessary environment variables, so feel free to use that command instead if you prefer.
-1. `yarn dev:apply` will use helm+kubectl to apply all of your kubernetes resources to the cluster.
+   This command is a thin wrapper around `pnpm db:upgrade` that sets the necessary environment variables, so feel free to use that command instead if you prefer.
+1. `pnpm dev:apply` will use helm+kubectl to apply all of your kubernetes resources to the cluster.
    *Note that this will create a new namespace in the cluster for you and switch your kubectl context to it*.
    If you make changes to `dev-config.yml`, just apply again. It should change anything you've changed and remove anything you've removed.
 
-If you need it, `yarn dev:delete` will uninstall your deployment.
+If you need it, `pnpm dev:delete` will uninstall your deployment.
 
 ## Test It Out!
 
@@ -380,7 +380,7 @@ Note that the `taskcluster-github` service will not work yet -- see below to set
 
 ### Deploying a Local Build
 
-If you want to deploy local changes, run `yarn build --push` and add the resulting image id to your config file with the key `dockerImage`.
+If you want to deploy local changes, run `pnpm build --push` and add the resulting image id to your config file with the key `dockerImage`.
 If you don't have permission to push to the Docker repository, you can push the image elsewhere manually.
 
 ## Setting up a Taskcluster Github app in your Development Cluster
@@ -479,9 +479,9 @@ You can use one of the existing helm charts, steps listed below:
 
 6. Ensure that vhost and users are created.
 
-   In your `dev-config.yml` (that is created with `yarn dev:init`) you should have `meta.rabbitAdminManagementOrigin = http://127.0.0.1:15672` to be able to properly access it
+   In your `dev-config.yml` (that is created with `pnpm dev:init`) you should have `meta.rabbitAdminManagementOrigin = http://127.0.0.1:15672` to be able to properly access it
 
-   Run `yarn dev:ensure:rabbit` to create missing users and vhost. It will prompt for management password (see `rabbitmq/values.yaml`), and assumes that `dev-config.yml` was already generated.
+   Run `pnpm dev:ensure:rabbit` to create missing users and vhost. It will prompt for management password (see `rabbitmq/values.yaml`), and assumes that `dev-config.yml` was already generated.
 
 7. Update `dev-config.yml` to have:
 
@@ -489,7 +489,7 @@ You can use one of the existing helm charts, steps listed below:
 
    In case of connection issues, set non tls mode with `pulseAmqps = false`
 
-8. Run `yarn dev:apply` if needed, to recreate configs and secrets with new pulse values.
+8. Run `pnpm dev:apply` if needed, to recreate configs and secrets with new pulse values.
 
 ## Own Postgres in cluster
 
@@ -538,13 +538,13 @@ Warning: by using this approach, you are responsible for maintenance and backups
 
 5. Ensure that users are created.
 
-   In your `dev-config.yml` (that is created with `yarn dev:init`) you should have `meta.dbPrivateIp = tc-postgresql.$NAMESPACE.svc.cluster.local` to be able to properly access it
+   In your `dev-config.yml` (that is created with `pnpm dev:init`) you should have `meta.dbPrivateIp = tc-postgresql.$NAMESPACE.svc.cluster.local` to be able to properly access it
 
-   `yarn dev:ensure:db` will create all necessary users for all services
+   `pnpm dev:ensure:db` will create all necessary users for all services
 
 6. Migrate database
 
-   Once users are set, you can run `yarn dev:db:upgrade` (with running port-forward) to create db schema and stored functions
+   Once users are set, you can run `pnpm dev:db:upgrade` (with running port-forward) to create db schema and stored functions
 
 Now it should be possible to use postgres for dev purposes inside the cluster. Make sure to make backups.
 

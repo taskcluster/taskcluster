@@ -1,21 +1,21 @@
 # Taskcluster Client for Web
 
-[![Download](https://img.shields.io/badge/yarn-taskcluster--client--web-brightgreen)](https://yarnpkg.com/en/package/@taskcluster/client-web)
+[![Download](https://img.shields.io/badge/npm-taskcluster--client--web-brightgreen)](https://www.npmjs.com/package/@taskcluster/client-web)
 [![License](https://img.shields.io/badge/license-MPL%202.0-orange.svg)](http://mozilla.org/MPL/2.0)
 
 **A Taskcluster client library for the browser.**
 
 This library differs from
-[@taskcluster/client](https://yarnpkg.com/en/package/@taskcluster/client) by
+[@taskcluster/client](https://www.npmjs.com/package/@taskcluster/client) by
 providing a version that is compatible with the browser out of the box and does
 not require a build step to use.
 
 ## Installation
 
-You can install this package using Yarn or npm:
+You can install this package using pnpm or npm:
 
 ```bash
-yarn add @taskcluster/client-web
+pnpm add @taskcluster/client-web
 ```
 ```bash
 npm install --save @taskcluster/client-web
@@ -210,7 +210,7 @@ queue
   .then(signedUrl => { /* ... });
 ```
 
-**NOTE**: This method returns a promise, unlike in [@taskcluster/client](https://yarnpkg.com/en/package/@taskcluster/client).
+**NOTE**: This method returns a promise, unlike in [@taskcluster/client](https://www.npmjs.com/package/@taskcluster/client).
 If you are not using a credentials agent, but have passed `credentials` to the client constructor, you can use the synchronous `buildSignedUrlSync` instead.
 
 Please note that the `payload` parameter cannot be encoded in the signed URL
@@ -354,7 +354,7 @@ authorization checks.
 ### Credential Agents
 
 This is common server-side when using
-[@taskcluster/client](https://yarnpkg.com/en/package/@taskcluster/client), but
+[@taskcluster/client](https://www.npmjs.com/package/@taskcluster/client), but
 for web applications the credentials are usually acquired through some
 user-login process. For such cases, the client uses a `credentialAgent` to get
 Taskcluster credentials corresponding to the logged-in user. Agents can be

@@ -14,7 +14,7 @@ import generateRustExample from './rust';
 import generateShellExample from './shell';
 import generatePayloadExample from './payload-generator';
 
-// References for schema lookup, available after `yarn generate`.
+// References for schema lookup, available after `pnpm generate`.
 const referenceModules = import.meta.glob(
   '../../../../generated/references.json',
   { eager: true }

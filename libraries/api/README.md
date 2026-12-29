@@ -567,8 +567,8 @@ are good examples of how this can be used.
 
 # Development
 
-To hack on this library, you can begin by cloning the library and running `yarn` to install its dependencies.
-Then run `yarn test` to run the test suite.
+To hack on this library, you can begin by cloning the library and running `pnpm install` to install its dependencies.
+Then run `pnpm test` to run the test suite.
 It should pass, although some tests will be skipped.
 If you are not modifing functionality tested by the skipped tests you're ready to get started: write some tests for the new functionality, then implement it!
 If you are modifying something requiring credentials, copy `user-config-example.yml` to `user-config.yml` and fill in the necessary credentials based on the comments in that file.

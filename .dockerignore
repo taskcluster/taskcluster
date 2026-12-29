@@ -1,5 +1,6 @@
 # build specific
 **/node_modules
+**/.pnpm-store
 .eslintcache
 **/.coverage
 **/coverage.report

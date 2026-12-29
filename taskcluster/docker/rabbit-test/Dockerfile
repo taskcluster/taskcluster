@@ -1,4 +1,4 @@
-FROM node:26.15.0-trixie-slim
+FROM node:26.15.1-trixie-slim
 
 VOLUME /builds/worker/checkouts
 
@@ -12,7 +12,7 @@ RUN mkdir -p /builds && \
     ca-certificates \
     git \
     rabbitmq-server && \
-    npm install -g corepack@0.37.0 && \
+    npm install -g pnpm@12.30.1 && \
     rm -rf /var/lib/apt/lists/*
 
 ENV SHELL=/bin/bash \

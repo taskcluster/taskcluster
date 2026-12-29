@@ -230,7 +230,7 @@ properties:
           `public/chain-of-trust.json`, with context string
           `taskcluster-chain-of-trust-v1`.
 
-          Since: generic-worker 118.1.0
+          Since: generic-worker 119.0.0
 
           Tasks may inject additional data into the certificate by writing them
           as json to file chain-of-trust-additional-data.json in the task

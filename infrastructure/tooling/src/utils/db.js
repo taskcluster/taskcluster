@@ -34,7 +34,7 @@ const tcversion = (releases, dbversion) => {
 };
 
 /**
- * Update db/versions/README.md.  This occurs in both `yarn generate` and `yarn release`,
+ * Update db/versions/README.md.  This occurs in both `pnpm generate` and `pnpm release`,
  * so it is included as a utility function here.
  */
 export const updateVersionsReadme = async (schema, releases) => {
@@ -108,7 +108,7 @@ assert.equal(deprecatedFunctionSupport(53, 'v51.0.1'), false);
 assert.equal(deprecatedFunctionSupport(54, 'v51.0.1'), false);
 
 /**
- * Update db/fns.md.  This also occurs in both `yarn generate` and `yarn release`
+ * Update db/fns.md.  This also occurs in both `pnpm generate` and `pnpm release`
  */
 export const updateDbFns = async (schema, releases, currentTcVersion) => {
   const methods = schema.allMethods();
@@ -288,7 +288,12 @@ export const generateDbTypes = async schema => {
    */
   const isArgOptional = (arg, body) => {
     const allowedNulls = ['page_size_in', 'page_offset_in'];
-    return allowedNulls.includes(arg) || body.includes(`${arg} is null`);
+    // COALESCE with a constant fallback (e.g. '-infinity'::timestamptz) also treats NULL as optional
+    return (
+      allowedNulls.includes(arg) ||
+      body.includes(`${arg} is null`) ||
+      new RegExp(`coalesce\\(\\s*${arg}\\s*,\\s*'[^']*'::`, 'i').test(body)
+    );
   };
 
   // Generate function signatures for each service

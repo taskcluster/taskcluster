@@ -1,4 +1,8 @@
+import path from 'node:path';
 import {
+  REPO_ROOT,
+  execCommandOutput,
+  readPnpmLockVersion,
   readRepoJSON,
   readRepoFile,
   modifyRepoFile,
@@ -77,25 +81,35 @@ tasks.push({
   },
 });
 
-/**
- * Update the corepack version to match everywhere, treating that in
- * `.corepack-version` as authoritative. Node.js stopped bundling corepack in
- * v25, so every environment that runs `corepack` installs it from npm.
- */
 tasks.push({
-  title: 'Corepack Version',
-  // cloudbuild.yaml is also rewritten by the Node Version task
-  requires: ['target-node-version'],
-  provides: ['target-corepack-version'],
+  title: 'pnpm Version',
+  provides: ['target-pnpm-version'],
   run: async (_requirements, utils) => {
-    const corepackVersion = (await readRepoFile('.corepack-version')).trim();
-    if (!corepackVersion.match(/^[0-9]+\.[0-9]+\.[0-9]+$/)) {
-      throw new Error(`invalid corepack version ${corepackVersion} in .corepack-version`);
+    const version = (await readRepoFile('.pnpm-version')).trim();
+    if (!/^\d+\.\d+\.\d+$/.test(version)) {
+      throw new Error(`invalid pnpm version ${version} in .pnpm-version`);
     }
-    utils.step({ title: `Setting corepack version ${corepackVersion}` });
+    utils.step({ title: `Setting pnpm version ${version}` });
+    const packageManager = `pnpm@${version}`;
+    for (const dir of ['.', 'ui']) {
+      const file = path.join(dir, 'package.json');
+      utils.status({ message: file });
+      await modifyRepoJSON(file, contents => {
+        contents.packageManager = packageManager;
+      });
 
+      const lockfile = path.join(dir, 'pnpm-lock.yaml');
+      if ((await readPnpmLockVersion(lockfile)) !== version) {
+        utils.status({ message: lockfile });
+        await execCommandOutput({
+          dir: path.join(REPO_ROOT, dir),
+          command: ['pnpm', 'install', '--lockfile-only', '--ignore-scripts'],
+        });
+      }
+    }
+
+    // These installs run outside the root Docker build context or before checkout.
     for (const file of [
-      'Dockerfile',
       'ui/Dockerfile',
       'cloudbuild.yaml',
       'taskcluster/docker/browser-test/Dockerfile',
@@ -104,31 +118,7 @@ tasks.push({
       'taskcluster/src/release.py',
     ]) {
       utils.status({ message: file });
-      await modifyRepoFile(file, contents => contents.replace(/corepack@[0-9.]+/g, `corepack@${corepackVersion}`));
-    }
-  },
-});
-
-/**
- * Update the yarn version to match everywhere, treating that in `package.json`
- * as authoritative.
- */
-tasks.push({
-  title: 'Yarn Version',
-  provides: ['target-yarn-version'],
-  run: async (_requirements, utils) => {
-    const yarnVersion = (await readRepoJSON('package.json')).packageManager;
-    if (!yarnVersion?.match(/yarn@[0-9.]+/)) {
-      throw new Error(`invalid yarn version ${yarnVersion} in package.json`);
-    }
-    utils.step({ title: `Setting yarn version ${yarnVersion}` });
-
-    for (const file of ['ui/package.json']) {
-      utils.status({ message: file });
-      await modifyRepoJSON(file, contents => {
-        contents.packageManager = yarnVersion;
-        return contents;
-      });
+      await modifyRepoFile(file, contents => contents.replace(/pnpm@[0-9.]+/g, packageManager));
     }
   },
 });

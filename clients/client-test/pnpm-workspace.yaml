@@ -1,0 +1,11 @@
+# TODO: Remove once Mocha requests patched versions of both packages.
+overrides:
+  'mocha>glob@13': ^14.0.6
+  'mocha>minimatch@10': ^11.0.8
+
+trustPolicy: no-downgrade
+
+minimumReleaseAgeExclude:
+  - '@taskcluster/*'
+  - taskcluster-lib-scopes
+  - taskcluster-lib-urls

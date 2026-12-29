@@ -8,9 +8,9 @@ import (
 
 	"github.com/gorilla/mux"
 	"github.com/taskcluster/httpbackoff/v3"
-	tcclient "github.com/taskcluster/taskcluster/v119/clients/client-go"
-	"github.com/taskcluster/taskcluster/v119/internal/httputil"
-	"github.com/taskcluster/taskcluster/v119/internal/mocktc/mocks3"
+	tcclient "github.com/taskcluster/taskcluster/v121/clients/client-go"
+	"github.com/taskcluster/taskcluster/v121/internal/httputil"
+	"github.com/taskcluster/taskcluster/v121/internal/mocktc/mocks3"
 )
 
 func Vars(r *http.Request) map[string]string {

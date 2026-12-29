@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/taskcluster/taskcluster/v119/tools/websocktunnel/util"
+	"github.com/taskcluster/taskcluster/v121/tools/websocktunnel/util"
 )
 
 const (

@@ -8,6 +8,10 @@ import classNames from 'classnames';
 import { string, bool, oneOf } from 'prop-types';
 import { withAuth } from '../../utils/Auth';
 
+const opaqueDisabledBackground = theme => ({
+  backgroundColor: theme.palette.background.paper,
+  backgroundImage: `linear-gradient(${theme.palette.action.disabledBackground}, ${theme.palette.action.disabledBackground})`,
+});
 const styles = withStyles(theme => ({
   secondary: {
     ...theme.mixins.secondaryIcon,
@@ -66,17 +70,22 @@ function SpeedDialAction(props) {
   return (
     <MuiSpeedDialAction
       className={classNames(classes[color], className)}
-      sx={{
+      sx={theme => ({
+        [`& .${speedDialActionClasses.fab}.Mui-disabled`]:
+          opaqueDisabledBackground(theme),
         [`& .${speedDialActionClasses.staticTooltipLabel}`]: {
           whiteSpace: 'nowrap',
-          backgroundColor: fabProps.disabled
-            ? 'action.disabledBackground'
-            : `${color}.main`,
-          color: fabProps.disabled
-            ? 'action.disabled'
-            : 'secondary.contrastText',
+          ...(fabProps.disabled
+            ? {
+                ...opaqueDisabledBackground(theme),
+                color: theme.palette.text.secondary,
+              }
+            : {
+                backgroundColor: theme.palette[color].main,
+                color: theme.palette.secondary.contrastText,
+              }),
         },
-      }}
+      })}
       {...rest}
       slotProps={{
         ...slotProps,

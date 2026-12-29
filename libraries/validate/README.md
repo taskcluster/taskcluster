@@ -137,7 +137,7 @@ Here are the options along with their default values:
 
 ## Testing
 
-Just `yarn install` and `yarn test`. You can set `DEBUG=@taskcluster/lib-validate,test` if you want to see what's going on.
+Just `pnpm install` and `pnpm test`. You can set `DEBUG=@taskcluster/lib-validate,test` if you want to see what's going on.
 There are no keys needed to test this library.
 
 ## Changelog

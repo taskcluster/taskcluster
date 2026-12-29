@@ -3,7 +3,7 @@ package d2g
 import (
 	"slices"
 
-	"github.com/taskcluster/taskcluster/v119/tools/d2g/genericworker"
+	"github.com/taskcluster/taskcluster/v121/tools/d2g/genericworker"
 )
 
 func (dia *DockerImageArtifact) FileMounts() ([]genericworker.FileMount, error) {

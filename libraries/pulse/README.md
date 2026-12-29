@@ -496,7 +496,7 @@ Services using this facility can check the `blocked` property and elect to propa
 
 # Testing
 
-To run the tests, a simple `yarn test` will do.  But it will skip most of the tests!
+To run the tests, a simple `pnpm test` will do.  But it will skip most of the tests!
 
 Better to run against a real RabbitAMQP server.  If you have Docker, that's easy:
 

@@ -81,6 +81,17 @@ func (c *Command) Execute() *Result {
 
 	c.mutex.Lock()
 	c.result = &Result{}
+	// Kill closes c.abort before taking c.mutex, so if it was called before
+	// this point, don't start the process at all. If it is called after this
+	// point, it waits for c.mutex, and then kills the started process.
+	select {
+	case <-c.abort:
+		c.result.SystemError = fmt.Errorf("process aborted")
+		c.result.Aborted = true
+		c.mutex.Unlock()
+		return c.result
+	default:
+	}
 	started := time.Now()
 	err := c.Start()
 	c.mutex.Unlock()
@@ -121,6 +132,12 @@ func (c *Command) Execute() *Result {
 	// Round(0) forces wall time calculation instead of monotonic time in case machine slept etc
 	c.result.Duration = finished.Round(0).Sub(started)
 	return c.result
+}
+
+// Aborted returns a channel that is closed when Kill is called, even if the
+// process hasn't started.
+func (c *Command) Aborted() <-chan struct{} {
+	return c.abort
 }
 
 func (c *Command) String() string {

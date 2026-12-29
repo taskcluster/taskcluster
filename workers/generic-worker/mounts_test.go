@@ -11,11 +11,11 @@ import (
 	"time"
 
 	"github.com/mcuadros/go-defaults"
-	tcclient "github.com/taskcluster/taskcluster/v119/clients/client-go"
-	"github.com/taskcluster/taskcluster/v119/clients/client-go/tcindex"
-	"github.com/taskcluster/taskcluster/v119/internal/mocktc/tc"
-	"github.com/taskcluster/taskcluster/v119/internal/slugid"
-	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/gwconfig"
+	tcclient "github.com/taskcluster/taskcluster/v121/clients/client-go"
+	"github.com/taskcluster/taskcluster/v121/clients/client-go/tcindex"
+	"github.com/taskcluster/taskcluster/v121/internal/mocktc/tc"
+	"github.com/taskcluster/taskcluster/v121/internal/slugid"
+	"github.com/taskcluster/taskcluster/v121/workers/generic-worker/gwconfig"
 )
 
 func TestMissingScopes(t *testing.T) {

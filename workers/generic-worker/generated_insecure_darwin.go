@@ -11,7 +11,7 @@ import (
 	"fmt"
 	"slices"
 
-	tcclient "github.com/taskcluster/taskcluster/v119/clients/client-go"
+	tcclient "github.com/taskcluster/taskcluster/v121/clients/client-go"
 )
 
 type (

@@ -22,6 +22,7 @@ and reports back results to the queue.
     generic-worker new-ed25519-keypair      --file ED25519-PRIVATE-KEY-FILE
     generic-worker new-keypairs             --dir SIGNING-KEYS-DIR
     generic-worker cat-file                 --cat-file CAT-FILE
+    generic-worker lookpath
     generic-worker create-file              --root ROOT --create-file CREATE-FILE
     generic-worker create-dir               --root ROOT --create-dir CREATE-DIR
     generic-worker unarchive                --root ROOT --archive-src ARCHIVE-SRC --archive-dst ARCHIVE-DST --archive-fmt ARCHIVE-FMT
@@ -59,6 +60,9 @@ and reports back results to the queue.
                                             raw public keys.
     cat-file                                This will write the contents of the specified
                                             file to stdout. Intended for internal use.
+    lookpath                                This will look up the program named on stdin in
+                                            the PATH, and write the result to stdout as JSON.
+                                            Intended for internal use.
     create-file                             This will create a file at the specified path.
                                             Intended for internal use.
     create-dir                              This will create a directory (including missing
@@ -454,5 +458,6 @@ and reports back results to the queue.
     87     A Chain of Trust private key, or a directory above it, can be read, created or
            replaced by someone other than root (posix) or SYSTEM and Administrators
            (Windows). The worker doesn't fix this itself, since the cause is unknown.
+    88     Not able to look up the program named on stdin.
 ```
 {/* HELP END */}

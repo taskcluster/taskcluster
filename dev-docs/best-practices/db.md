@@ -85,7 +85,7 @@ loss when those cases occur in production.
 To create new version and test for it you can run:
 
 ```shell
-yarn db:new
+pnpm db:new
 ```
 
 This will create `db/versions/<next_version>.yml` and `db/test/versions/<next_version>_test.js` files.
@@ -95,7 +95,7 @@ This will create `db/versions/<next_version>.yml` and `db/test/versions/<next_ve
 As many people are writing versions, it's common to need to re-number a DB version. There is a temporary script that can help:
 
 ```shell
-yarn db:renumber <oldversion> <newversion>
+pnpm db:renumber <oldversion> <newversion>
 ```
 
 ---

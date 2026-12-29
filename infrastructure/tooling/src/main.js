@@ -16,7 +16,7 @@ const run = (main, arg) => {
 };
 
 program.version(version);
-program.name('yarn'); // these commands are invoked via yarn
+program.name('pnpm'); // these commands are invoked via pnpm
 program
   .command('build')
   .option('-p, --push', 'Push images to a Docker registry')
@@ -79,7 +79,6 @@ program
 program
   .command('upgrade:node:prepare-shell')
   .option('--node <version>', 'Node.js version to use')
-  .option('--corepack <version>', 'corepack version to use')
   .option('--yes', 'Do not prompt before continuing with a dirty working tree')
   .option('--dry-run', 'Resolve versions without modifying files')
   .action(async options => {
@@ -90,9 +89,6 @@ program
 program
   .command('upgrade:node:apply')
   .requiredOption('--target-node <version>', 'Resolved target Node.js version')
-  .requiredOption('--target-corepack <version>', 'Resolved target corepack version')
-  .option('--node-changed', 'Whether the Node.js version changed')
-  .option('--corepack-changed', 'Whether the corepack version changed')
   .option('--dry-run', 'Print commands without modifying files')
   .action(async options => {
     const { applyNode } = await import('./upgrade/index.js');
@@ -171,7 +167,7 @@ program
 
 program
   .command('dev:db:upgrade')
-  .description('Run `yarn db:upgrade` for a development environment')
+  .description('Run `pnpm db:upgrade` for a development environment')
   .option('--db-version <v>', 'Downgrade to this DB version (optional, defaults to latest)')
   .action(async options => {
     const { dbUpgrade } = await import('./dev/index.js');
@@ -180,7 +176,7 @@ program
 
 program
   .command('dev:db:downgrade')
-  .description('Run `yarn db:downgrade` for a development environment')
+  .description('Run `pnpm db:downgrade` for a development environment')
   .option('--db-version <v>', 'Downgrade to this DB version (required)')
   .action(async options => {
     const { dbDowngrade } = await import('./dev/index.js');

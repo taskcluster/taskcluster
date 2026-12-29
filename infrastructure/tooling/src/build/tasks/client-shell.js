@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { ensureTask, execCommand, REPO_ROOT } from '../../utils/index.js';
+import { clientShellArchive, loadPlatforms } from '../../utils/platforms.js';
 
 export default ({ tasks }) => {
   ensureTask(tasks, {
@@ -22,28 +23,11 @@ export default ({ tasks }) => {
         utils,
       });
 
+      const artifacts = loadPlatforms().goBinaries.map(clientShellArchive);
       await execCommand({
         dir: path.join(REPO_ROOT, 'dist'),
-        command: [
-          'mv',
-          'taskcluster-darwin-amd64.tar.gz',
-          'taskcluster-darwin-arm64.tar.gz',
-          'taskcluster-linux-amd64.tar.gz',
-          'taskcluster-linux-arm64.tar.gz',
-          'taskcluster-windows-arm64.zip',
-          'taskcluster-windows-amd64.zip',
-          artifactsDir,
-        ],
+        command: ['mv', ...artifacts, artifactsDir],
         utils,
-      });
-
-      const osarch = 'linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64';
-      const artifacts = osarch.split(' ').map(osarch => {
-        const [os, arch] = osarch.split('/');
-        if (os === 'windows') {
-          return `taskcluster-${os}-${arch}.zip`;
-        }
-        return `taskcluster-${os}-${arch}.tar.gz`;
       });
 
       return {

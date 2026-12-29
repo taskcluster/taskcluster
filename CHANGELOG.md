@@ -3,6 +3,161 @@
 <!-- `yarn release` will insert the existing changelog snippets here: -->
 <!-- NEXT RELEASE HERE -->
 
+## v121.0.0
+
+### DEPLOYERS
+
+▶ [minor] [#9714](https://github.com/taskcluster/taskcluster/issues/9714)
+The GitHub service now forgets an installation when the GitHub App is uninstalled or suspended. The daily `sync` cron also removes installations that no longer exist on GitHub, and no longer stops after the first 30.
+
+### WORKER-DEPLOYERS
+
+▶ [MAJOR] [bug 2103898](http://bugzil.la/2103898)
+Worker-runner now writes each of the `files` in its worker configuration (including ZIP entries) as a new file readable only by the user it runs as (on Windows, also by Local System and the Administrators group), and moves it into place, replacing anything at its path rather than writing through it. Modes stored in ZIP archives are ignored, directories it creates are private, and neither a ZIP's destination nor the directories its entries pass through may be existing symlinks. With `cacheOverRestarts`, the state is now cached only once the files are in place. Files that tasks or a non-root worker need to read should be put in the worker image instead.
+
+Worker-runner also writes the `files` from the `worker-pool:<workerPoolId>` secret, which it previously refused. Files containing secrets belong there, not in the worker pool definition, which anyone who can read the worker pool can see.
+
+▶ [patch]
+Generic Worker, Worker Runner, taskcluster-proxy and the Go client now retry requests that get an HTTP 429 (too many requests) response, with exponential backoff, as they already did for 5xx responses. For example, a task that mounts content from a URL no longer fails at the first 429.
+
+▶ [patch] [#9713](https://github.com/taskcluster/taskcluster/issues/9713)
+Generic-worker no longer panics when a task reclaim races taskcluster-proxy shutdown. Stopping the proxy feature now waits for any credential refresh in progress, as it did before v97.1.0, and a failed refresh is logged to the task log instead of crashing the worker.
+
+▶ [patch] [bug 2103317](http://bugzil.la/2103317)
+On macOS, generic-worker's checks of Chain of Trust keys and their directories now also refuse a path with an ACL allow entry (e.g. set with `chmod +a`), even one granting only read or list access, since it can grant access the mode bits don't show. Deny entries, such as the one macOS puts on home directories, are allowed. So are inherit-only entries, since they don't apply to paths that already exist, except on the key's directory: there any inheritable allow entry is refused, since files or subdirectories created there would get it.
+
+### USERS
+
+▶ [minor] [#8695](https://github.com/taskcluster/taskcluster/issues/8695)
+The worker-manager `workerPoolErrorStats` API now accepts optional `from` and `to`
+query parameters to compute error statistics over an arbitrary time range, and the
+worker-manager errors UI page lets you select that range. Defaults preserve the
+previous last-24-hours/last-7-days behavior. If only `to` is given, `from` defaults
+to seven days before `to`; if only `from` is given, `to` defaults to now. Ranges
+outside 1970-9999 or longer than 3660 days are rejected.
+
+▶ [patch] [#9483](https://github.com/taskcluster/taskcluster/issues/9483)
+The GitHub service's `repository`, `latest` and `badge` endpoints no longer return a 500 when GitHub refuses to create an installation token (for example after the app was uninstalled); they respond as if the app is not installed.
+
+### Automated Package Updates
+
+<details>
+<summary>2 Dependabot updates</summary>
+
+* build(deps): bump axios from 1.20.0 to 1.23.0 (76e19d276c)
+* build(deps): bump node-forge from 1.4.4 to 1.5.0 (5c467ef5e6)
+
+</details>
+
+## v120.0.1
+
+### WORKER-DEPLOYERS
+
+▶ [patch]
+Generic Worker (macOS multiuser, with `headlessTasks: false`): each task command now starts up to 500ms sooner. The worker used to wait half a second before its first attempt to connect to the task user's launch agent.
+
+### ADMINS
+
+▶ [patch] [#8346](https://github.com/taskcluster/taskcluster/issues/8346)
+worker-manager now emits distinct, non-overlapping lifecycle durations: `runningDuration`
+(registered → removal requested, or registered → stopped when no removal was observed) on
+both the worker-removed and worker-stopped log events, and a new `deprovisionDuration`
+(removal requested → resources observed gone) on worker-stopped. This preserves the real
+deprovisioning latency between the two terminal events instead of collapsing them to a single
+timestamp.
+
+### USERS
+
+▶ [patch]
+The GitHub service no longer triggers tasks for a `/taskcluster` comment with only whitespace after the keyword on that line. Previously this produced an empty `event.taskcluster_comment` or used the text of a later line as the command
+
+▶ [patch] [#7313](https://github.com/taskcluster/taskcluster/issues/7313)
+Worker pool errors are now recorded, and shown in the UI, when the worker pool has `emailOnError` set and the notification email cannot be sent. Previously such errors were dropped.
+
+### DEVELOPERS
+
+▶ [patch]
+Taskcluster now uses pnpm 12.30.1 directly. If Corepack manages your pnpm command, run `corepack disable pnpm` first. Install pnpm with `npm install -g "pnpm@$(cat .pnpm-version)"` from the repository root. The `upgrade:node` command no longer accepts `--corepack`.
+
+### Automated Package Updates
+
+<details>
+<summary>3 Dependabot updates</summary>
+
+* build(deps): bump http-cache-semantics from 4.2.0 to 4.3.0 (eecd38fd10)
+* build(deps): bump http-cache-semantics in /clients/client (455f8c6315)
+* build(deps): bump quick-lru from 7.3.0 to 8.0.0 (ceeb0d1f33)
+
+</details>
+
+## v120.0.0
+
+### GENERAL
+
+▶ [patch]
+Upgrades to Node.js v26.15.1.
+
+### DEPLOYERS
+
+▶ [MAJOR]
+The Taskcluster monoimage no longer includes Yarn. Before upgrading, replace any custom `yarn <script>` commands in the image with `pnpm run <script>`. The bundled `script/*` commands already use pnpm.
+
+If you build the monoimage yourself, enable BuildKit and use Dockerfile syntax 1.20 or later.
+
+### WORKER-DEPLOYERS
+
+▶ [patch] [bug 2104723](http://bugzil.la/2104723)
+Generic Worker (Windows multiuser): task directories and caches no longer grant read/execute to `NT AUTHORITY\RESTRICTED`, reverting the v118.1.0 change for bug 2100393. When the task directory is the task user's profile, as it is with the default `tasksDir`, any sandboxed process could read the whole profile, which Windows doesn't allow by default.
+
+Tasks whose sandboxed child processes need to read the task's files can grant `RESTRICTED` access themselves, since the task user owns its task directory. For example, Firefox CI's Talos jobs, whose task directory is outside the user profile, grant it read access on the task directory itself, not inherited (`icacls %TASK_WORKDIR% /grant *S-1-5-12:RX`), to avoid ~280 ms slower cold starts; see [bug 2100393](https://bugzilla.mozilla.org/show_bug.cgi?id=2100393).
+
+### USERS
+
+▶ [MAJOR] [bug 2103287](http://bugzil.la/2103287)
+Generic Worker (Linux, macOS): a program named without a `/` in a task command, e.g. `ls` in `["ls", "-la"]`, is now looked up in the task's `PATH`, by the task user, as on Windows. Previously the worker's own `PATH` was used. The interactive shell is looked up the same way. Programs named with a `/`, and the `docker` command of tasks converted from Docker Worker payloads, are unchanged.
+
+**Upgrading:** task commands must name programs that are on the task's own `PATH`, or name them by path (e.g. `/bin/chmod`). This includes tasks that don't set `PATH`: on the multiuser engine their `PATH` is `/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin`, so programs that were only on the worker's `PATH` (e.g. `go` in `/usr/local/go/bin`) are no longer found.
+
+▶ [patch] [bug 2103287](http://bugzil.la/2103287)
+Generic Worker (Linux, macOS): a task that is cancelled, or exceeds its `maxRunTime`, while generic-worker is looking up the program of one of its commands in the task's `PATH` is now aborted straight away, rather than once the lookup completes or times out.
+
+▶ [patch]
+Improve readability of disabled actions in speed dial menus
+
+▶ [patch] [#6574](https://github.com/taskcluster/taskcluster/issues/6574)
+The GitHub service's `renderTaskclusterYml` endpoint no longer returns a 500 when the `fakeEvent` overrides leave out data the event needs; it responds with an `InputError` instead.
+
+### DEVELOPERS
+
+▶ [patch]
+The monorepo now uses pnpm 12 instead of Yarn. Install dependencies with `pnpm install` (Corepack provides the version pinned in `package.json`) and run scripts with `pnpm <script>`, for example `pnpm generate` or `pnpm --filter @taskcluster/queue test`.
+
+CI tasks now cache pnpm dependencies and use filtered installs where possible to reduce installation time.
+
+### OTHER
+
+▶ Additional change not described here: [bug 2102789](http://bugzil.la/2102789).
+
+### Automated Package Updates
+
+<details>
+<summary>12 Dependabot updates</summary>
+
+* build(deps-dev): bump the client-web-vitest group across 1 directory with 4 updates (3da03d11d5)
+* build(deps): bump the client-rust-deps group across 1 directory with 4 updates (c79d1a56de)
+* build(deps): bump the client-node-deps group across 1 directory with 2 updates (6eb74ea511)
+* build(deps): bump the gh-actions-deps group across 1 directory with 4 updates (286873a3cc)
+* build(deps-dev): bump the ui-vitest group across 1 directory with 3 updates (3604af31fd)
+* build(deps): bump the go-deps group across 1 directory with 3 updates (e9cd3cdb8a)
+* build(deps): bump the ui-node-deps group across 1 directory with 8 updates (5416775cf2)
+* build(deps): bump glob from 13.0.6 to 13.0.7 in /clients/client-test (a325d34364)
+* build(deps): bump glob from 13.0.6 to 13.0.7 in /clients/client (f694c4e900)
+* build(deps): bump the node-deps group across 1 directory with 17 updates (94beb4d9e3)
+* build(deps-dev): bump @biomejs/biome (70af31b0af)
+* build(deps): bump @taskcluster/client-web (e9bad4b6cc)
+
+</details>
+
 ## v119.0.0
 
 ### GENERAL

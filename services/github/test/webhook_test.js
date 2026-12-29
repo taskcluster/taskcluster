@@ -131,6 +131,43 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
     assert.equal(result[0].installation_id, 11725878);
   });
 
+  const sendInstallationEvent = async (action, installationId) => {
+    const filename = './test/data/webhooks/webhook.installation.json';
+    const { body } = JSON.parse(fs.readFileSync(filename));
+    const rawBody = JSON.stringify({ ...body, action, installation: { ...body.installation, id: installationId } });
+    const response = await helper.jsonHttpRequest(filename, {
+      rawBody,
+      headers: { 'X-Hub-Signature': generateXHubSignature('abc123', rawBody) },
+    });
+    assert.equal(response.statusCode, 200);
+    response.connection?.destroy();
+  };
+
+  for (const action of ['deleted', 'suspend']) {
+    test(`Installation ${action} removes the integration`, async () => {
+      await sendInstallationEvent('created', 11725878);
+      assert.equal((await helper.db.fns.get_github_integration('imbstack')).length, 1);
+
+      await sendInstallationEvent(action, 11725878);
+      assert.deepEqual(await helper.db.fns.get_github_integration('imbstack'), []);
+    });
+  }
+
+  test('Installation unsuspend restores the integration', async () => {
+    await sendInstallationEvent('suspend', 11725878);
+    await sendInstallationEvent('unsuspend', 11725878);
+    const [integration] = await helper.db.fns.get_github_integration('imbstack');
+    assert.equal(integration.installation_id, 11725878);
+  });
+
+  test('Late deleted event for an old installation keeps the new one', async () => {
+    await sendInstallationEvent('created', 11725878);
+    await sendInstallationEvent('created', 11725879);
+    await sendInstallationEvent('deleted', 11725878);
+    const [integration] = await helper.db.fns.get_github_integration('imbstack');
+    assert.equal(integration.installation_id, 11725879);
+  });
+
   // Bad data: should all return 400 responses
   statusTest('Push without secret', 'webhook.push.no_secret.json', 400);
   statusTest('Unknown Event', 'webhook.unknown_event.json', 200);

@@ -9,6 +9,7 @@ const assetsPath = path.join(__dirname, '/../assets/');
 import {
   EVENT_TYPES,
   CHECK_RUN_ACTIONS,
+  INSTALLATION_ACTIONS,
   PUBLISHERS,
   GITHUB_TASKS_FOR,
   GITHUB_BUILD_STATES,
@@ -144,19 +145,25 @@ function getIssueCommentDetails(eventData) {
 }
 
 /***
- Helper function to look up repo owner in the Azure table to get installation ID,
- and authenticate with GitHub using that ID.
+ Helper function to look up the repo owner in the github_integrations table to get
+ the installation ID, and authenticate with GitHub using that ID.
 
- Receives owner's name, the Azure table, and github object.
+ Receives owner's name, the database, and github object.
  Returns either authenticated github object or null
 ***/
 async function installationAuthenticate(owner, db, github) {
-  // Look up the installation ID in Azure. If no such owner in the table, no error thrown
+  // Look up the installation ID. An owner with no row is not installed.
   const [ownerInfo] = await db.fns.get_github_integration(owner);
-  if (ownerInfo) {
-    return await github.getInstallationGithub(ownerInfo.installation_id);
-  } else {
+  if (!ownerInfo) {
     return null;
+  }
+  try {
+    return await github.getInstallationGithub(ownerInfo.installation_id);
+  } catch (err) {
+    if (err.status === 404) {
+      return null;
+    }
+    throw err;
   }
 }
 
@@ -387,6 +394,10 @@ builder.declare(
           break;
 
         case EVENT_TYPES.INSTALLATION:
+          if ([INSTALLATION_ACTIONS.DELETED, INSTALLATION_ACTIONS.SUSPEND].includes(body.action)) {
+            await this.db.fns.delete_github_integration(installationId);
+            return resolve(res, 200, 'Deleted table row!');
+          }
           // Creates a new entity or overwrites an existing one
           await this.db.fns.upsert_github_integration(body.installation.account.login, installationId);
           return resolve(res, 200, 'Created table row!');
@@ -947,31 +958,40 @@ builder.declare(
     };
 
     const branch = fakeEventData?.branch || 'main';
-    const fakePayload = getEventPayload(
-      fakeEventType,
-      fakeEventAction,
-      organization,
-      repository,
-      branch,
-      fakeEventData
-    );
+    let payload;
+    try {
+      const fakePayload = getEventPayload(
+        fakeEventType,
+        fakeEventAction,
+        organization,
+        repository,
+        branch,
+        fakeEventData
+      );
 
-    const payload = {
-      organization,
-      repository,
-      installationId: Math.floor(Math.random() * 100000),
-      eventId: `evt-${organization}-${repository}-${fakeEventType}-${fakeEventAction}`,
-      branch,
-      tasks_for: fakeEventType,
-      fakeEventAction,
-      body: fakePayload,
-      details: fakeEventToFnMap[fakeEventType](fakePayload),
-      ...fakeEventData,
-    };
+      payload = {
+        organization,
+        repository,
+        installationId: Math.floor(Math.random() * 100000),
+        eventId: `evt-${organization}-${repository}-${fakeEventType}-${fakeEventAction}`,
+        branch,
+        tasks_for: fakeEventType,
+        fakeEventAction,
+        body: fakePayload,
+        details: fakeEventToFnMap[fakeEventType](fakePayload),
+        ...fakeEventData,
+      };
 
-    // simulate what handlers/job.js:219 would do with injecting extra variable
-    if (fakeEventType === 'github-issue-comment') {
-      payload.body.taskcluster_comment = payload.details.taskcluster_comment;
+      // simulate what handlers/job.js:219 would do with injecting extra variable
+      if (fakeEventType === 'github-issue-comment') {
+        payload.body.taskcluster_comment = payload.details.taskcluster_comment;
+      }
+    } catch (e) {
+      return res.reportError(
+        'InputError',
+        `Unable to build a ${fakeEventType} event from the given fakeEvent: ${e.message}. Check the "overrides".`,
+        {}
+      );
     }
 
     const { rootUrl } = this.cfg.taskcluster;

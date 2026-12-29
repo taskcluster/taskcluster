@@ -73,10 +73,11 @@ export const resetTables = async ({ tableNames }) => {
 export const withDb = (_mock, skipping, helper, serviceName) => {
   assert(testDbUrl, TEST_DB_URL_MISSING);
 
-  suiteSetup('withDb', async () => {
+  suiteSetup('withDb', async function () {
     if (skipping()) {
       return;
     }
+    this.timeout(120_000);
     const dbCryptoKeys = [
       {
         id: 'azure',
@@ -85,7 +86,9 @@ export const withDb = (_mock, skipping, helper, serviceName) => {
       },
     ];
 
+    const start = Date.now();
     await resetDb();
+    const resetDone = Date.now();
 
     // upgrade..
     await tcdb.upgrade({
@@ -93,6 +96,7 @@ export const withDb = (_mock, skipping, helper, serviceName) => {
       usernamePrefix: 'test',
       useDbDirectory: true,
     });
+    const upgradeDone = Date.now();
 
     let serviceDbUrl = new URL(testDbUrl);
     serviceDbUrl.username = `test_${serviceName.replace(/-/g, '_')}`;
@@ -106,6 +110,13 @@ export const withDb = (_mock, skipping, helper, serviceName) => {
       monitor: false,
       dbCryptoKeys,
     });
+    const setupDone = Date.now();
+    if (setupDone - start >= 30_000) {
+      console.warn(
+        `Slow withDb (${serviceName}): reset ${resetDone - start}ms, ` +
+          `upgrade ${upgradeDone - resetDone}ms, setup ${setupDone - upgradeDone}ms`
+      );
+    }
 
     // wrap the withClient method as a convenience
     helper.withDbClient = fn => helper.db._withClient('write', fn);

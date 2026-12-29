@@ -61,6 +61,7 @@ export default class WorkerManagerErrorsSummary extends Component {
     onStatClick: func,
     selectedLaunchConfigId: string,
     includeLaunchConfig: bool,
+    customRange: bool,
   };
 
   static defaultProps = {
@@ -69,11 +70,15 @@ export default class WorkerManagerErrorsSummary extends Component {
   };
 
   render() {
-    const { stats, loading, includeLaunchConfig } = this.props;
+    const { stats, loading, includeLaunchConfig, customRange } = this.props;
     const errorWidgets =
       !loading && stats
         ? {
-            Summary: summarizeWorkerPoolsStats({ data: stats, loading }),
+            Summary: summarizeWorkerPoolsStats(
+              { data: stats, loading },
+              undefined,
+              customRange
+            ),
           }
         : {};
 
@@ -81,7 +86,7 @@ export default class WorkerManagerErrorsSummary extends Component {
       <Fragment>
         {!loading && errorWidgets && (
           <Fragment>
-            <StatusGroup widgets={errorWidgets} tiny />
+            <StatusGroup widgets={errorWidgets} showTitle={false} tiny />
             <Grid container spacing={2} style={{ marginBottom: 28 }}>
               <Grid size={{ xs: 12, md: 4 }}>
                 <MiniTable

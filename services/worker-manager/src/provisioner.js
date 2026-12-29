@@ -161,7 +161,7 @@ export class Provisioner {
     }
 
     // add information about errors in the health window
-    const errorsByLc = await this.db.fns.get_worker_pool_error_launch_configs(workerPoolId, recentSince);
+    const errorsByLc = await this.db.fns.get_worker_pool_error_launch_configs_2(workerPoolId, recentSince, null);
     for (const row of errorsByLc) {
       stats.errorsByLaunchConfig.set(row.launch_config_id, row.count);
     }

@@ -82,8 +82,9 @@ toolchain = TransformSequence()
 @toolchain.add
 def add_toolchain(config, tasks):
     """Install only what each task opts into: `release-toolchains` (subset of
-    go, rust, node, uv) and `yarn-install` (monorepo `yarn --immutable`, needs
-    node). Runs after select_release_tasks, so this is a release or staging push.
+    go, rust, node, uv) and `pnpm-install` (`pnpm install` of the
+    infrastructure/tooling dependencies, needs node). Runs after
+    select_release_tasks, so this is a release or staging push.
 
     Tasks run as their own task user, so they can't leave anything behind for
     later tasks on the same worker. Only the image builds and pushes set
@@ -94,7 +95,7 @@ def add_toolchain(config, tasks):
     for task in tasks:
         install, mounts = toolchain_setup(
             task.pop("release-toolchains", []),
-            yarn_install=task.pop("yarn-install", False),
+            pnpm_install=task.pop("pnpm-install", False),
             staging=info.staging,
         )
         task["run"]["install"] = install

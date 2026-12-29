@@ -10,7 +10,9 @@ import (
 // bits then only show their mask), so a trusted path must not have any.
 var posixACLXattrs = []string{"system.posix_acl_access", "system.posix_acl_default"}
 
-func checkNoExtendedACL(fd int, path string) error {
+// leafDir doesn't matter on Linux, where default (inheritable) ACLs are
+// refused everywhere along with access ACLs.
+func checkNoExtendedACL(fd int, path string, _ bool) error {
 	for _, name := range posixACLXattrs {
 		var n int
 		var err error

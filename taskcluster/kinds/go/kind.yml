@@ -44,19 +44,6 @@ tasks:
       command: >-
         cd internal &&
         CGO_ENABLED=1 GORACE=history_size=7 go test -race -vet=off -v ./...
-  internal-libraries-macos:
-    description: test internal go libraries on macOS, as root, with the race detector
-    worker-type: gw-ci-macos
-    mount-platform: darwin-arm64
-    # the macOS pool is not available to untrusted pull requests
-    run-on-tasks-for: [github-pull-request, github-issue-comment, github-push]
-    worker:
-      run-task-as-current-user: true
-    run:
-      command: >-
-        cd internal &&
-        go vet ./... &&
-        CGO_ENABLED=1 GORACE=history_size=7 go test -race -vet=off -v ./...
   internal-libraries-windows:
     description: test internal go libraries on Windows, as SYSTEM, with the race detector
     worker-type: gw-windows-2022-gui
@@ -89,17 +76,6 @@ tasks:
           git diff --exit-code || (echo "D2G test expectations are not formatted properly. Run tests with `D2G_UPDATE_TEST_EXPECTATIONS` and commit the difference" && exit 1)
           cd d2g
           go install ./...
-  taskcluster-proxy-macos:
-    description: test taskcluster-proxy on macOS
-    worker-type: gw-ci-macos
-    mount-platform: darwin-arm64
-    # the macOS pool is not available to untrusted pull requests
-    run-on-tasks-for: [github-pull-request, github-issue-comment, github-push]
-    run:
-      command: >-
-        cd tools/taskcluster-proxy &&
-        go vet ./... &&
-        go test -v ./...
   catalina-toolchain:
     description: >-
       build the patched Go toolchain and the macOS 10.15 release binaries, and

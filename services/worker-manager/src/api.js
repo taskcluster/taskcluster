@@ -6,6 +6,36 @@ import { UNIQUE_VIOLATION } from '@taskcluster/lib-postgres';
 import { WorkerPool, WorkerPoolError, Worker, WorkerPoolStats } from './data.js';
 import { createCredentials, joinWorkerPoolId, sanitizeRegisterWorkerPayload } from './util.js';
 
+const DATETIME_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:?\d{2})?$/;
+
+/**
+ * Parse an ISO 8601 datetime, rejecting impossible calendar dates and treating
+ * timezone-less values as UTC (rather than server local time).
+ */
+const parseDateTime = value => {
+  const match = DATETIME_RE.exec(value);
+  if (!match) {
+    return null;
+  }
+  const [, yearStr, monthStr, dayStr, hourStr, minuteStr, secondStr, , zone] = match;
+  const year = Number(yearStr);
+  const month = Number(monthStr);
+  const day = Number(dayStr);
+  const hour = Number(hourStr);
+  const minute = Number(minuteStr);
+  const second = Number(secondStr || 0);
+
+  if (year < 1970 || year > 9999 || month < 1 || month > 12 || day < 1 || hour > 23 || minute > 59 || second > 59) {
+    return null;
+  }
+  if (day > new Date(Date.UTC(year, month, 0)).getUTCDate()) {
+    return null;
+  }
+
+  const date = new Date(zone ? value : `${value}Z`);
+  return Number.isNaN(date.getTime()) ? null : date;
+};
+
 export const AUDIT_ENTRY_TYPE = Object.freeze({
   WORKER_POOL: {
     CREATED: 'created',
@@ -658,6 +688,8 @@ builder.declare(
     name: 'workerPoolErrorStats',
     query: {
       workerPoolId: /^([a-zA-Z0-9/-]+)?$/,
+      from: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/,
+      to: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/,
     },
     scopes: 'worker-manager:list-worker-pool-errors:<workerPoolId>',
     title: 'List Worker Pool Errors Count',
@@ -666,14 +698,24 @@ builder.declare(
     output: 'worker-pool-error-stats.yml',
     description: [
       'Get the list of worker pool errors count.',
-      'Contains total count of errors for the past 7 days and 24 hours',
-      'Also includes total counts grouped by titles of error and error code.',
+      'Contains total count of errors broken down by day and hour.',
+      'Also includes total counts grouped by title, error code, worker pool, and launch config.',
       '',
-      'If `workerPoolId` is not specified, it will return the count of all errors',
+      'If `workerPoolId` is not specified, it will return the count of all errors.',
+      '',
+      'The optional `from` and `to` query parameters accept ISO 8601 datetime strings',
+      'to filter statistics to an arbitrary time range. When omitted, defaults to the',
+      'last 7 days (daily) and last 24 hours (hourly). If only `from` is given, `to`',
+      'defaults to now; if only `to` is given, `from` defaults to 7 days before `to`.',
+      'Ranges must fall between 1970 and 9999 and span at most 3660 days. When the',
+      'resolved range spans more than 31 days, the hourly breakdown is omitted to',
+      'bound response size.',
+      '',
+      'The `total` field is always the sum over the daily series.',
     ].join('\n'),
   },
   async function (req, res) {
-    const { workerPoolId } = req.query;
+    const { workerPoolId, from: fromStr, to: toStr } = req.query;
 
     if (workerPoolId) {
       await req.authorize({ workerPoolId });
@@ -684,6 +726,44 @@ builder.declare(
     } else {
       await req.authorize({ workerPoolId: '*' });
     }
+
+    let from = null;
+    let to = null;
+
+    if (fromStr) {
+      from = parseDateTime(fromStr);
+      if (!from) {
+        return res.reportError('InputError', 'Invalid `from` datetime', {});
+      }
+    }
+    if (toStr) {
+      to = parseDateTime(toStr);
+      if (!to) {
+        return res.reportError('InputError', 'Invalid `to` datetime', {});
+      }
+    }
+    if (from && to && from >= to) {
+      return res.reportError('InputError', '`from` must be before `to`', {});
+    }
+
+    const dayMs = 24 * 60 * 60 * 1000;
+    const rangeProvided = Boolean(from || to);
+    let queryFrom = from;
+    let queryTo = to;
+    if (rangeProvided) {
+      queryTo ??= new Date();
+      queryFrom ??= new Date(queryTo.getTime() - 7 * dayMs);
+      if (queryFrom >= queryTo) {
+        return res.reportError('InputError', '`from` must be before `to`', {});
+      }
+      if (queryFrom.getUTCFullYear() < 1970 || queryTo.getUTCFullYear() > 9999) {
+        return res.reportError('InputError', '`from`/`to` must be between 1970 and 9999', {});
+      }
+      if (queryTo - queryFrom > 3660 * dayMs) {
+        return res.reportError('InputError', '`from`/`to` range must not exceed 3660 days', {});
+      }
+    }
+    const skipHourly = rangeProvided && queryTo - queryFrom > 31 * dayMs;
 
     const out = {
       workerPoolId: workerPoolId || '',
@@ -709,12 +789,16 @@ builder.declare(
     };
 
     const [daily, hourly, titles, codes, pools, launchConfigs] = await Promise.all([
-      this.db.fns.get_worker_pool_error_stats_last_7_days(workerPoolId || null),
-      this.db.fns.get_worker_pool_error_stats_last_24_hours(workerPoolId || null),
-      this.db.fns.get_worker_pool_error_titles(workerPoolId || null),
-      this.db.fns.get_worker_pool_error_codes(workerPoolId || null),
-      this.db.fns.get_worker_pool_error_worker_pools(workerPoolId || null),
-      workerPoolId ? this.db.fns.get_worker_pool_error_launch_configs(workerPoolId, null) : [],
+      this.db.fns.get_worker_pool_error_stats_daily(workerPoolId || null, queryFrom ?? null, queryTo ?? null),
+      skipHourly
+        ? Promise.resolve([])
+        : this.db.fns.get_worker_pool_error_stats_hourly(workerPoolId || null, queryFrom ?? null, queryTo ?? null),
+      this.db.fns.get_worker_pool_error_titles_2(workerPoolId || null, queryFrom ?? null, queryTo ?? null),
+      this.db.fns.get_worker_pool_error_codes_2(workerPoolId || null, queryFrom ?? null, queryTo ?? null),
+      this.db.fns.get_worker_pool_error_worker_pools_2(workerPoolId || null, queryFrom ?? null, queryTo ?? null),
+      workerPoolId
+        ? this.db.fns.get_worker_pool_error_launch_configs_2(workerPoolId, queryFrom ?? null, queryTo ?? null)
+        : [],
     ]);
 
     for (const row of daily) {

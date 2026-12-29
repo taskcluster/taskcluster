@@ -1,15 +1,15 @@
 import semver from 'semver';
+import { clientShellArchive, loadPlatforms } from '../utils/platforms.js';
 import { fatal, withRetry } from './retry.js';
 
 const TAP = { owner: 'taskcluster', repo: 'homebrew-tap', path: 'Casks/taskcluster.rb' };
 
-// The platforms goreleaser writes into the cask (.goreleaser.yaml homebrew_casks).
-const CASK_PLATFORMS = ['darwin-amd64', 'darwin-arm64', 'linux-amd64', 'linux-arm64'];
-
-export const expectedCaskUrls = tag =>
-  CASK_PLATFORMS.map(
-    p => `https://github.com/taskcluster/taskcluster/releases/download/${tag}/taskcluster-${p}.tar.gz`
-  );
+// goreleaser writes the darwin and linux client-shell archives into the cask
+// (.goreleaser.yaml homebrew_casks).
+export const expectedCaskUrls = (tag, platforms = loadPlatforms()) =>
+  platforms.goBinaries
+    .filter(p => p.os === 'darwin' || p.os === 'linux')
+    .map(p => `https://github.com/taskcluster/taskcluster/releases/download/${tag}/${clientShellArchive(p)}`);
 
 export const caskUrls = cask => [...cask.matchAll(/url "([^"]+)"/g)].map(m => m[1]);
 

@@ -4,18 +4,18 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/taskcluster/taskcluster/v119/tools/worker-runner/cfg"
-	"github.com/taskcluster/taskcluster/v119/tools/worker-runner/errorreport"
-	"github.com/taskcluster/taskcluster/v119/tools/worker-runner/exit"
-	"github.com/taskcluster/taskcluster/v119/tools/worker-runner/files"
-	"github.com/taskcluster/taskcluster/v119/tools/worker-runner/logging"
-	loggingProtocol "github.com/taskcluster/taskcluster/v119/tools/worker-runner/logging/protocol"
-	"github.com/taskcluster/taskcluster/v119/tools/worker-runner/provider"
-	"github.com/taskcluster/taskcluster/v119/tools/worker-runner/registration"
-	"github.com/taskcluster/taskcluster/v119/tools/worker-runner/run"
-	"github.com/taskcluster/taskcluster/v119/tools/worker-runner/secrets"
-	"github.com/taskcluster/taskcluster/v119/tools/worker-runner/worker"
-	"github.com/taskcluster/taskcluster/v119/tools/workerproto"
+	"github.com/taskcluster/taskcluster/v121/tools/worker-runner/cfg"
+	"github.com/taskcluster/taskcluster/v121/tools/worker-runner/errorreport"
+	"github.com/taskcluster/taskcluster/v121/tools/worker-runner/exit"
+	"github.com/taskcluster/taskcluster/v121/tools/worker-runner/files"
+	"github.com/taskcluster/taskcluster/v121/tools/worker-runner/logging"
+	loggingProtocol "github.com/taskcluster/taskcluster/v121/tools/worker-runner/logging/protocol"
+	"github.com/taskcluster/taskcluster/v121/tools/worker-runner/provider"
+	"github.com/taskcluster/taskcluster/v121/tools/worker-runner/registration"
+	"github.com/taskcluster/taskcluster/v121/tools/worker-runner/run"
+	"github.com/taskcluster/taskcluster/v121/tools/worker-runner/secrets"
+	"github.com/taskcluster/taskcluster/v121/tools/worker-runner/worker"
+	"github.com/taskcluster/taskcluster/v121/tools/workerproto"
 )
 
 // Run the worker.  This embodies the execution of the start-worker command.
@@ -124,22 +124,10 @@ func Run(configFile string) (state run.State, err error) {
 		}
 	}
 
-	// cache the state if we might end up restarting
-
-	if !runCached && runnercfg.CacheOverRestarts != "" {
-		err = state.WriteCacheFile(runnercfg.CacheOverRestarts)
-		if err != nil {
-			return
-		}
-	}
-
-	// extract files
+	// extract files, then cache the state if we might end up restarting
 
 	if !runCached {
-		log.Printf("Writing files")
-		state.Lock()
-		err = files.ExtractAll(state.Files)
-		state.Unlock()
+		err = extractFilesAndCache(&state, runnercfg.CacheOverRestarts)
 		if err != nil {
 			return
 		}
@@ -206,4 +194,22 @@ func Run(configFile string) (state run.State, err error) {
 	}
 
 	return
+}
+
+// extractFilesAndCache writes the run's files, and then, if cacheFile is set,
+// caches the state. The cache is only written once the files are in place,
+// since a run started from the cache doesn't write them again.
+func extractFilesAndCache(state *run.State, cacheFile string) error {
+	log.Printf("Writing files")
+	state.Lock()
+	defer state.Unlock()
+	err := files.ExtractAll(state.Files)
+	if err != nil {
+		return err
+	}
+
+	if cacheFile != "" {
+		return state.WriteCacheFile(cacheFile)
+	}
+	return nil
 }

@@ -74,20 +74,22 @@ func connectWithRetry(socketPath string, timeout time.Duration) (net.Conn, error
 	ticker := time.NewTicker(500 * time.Millisecond)
 	defer ticker.Stop()
 
+	// Try straight away, then on every tick. The launch agent is normally
+	// already listening, so waiting for the first tick would delay every
+	// command by half a second.
 	for {
-		select {
-		case <-ctx.Done():
-			return nil, fmt.Errorf("timeout reached waiting for launch agent socket: %w", ctx.Err())
-		case <-ticker.C:
-			if _, err := os.Stat(socketPath); errors.Is(err, os.ErrNotExist) {
-				// Socket file not yet present — skip connection attempt
-				continue
-			}
+		// Skip the connection attempt if the socket file isn't present yet.
+		if _, err := os.Stat(socketPath); !errors.Is(err, os.ErrNotExist) {
 			conn, err := net.Dial("unix", socketPath)
 			if err == nil {
 				return conn, nil // success!
 			}
 			log.Print(err)
+		}
+		select {
+		case <-ctx.Done():
+			return nil, fmt.Errorf("timeout reached waiting for launch agent socket: %w", ctx.Err())
+		case <-ticker.C:
 		}
 	}
 }
@@ -127,6 +129,11 @@ func (c *Command) Start() error {
 	// desktop => no launch agent) don't send it to the launch agent...
 	if c.shouldNotUseAgent() {
 		return c.Cmd.Start()
+	}
+
+	// As exec.Cmd.Start does, fail if the program could not be found.
+	if c.Err != nil {
+		return c.Err
 	}
 
 	request := CommandRequest{

@@ -36,7 +36,8 @@ def bare_docker_worker(config, job, taskdesc):
             "git fetch {} {} && ".format(params["head_repository"], params["head_rev"]),
             "git checkout -f {} && ".format(params["head_rev"]),
             "git reset --hard {} && ".format(params["head_rev"]),
-            "git clean -fd && ",
+            # Cached node_modules may link to a different pnpm store across trust levels.
+            "git clean -fdx && ",
         ])
     if run.get("install"):
         command.append(run.get("install").format(**params) + " && ")

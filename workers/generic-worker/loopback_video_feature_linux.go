@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/taskcluster/taskcluster/v119/internal/scopes"
-	"github.com/taskcluster/taskcluster/v119/workers/generic-worker/host"
+	"github.com/taskcluster/taskcluster/v121/internal/scopes"
+	"github.com/taskcluster/taskcluster/v121/workers/generic-worker/host"
 )
 
 type LoopbackVideoFeature struct {
