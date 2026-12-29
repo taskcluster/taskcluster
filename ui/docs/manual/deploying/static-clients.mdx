@@ -36,6 +36,45 @@ An access token must be a random string from 22 to 66 characters in length.
 An access token is required for each Taskcluster service, as well as one for `static/taskcluster/root`, which is an account with `*` scope, used for bootstrapping administration of a deployment.
 The Auth service will fail to start up if `STATIC_CLIENTS` is missing any `static/taskcluster/...` clients, or if it contains unrecognized clients.
 
+## Rotating AccessTokens
+
+A static client can have other access tokens that the Auth service accepts alongside `accessToken`, so that its token can be replaced without an outage:
+
+```json
+{"clientId": "static/taskcluster/index", "accessToken": "<new secret>", "additionalAccessTokens": ["<old secret>"]}
+```
+
+Each entry in `additionalAccessTokens` has the same length limits as `accessToken`, and must be different from it and from the other entries.
+
+<Warning>
+If a token may have leaked, do not use this procedure.
+Replace `accessToken` without setting `additionalAccessTokens`, which invalidates the old token and everything signed with it as soon as every Auth service pod has restarted.
+</Warning>
+
+To rotate a token:
+
+1. Make sure that every Auth service pod runs a Taskcluster version that supports `additionalAccessTokens`.
+   Earlier versions ignore it, so the next step would revoke the old token immediately.
+1. In `STATIC_CLIENTS`, set `accessToken` to the new token and `additionalAccessTokens` to a list containing the old one.
+   Wait until every Auth service pod has restarted.
+1. Configure the client itself to use the new token.
+   For a Taskcluster service, wait until all of its deployments have restarted and any cron jobs already in progress have finished.
+1. Wait for everything signed with the old token to expire.
+   From the time the old token was last used for signing, this takes 5 minutes (the Auth service's allowance for clock skew) plus:
+   * `static/taskcluster/queue`: 24 hours, for artifact uploads
+   * `static/taskcluster/worker-manager`: the largest `reregistrationTimeout` of any running worker (96 hours by default, up to 30 days)
+   * `static/taskcluster/web-server`: 15 minutes
+   * `static/taskcluster/index`: 15 minutes, for signed artifact URLs
+   * other Taskcluster services: nothing, as they do not issue credentials or signed URLs
+   * `static/taskcluster/root` and your own static clients: up to 31 days after their start time for temporary credentials.
+     Signed URLs created directly with a static client's token have no maximum lifetime.
+1. Remove `additionalAccessTokens` from `STATIC_CLIENTS`, and wait until every Auth service pod has restarted.
+
+To roll back after the client has started using the new token, swap the two tokens rather than restoring the original configuration, so that both are still accepted.
+
+The Auth service's `auth_additional_token_total` metric and `auth.additional-token-used` log messages show which static clients' additional tokens are still in use.
+They cannot show that a token is no longer needed, as an unexpired credential might not have been used recently, so always wait for the full time above.
+
 ## Changes when Upgrading
 
 When a service is added or removed from Taskcluster, the change is considered major.

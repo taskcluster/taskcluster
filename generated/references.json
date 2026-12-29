@@ -27592,6 +27592,19 @@
       "$schema": "/schemas/common/metrics-reference-v0.json#",
       "metrics": [
         {
+          "description": "Total number of successful authentication attempts signed with one of the `additionalAccessTokens` of a static client",
+          "labels": {
+            "clientId": "Static client ID whose additional access token was used",
+            "scheme": "Authentication scheme (hawk, bewit)"
+          },
+          "name": "auth_additional_token_total",
+          "registers": [
+            "default"
+          ],
+          "title": "Total number of successful authentication attempts using an additional access token",
+          "type": "counter"
+        },
+        {
           "description": "Total number of failed authentication attempts",
           "labels": {
             "reason": "Failure reason category",
@@ -27693,6 +27706,19 @@
       "$schema": "/schemas/common/logs-reference-v0.json#",
       "serviceName": "auth",
       "types": [
+        {
+          "description": "A request was authenticated with one of the `additionalAccessTokens` of a static client.",
+          "fields": {
+            "clientId": "The clientId of the request, which differs from staticClientId for named temporary credentials.",
+            "scheme": "Authentication scheme (hawk, bewit)",
+            "staticClientId": "The static client whose additional access token was used."
+          },
+          "level": "info",
+          "name": "additionalTokenUsed",
+          "title": "Additional Access Token Used",
+          "type": "auth.additional-token-used",
+          "version": 1
+        },
         {
           "description": "A timer and audit for express API endpoints.\nYou can combine this with auth audit logs to get\na complete picture of what was authorized when.\n\nHere, anything that is not public should have authenticated\nand if it authenticated, we will tell the clientId here. Given\nthat, it is not necessarily true that the endpoint was\n_authorized_. You can tell that by the statusCode.",
           "fields": {

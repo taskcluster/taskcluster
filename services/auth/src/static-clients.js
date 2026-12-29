@@ -8,13 +8,36 @@ import { UNIQUE_VIOLATION } from '@taskcluster/lib-postgres';
 const __dirname = new URL('.', import.meta.url).pathname;
 
 /**
+ * Get a Map from the clientId of each configured static client to the access
+ * tokens accepted for it: its `accessToken`, then any `additionalAccessTokens`.
+ * If a clientId is repeated, the first entry wins, as in `syncStaticClients`.
+ */
+export const getStaticAccessTokens = clients =>
+  new Map(
+    clients
+      .toReversed()
+      .map(({ clientId, accessToken, additionalAccessTokens = [] }) => [
+        clientId,
+        [accessToken, ...additionalAccessTokens],
+      ])
+  );
+
+const validateAccessToken = (name, token) => {
+  assert(typeof token === 'string', `expected ${name} to be a string`);
+  assert(token.length >= 22, `${name} must have at least 22 chars`);
+  assert(token.length <= 66, `${name} must have at most 66 chars`);
+};
+
+/**
  * Ensure static clients exist and remove all clients prefixed 'static/', if not
  * in the clients given here.
  *
  * Each client is given by an object:
- *         {clientId, accessToken, description, scopes}
+ *         {clientId, accessToken, additionalAccessTokens, description, scopes}
  * , where description will be amended with a section explaining that this
- * client is static and can't be modified at runtime.
+ * client is static and can't be modified at runtime. The optional
+ * `additionalAccessTokens` are validated here, but only `accessToken` is written
+ * to the database.
  */
 export const syncStaticClients = async (db, clients = []) => {
   const staticScopes = JSON.parse(await fs.readFile(path.join(__dirname, 'static-scopes.json'), 'utf8'));
@@ -23,9 +46,18 @@ export const syncStaticClients = async (db, clients = []) => {
   assert(Array.isArray(clients), 'Expected clients to be am array');
   for (const client of clients) {
     assert(typeof client.clientId === 'string', 'expected clientId to be a string');
-    assert(typeof client.accessToken === 'string', 'expected accessToken to be a string');
-    assert(client.accessToken.length >= 22, 'accessToken must have at least 22 chars');
-    assert(client.accessToken.length <= 66, 'accessToken must have at most 66 chars');
+    validateAccessToken('accessToken', client.accessToken);
+    if (client.additionalAccessTokens !== undefined) {
+      assert(Array.isArray(client.additionalAccessTokens), 'expected additionalAccessTokens to be an array');
+      for (const token of client.additionalAccessTokens) {
+        validateAccessToken('additionalAccessTokens entry', token);
+      }
+      const accessTokens = [client.accessToken, ...client.additionalAccessTokens];
+      assert(
+        new Set(accessTokens).size === accessTokens.length,
+        'additionalAccessTokens must not contain duplicates or accessToken'
+      );
+    }
     assert(client.clientId.startsWith('static/'), 'static clients must have clientId = "static/..."');
     if (client.clientId.startsWith('static/taskcluster')) {
       assert(!client.scopes, 'scopes are not allowed in configuration for static/taskcluster clients');

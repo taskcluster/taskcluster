@@ -77,13 +77,25 @@ const parseExt = ext => {
 /**
  * Limit the client scopes and possibly use temporary keys.
  *
- * Takes a client object on the form: `{clientId, accessToken, scopes}`,
- * applies scope restrictions, certificate validation and returns a clone if
- * modified (otherwise it returns the original).
+ * Applies scope restrictions and certificate validation to the issuing client's
+ * scopes and expiry, and returns `{scopes, expires, accessToken, tokenIndex}`.
+ *
+ * `accessTokens` are the tokens accepted for the issuing client. A certificate
+ * identifies the one that signed it; without a certificate, the token at
+ * `tokenIndex` is used.
  */
-const limitClientWithExt = (credentialName, issuingClientId, accessToken, scopes, expires, ext, expandScopes) => {
+const limitClientWithExt = (
+  credentialName,
+  issuingClientId,
+  accessTokens,
+  tokenIndex,
+  scopes,
+  expires,
+  ext,
+  expandScopes
+) => {
   const issuingScopes = scopes;
-  const res = { scopes, expires, accessToken };
+  const res = { scopes, expires, accessToken: accessTokens[tokenIndex], tokenIndex };
 
   // Handle certificates
   if (ext.certificate) {
@@ -163,14 +175,18 @@ const limitClientWithExt = (credentialName, issuingClientId, accessToken, scopes
     sigContent.push(`expiry:${cert.expiry}`);
     sigContent.push('scopes:');
     sigContent = sigContent.concat(cert.scopes);
-    const signature = crypto.createHmac('sha256', accessToken).update(sigContent.join('\n')).digest('base64');
+    sigContent = sigContent.join('\n');
 
-    // Validate signature
-    if (
-      typeof cert.signature !== 'string' ||
-      Buffer.byteLength(cert.signature) !== Buffer.byteLength(signature) ||
-      !crypto.timingSafeEqual(Buffer.from(cert.signature), Buffer.from(signature))
-    ) {
+    // Validate signature, finding the token that produced it
+    res.tokenIndex = accessTokens.findIndex(token => {
+      const signature = crypto.createHmac('sha256', token).update(sigContent).digest('base64');
+      return (
+        typeof cert.signature === 'string' &&
+        Buffer.byteLength(cert.signature) === Buffer.byteLength(signature) &&
+        crypto.timingSafeEqual(Buffer.from(cert.signature), Buffer.from(signature))
+      );
+    });
+    if (res.tokenIndex === -1) {
       if (cert.issuer) {
         throw new Error('ext.certificate.signature is not valid, or wrong clientId provided');
       } else {
@@ -180,7 +196,7 @@ const limitClientWithExt = (credentialName, issuingClientId, accessToken, scopes
 
     // Regenerate temporary key
     const temporaryKey = crypto
-      .createHmac('sha256', accessToken)
+      .createHmac('sha256', accessTokens[res.tokenIndex])
       .update(cert.seed)
       .digest('base64')
       .replace(/\+/g, '-') // Replace + with - (see RFC 4648, sec. 5)
@@ -246,6 +262,7 @@ const limitClientWithExt = (credentialName, issuingClientId, accessToken, scopes
  * {
  *    clientLoader:   async (clientId) => {clientId, expires, accessToken, scopes},
  *    expandScopes:   (scopes) => scopes,
+ *    staticAccessTokens: // Map from static clientId to its accepted access tokens
  *    monitor:        // an instance of @taskcluster/lib-monitor
  * }
  *
@@ -261,6 +278,9 @@ const limitClientWithExt = (credentialName, issuingClientId, accessToken, scopes
  * It is assumed that clients from `clientLoader` are returned with scopes
  * fully expanded.
  *
+ * Clients in `staticAccessTokens` are validated against those tokens instead of
+ * the `accessToken` from `clientLoader`.
+ *
  * The method returned by this function works as `signatureValidator` for
  * `remoteAuthentication`.
  */
@@ -273,8 +293,9 @@ const createSignatureValidator = options => {
   }
   assert(options.expandScopes instanceof Function, 'options.expandScopes must be a function');
   assert(options.monitor, 'options.monitor must be provided');
+  const staticAccessTokens = options.staticAccessTokens || new Map();
 
-  const loadCredentials = async (clientId, ext) => {
+  const loadCredentials = async (clientId, ext, tokenIndex) => {
     // We may have two clientIds here: the credentialName (the one the caller
     // sent in the Hawk Authorization header) and the issuingClientId (the one
     // that signed the temporary credentials).
@@ -298,12 +319,18 @@ const createSignatureValidator = options => {
     let accessToken, scopes, expires;
     ({ clientId, expires, accessToken, scopes } = await options.clientLoader(issuingClientId));
 
+    const accessTokens = staticAccessTokens.get(issuingClientId) || [accessToken];
+    accessToken = accessTokens[tokenIndex];
+    // a certificate identifies the token that signed it, so there is nothing to retry
+    const hasNextToken = !ext?.certificate && tokenIndex + 1 < accessTokens.length;
+
     // apply restrictions based on the ext field
     if (ext) {
-      ({ scopes, expires, accessToken } = limitClientWithExt(
+      ({ scopes, expires, accessToken, tokenIndex } = limitClientWithExt(
         credentialName,
         issuingClientId,
-        accessToken,
+        accessTokens,
+        tokenIndex,
         scopes,
         expires,
         ext,
@@ -323,7 +350,24 @@ const createSignatureValidator = options => {
       clientId: credentialName,
       expires: expires,
       scopes: scopes,
+      issuingClientId,
+      usedAdditionalToken: tokenIndex > 0,
+      hasNextToken,
     };
+  };
+
+  // Call `authenticate` with each accepted token in turn, until the MAC matches.
+  // Any other error means that the MAC did match, or that no token could.
+  const tryAccessTokens = async authenticate => {
+    for (let tokenIndex = 0; ; tokenIndex++) {
+      try {
+        return await authenticate(tokenIndex);
+      } catch (err) {
+        if (err.message !== 'Bad mac' || !err.credentials?.hasNextToken) {
+          throw err;
+        }
+      }
+    }
   };
 
   return async req => {
@@ -332,38 +376,40 @@ const createSignatureValidator = options => {
     try {
       if (req.authorization) {
         scheme = 'hawk';
-        authResult = await hawk.server.authenticate(
-          {
-            method: req.method.toUpperCase(),
-            url: req.resource,
-            host: req.host,
-            port: req.port,
-            authorization: req.authorization,
-          },
-          async clientId => {
-            let ext;
+        authResult = await tryAccessTokens(tokenIndex =>
+          hawk.server.authenticate(
+            {
+              method: req.method.toUpperCase(),
+              url: req.resource,
+              host: req.host,
+              port: req.port,
+              authorization: req.authorization,
+            },
+            async clientId => {
+              let ext;
 
-            // Parse authorization header for ext
-            const attrs = hawk.utils.parseAuthorizationHeader(req.authorization);
-            // Extra ext
-            if (!(attrs instanceof Error)) {
-              ext = attrs.ext;
+              // Parse authorization header for ext
+              const attrs = hawk.utils.parseAuthorizationHeader(req.authorization);
+              // Extra ext
+              if (!(attrs instanceof Error)) {
+                ext = attrs.ext;
+              }
+
+              // Get credentials with ext
+              return loadCredentials(clientId, ext, tokenIndex);
+            },
+            {
+              // Not sure if JSON stringify is not deterministic by specification.
+              // I suspect not, so we'll postpone this till we're sure we want to do
+              // payload validation and how we want to do it.
+              //payload:      JSON.stringify(req.body),
+
+              // We found that clients often have time skew (particularly on OSX)
+              // since all our services require https we hardcode the allowed skew
+              // to a very high number (15 min) similar to AWS.
+              timestampSkewSec: 15 * 60,
             }
-
-            // Get credentials with ext
-            return loadCredentials(clientId, ext);
-          },
-          {
-            // Not sure if JSON stringify is not deterministic by specification.
-            // I suspect not, so we'll postpone this till we're sure we want to do
-            // payload validation and how we want to do it.
-            //payload:      JSON.stringify(req.body),
-
-            // We found that clients often have time skew (particularly on OSX)
-            // since all our services require https we hardcode the allowed skew
-            // to a very high number (15 min) similar to AWS.
-            timestampSkewSec: 15 * 60,
-          }
+          )
         );
 
         credentials = authResult.credentials;
@@ -372,41 +418,43 @@ const createSignatureValidator = options => {
         // using regex because query parsing is disabled
         scheme = 'bewit';
         // Bewit present
-        authResult = await hawk.uri.authenticate(
-          {
-            method: req.method.toUpperCase(),
-            url: req.resource,
-            host: req.host,
-            port: req.port,
-          },
-          async clientId => {
-            let ext;
+        authResult = await tryAccessTokens(tokenIndex =>
+          hawk.uri.authenticate(
+            {
+              method: req.method.toUpperCase(),
+              url: req.resource,
+              host: req.host,
+              port: req.port,
+            },
+            async clientId => {
+              let ext;
 
-            // Get bewit string (stolen from hawk)
-            const parts = req.resource.match(/^(\/.*)([?&])bewit=([^&$]*)(?:&(.+))?$/);
+              // Get bewit string (stolen from hawk)
+              const parts = req.resource.match(/^(\/.*)([?&])bewit=([^&$]*)(?:&(.+))?$/);
 
-            let bewitString;
-            try {
-              if (!/^[\w-]*$/.test(parts[3])) {
-                throw new Error('invalid character in bewit');
+              let bewitString;
+              try {
+                if (!/^[\w-]*$/.test(parts[3])) {
+                  throw new Error('invalid character in bewit');
+                }
+                bewitString = Buffer.from(parts[3], 'base64').toString('binary');
+              } catch (err) {
+                bewitString = err;
               }
-              bewitString = Buffer.from(parts[3], 'base64').toString('binary');
-            } catch (err) {
-              bewitString = err;
-            }
 
-            if (!(bewitString instanceof Error)) {
-              // Split string as hawk does it
-              const parts = bewitString.split('\\');
-              if (parts.length === 4 && parts[3]) {
-                ext = parts[3];
+              if (!(bewitString instanceof Error)) {
+                // Split string as hawk does it
+                const parts = bewitString.split('\\');
+                if (parts.length === 4 && parts[3]) {
+                  ext = parts[3];
+                }
               }
-            }
 
-            // Get credentials with ext
-            return loadCredentials(clientId, ext);
-          },
-          {}
+              // Get credentials with ext
+              return loadCredentials(clientId, ext, tokenIndex);
+            },
+            {}
+          )
         );
 
         credentials = authResult.credentials;
@@ -433,6 +481,18 @@ const createSignatureValidator = options => {
           clientId: normalizeClientId(credentials.clientId),
           scheme,
         });
+
+        if (credentials.usedAdditionalToken) {
+          options.monitor.metric.authAdditionalTokenTotal(1, {
+            clientId: credentials.issuingClientId,
+            scheme,
+          });
+          options.monitor.log.additionalTokenUsed({
+            staticClientId: credentials.issuingClientId,
+            clientId: credentials.clientId,
+            scheme,
+          });
+        }
       }
 
       if (attributes?.hash) {

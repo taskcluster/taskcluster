@@ -9,6 +9,7 @@ defaults:
     # modified or deleted at runtime. Useful for granting clientIds to other
     # services and boostrapping with a root client.
     # Each entry must have: clientId, accessToken, description, scopes
+    # and may have additionalAccessTokens, a list of other tokens to accept
     # where clientId MUST start with 'static/', by convention these namespaced:
     #    static/<project>/<name>
     staticClients: !env:json:secret STATIC_CLIENTS
