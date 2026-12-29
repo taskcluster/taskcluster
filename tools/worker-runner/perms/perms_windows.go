@@ -3,6 +3,7 @@
 package perms
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 
@@ -20,7 +21,7 @@ func WritePrivateFile(filename string, content []byte) error {
 		panic("empty filename passed to WritePrivateFile")
 	}
 
-	if err := replaceWithPrivateFile(filename, content, false); err != nil {
+	if err := replaceWithPrivateFile(filename, bytes.NewReader(content), false); err != nil {
 		return err
 	}
 
@@ -70,7 +71,7 @@ func makePrivateToOwner(filename string) (err error) {
 
 	// use all of that to set the owner, group, and dacl for the file.
 	err = windows.SetNamedSecurityInfo(
-		filename,
+		longPath(filename),
 		windows.SE_FILE_OBJECT,
 		windows.OWNER_SECURITY_INFORMATION|
 			windows.GROUP_SECURITY_INFORMATION|
@@ -94,7 +95,7 @@ func verifyPrivateToOwner(filename string) (err error) {
 	// will be verified in its SDDL form, while the owner and group are
 	// checked directly.
 	si, err := windows.GetNamedSecurityInfo(
-		filename,
+		longPath(filename),
 		windows.SE_FILE_OBJECT,
 		windows.DACL_SECURITY_INFORMATION)
 	if err != nil {
@@ -106,7 +107,7 @@ func verifyPrivateToOwner(filename string) (err error) {
 	}
 
 	si, err = windows.GetNamedSecurityInfo(
-		filename,
+		longPath(filename),
 		windows.SE_FILE_OBJECT,
 		windows.OWNER_SECURITY_INFORMATION|windows.GROUP_SECURITY_INFORMATION)
 	if err != nil {
@@ -165,7 +166,7 @@ func MakeFilePrivate(filename string) (bool, error) {
 
 	// Refuse to take ownership of a file owned by a different user.
 	si, err := windows.GetNamedSecurityInfo(
-		filename,
+		longPath(filename),
 		windows.SE_FILE_OBJECT,
 		windows.OWNER_SECURITY_INFORMATION)
 	if err != nil {

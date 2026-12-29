@@ -1,13 +1,13 @@
 {
   "name": "taskcluster",
-  "version": "120.0.0",
+  "version": "120.0.1",
   "private": true,
   "engine-strict": true,
   "type": "module",
   "engines": {
     "node": "26.15.1"
   },
-  "packageManager": "pnpm@12.29.0+sha512.deae9ae2928a517c74b622f46829a861265c024d8a26f0900d551a894f026951b8c3a8bfa09cccda152d354adae29fdea33667f67ad6b19c079450a5239a2871",
+  "packageManager": "pnpm@12.30.1",
   "dependencies": {
     "@aws-sdk/client-ec2": "^3.1187.0",
     "@aws-sdk/client-s3": "catalog:",
@@ -78,7 +78,7 @@
     "matrix-js-sdk": "^41.8.0",
     "memorystore": "^1.6.8",
     "netmask": "^2.1.2",
-    "node-forge": "^1.4.4",
+    "node-forge": "^1.5.0",
     "nodemailer": "^10.6.6",
     "oauth2orize": "^1.11.0",
     "p-queue": "^10.0.0",

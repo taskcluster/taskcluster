@@ -3,6 +3,7 @@
 package perms
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"syscall"
@@ -16,7 +17,7 @@ func WritePrivateFile(filename string, content []byte) error {
 		panic("empty filename passed to WritePrivateFile")
 	}
 
-	if err := replaceWithPrivateFile(filename, content, false); err != nil {
+	if err := replaceWithPrivateFile(filename, bytes.NewReader(content), false); err != nil {
 		return err
 	}
 

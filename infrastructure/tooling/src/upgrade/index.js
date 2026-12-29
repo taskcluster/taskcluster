@@ -56,8 +56,6 @@ const normalizeVersion = ({ version, label, prefix = '', stripPrefix = /^v/ }) =
 
 export const normalizeNodeVersion = version => normalizeVersion({ version, label: 'Node.js' });
 
-export const normalizeCorepackVersion = version => normalizeVersion({ version, label: 'corepack' });
-
 export const normalizeGoVersion = version =>
   normalizeVersion({
     version,
@@ -76,14 +74,7 @@ export const normalizeToolVersion = version => {
 
 const runtimeChangelogHeader = 'audience: general\nlevel: patch\n---\n';
 
-export const nodeChangelogBody = ({ targetNode, targetCorepack, corepackChanged }) => {
-  const corepackSuffix = corepackChanged ? ` and corepack v${targetCorepack}` : '';
-
-  return `${runtimeChangelogHeader}Upgrades to Node.js v${targetNode}${corepackSuffix}.\n`;
-};
-
-export const corepackChangelogBody = targetCorepack =>
-  `${runtimeChangelogHeader}Upgrades to corepack v${targetCorepack}.\n`;
+export const nodeChangelogBody = ({ targetNode }) => `${runtimeChangelogHeader}Upgrades to Node.js v${targetNode}.\n`;
 
 export const goChangelogBody = ({ targetGo, targetGolangciLint, golangciLintChanged }) => {
   const golangciLintSuffix = golangciLintChanged ? ` and golangci-lint v${targetGolangciLint}` : '';
@@ -96,10 +87,6 @@ export const golangciLintChangelogBody = targetGolangciLint =>
 
 const currentNodeVersion = async () => {
   return (await readRepoJSON('package.json')).engines.node;
-};
-
-const currentCorepackVersion = async () => {
-  return (await readRepoFile('.corepack-version')).trim();
 };
 
 const currentGoVersion = async () => {
@@ -124,24 +111,6 @@ export const resolveNodeVersion = async spec => {
     return await latestNodeLtsRelease();
   }
   return normalizeNodeVersion(spec);
-};
-
-export const resolveCorepackVersion = async ({ spec, currentNode, targetNode }) => {
-  switch (spec) {
-    case 'skip':
-      return 'skip';
-    case 'auto':
-      if (targetNode === currentNode) {
-        return await currentCorepackVersion();
-      }
-      return await resolveCorepackVersion({ spec: 'latest', currentNode, targetNode });
-    case 'latest': {
-      const { version } = await fetchJSON('https://registry.npmjs.org/corepack/latest');
-      return normalizeCorepackVersion(version);
-    }
-    default:
-      return normalizeCorepackVersion(spec);
-  }
 };
 
 export const resolveGoVersion = async spec => {
@@ -275,23 +244,12 @@ const initialGenerate = async ({ dryRun, label }) => {
 
 export const prepareNodeShell = async options => {
   const currentNode = await currentNodeVersion();
-  const currentCorepack = await currentCorepackVersion();
   const targetNode = await resolveNodeVersion(options.node || 'latest');
-  const targetCorepack = await resolveCorepackVersion({
-    spec: options.corepack || 'auto',
-    currentNode,
-    targetNode,
-  });
   const nodeChanged = targetNode !== currentNode;
-  const corepackChanged = targetCorepack !== 'skip' && targetCorepack !== currentCorepack;
-  const changed = nodeChanged || corepackChanged;
 
-  console.error('Resolved Node.js upgrade targets:');
-  console.error(`  Node.js:  ${currentNode} -> ${targetNode}`);
-  console.error(`  corepack: ${currentCorepack} -> ${targetCorepack}`);
-
-  if (!changed) {
-    console.error('No Node.js or corepack version changes to apply.');
+  console.error(`Node.js: ${currentNode} -> ${targetNode}`);
+  if (!nodeChanged) {
+    console.error('No Node.js version change to apply.');
   } else {
     await confirmDirtyTree({ dryRun: options.dryRun, yes: options.yes });
   }
@@ -299,49 +257,24 @@ export const prepareNodeShell = async options => {
   printShellEnv({
     UPGRADE_NODE_TARGET: targetNode,
     UPGRADE_NODE_CHANGED: nodeChanged ? '1' : '0',
-    // the corepack version to install, even when it is not changing
-    UPGRADE_COREPACK_TARGET: targetCorepack === 'skip' ? currentCorepack : targetCorepack,
-    UPGRADE_COREPACK_CHANGED: corepackChanged ? '1' : '0',
     UPGRADE_DRY_RUN: options.dryRun ? '1' : '0',
   });
 };
 
 export const applyNode = async options => {
   const targetNode = normalizeNodeVersion(options.targetNode);
-  const targetCorepack = normalizeCorepackVersion(options.targetCorepack);
   const dryRun = Boolean(options.dryRun);
-  const nodeChanged = Boolean(options.nodeChanged);
-  const corepackChanged = Boolean(options.corepackChanged);
 
-  if (nodeChanged) {
-    await writeNodeVersion({ version: targetNode, dryRun });
-  }
-
-  if (corepackChanged) {
-    await writeTextFile({ file: '.corepack-version', value: targetCorepack, dryRun });
-  }
-
-  if (nodeChanged) {
-    await initialGenerate({ dryRun, label: 'Node.js' });
-    await run('pnpm', ['install'], { dryRun });
-  }
+  await writeNodeVersion({ version: targetNode, dryRun });
+  await initialGenerate({ dryRun, label: 'Node.js' });
+  await run('pnpm', ['install'], { dryRun });
   await run('pnpm', ['generate'], { dryRun });
-
-  if (nodeChanged) {
-    await writeChangelog({
-      file: `changelog/node-${targetNode}.md`,
-      body: nodeChangelogBody({ targetNode, targetCorepack, corepackChanged }),
-      dryRun,
-    });
-  } else if (corepackChanged) {
-    await writeChangelog({
-      file: `changelog/corepack-${targetCorepack}.md`,
-      body: corepackChangelogBody(targetCorepack),
-      dryRun,
-    });
-  }
-
-  printCompletion(nodeChanged ? 'Node.js' : 'corepack');
+  await writeChangelog({
+    file: `changelog/node-${targetNode}.md`,
+    body: nodeChangelogBody({ targetNode }),
+    dryRun,
+  });
+  printCompletion('Node.js');
 };
 
 export const prepareGoShell = async options => {

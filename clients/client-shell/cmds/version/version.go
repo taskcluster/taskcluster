@@ -44,7 +44,7 @@ var (
 
 	// VersionNumber is a formatted string with the version information. This is
 	// filled in by `pnpm release`
-	VersionNumber = "120.0.0"
+	VersionNumber = "120.0.1"
 )
 
 var (

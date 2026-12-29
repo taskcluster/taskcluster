@@ -123,3 +123,9 @@ export const readRepoYAML = async filename => {
 export const writeRepoYAML = async (filename, data, yamlOpts = {}) => {
   return await writeFile(filename, yaml.dump(data, { ...yamlOpts, lineWidth: -1 }), { encoding: 'utf8' });
 };
+
+// pnpm stores the package manager in the first YAML document, before project dependencies.
+export const readPnpmLockVersion = async filename => {
+  const [settings] = (await readRepoFile(filename)).split('\n---\n', 1);
+  return yaml.load(settings).importers['.'].packageManagerDependencies?.pnpm?.version;
+};

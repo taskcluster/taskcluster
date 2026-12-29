@@ -132,7 +132,7 @@ func putURLUpload(httpBackoffClient *httpbackoff.Client, uploadMethod SelectedUp
 	httpCall := func() (putResp *http.Response, tempError error, permError error) {
 		// Explicitly seek to start here, rather than only after a temp error,
 		// since not all temporary errors are caught by this code (e.g. status
-		// codes 500-599 are handled by httpbackoff library implicitly).
+		// codes 429 and 500-599 are handled by httpbackoff library implicitly).
 		_, permError = readSeeker.Seek(0, io.SeekStart)
 		if permError != nil {
 			// not being able to seek to start is a problem that is unlikely to

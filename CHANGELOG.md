@@ -3,6 +3,47 @@
 <!-- `yarn release` will insert the existing changelog snippets here: -->
 <!-- NEXT RELEASE HERE -->
 
+## v120.0.1
+
+### WORKER-DEPLOYERS
+
+▶ [patch]
+Generic Worker (macOS multiuser, with `headlessTasks: false`): each task command now starts up to 500ms sooner. The worker used to wait half a second before its first attempt to connect to the task user's launch agent.
+
+### ADMINS
+
+▶ [patch] [#8346](https://github.com/taskcluster/taskcluster/issues/8346)
+worker-manager now emits distinct, non-overlapping lifecycle durations: `runningDuration`
+(registered → removal requested, or registered → stopped when no removal was observed) on
+both the worker-removed and worker-stopped log events, and a new `deprovisionDuration`
+(removal requested → resources observed gone) on worker-stopped. This preserves the real
+deprovisioning latency between the two terminal events instead of collapsing them to a single
+timestamp.
+
+### USERS
+
+▶ [patch]
+The GitHub service no longer triggers tasks for a `/taskcluster` comment with only whitespace after the keyword on that line. Previously this produced an empty `event.taskcluster_comment` or used the text of a later line as the command
+
+▶ [patch] [#7313](https://github.com/taskcluster/taskcluster/issues/7313)
+Worker pool errors are now recorded, and shown in the UI, when the worker pool has `emailOnError` set and the notification email cannot be sent. Previously such errors were dropped.
+
+### DEVELOPERS
+
+▶ [patch]
+Taskcluster now uses pnpm 12.30.1 directly. If Corepack manages your pnpm command, run `corepack disable pnpm` first. Install pnpm with `npm install -g "pnpm@$(cat .pnpm-version)"` from the repository root. The `upgrade:node` command no longer accepts `--corepack`.
+
+### Automated Package Updates
+
+<details>
+<summary>3 Dependabot updates</summary>
+
+* build(deps): bump http-cache-semantics from 4.2.0 to 4.3.0 (eecd38fd10)
+* build(deps): bump http-cache-semantics in /clients/client (455f8c6315)
+* build(deps): bump quick-lru from 7.3.0 to 8.0.0 (ceeb0d1f33)
+
+</details>
+
 ## v120.0.0
 
 ### GENERAL

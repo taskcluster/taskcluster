@@ -30,7 +30,7 @@ steps:
       #!/usr/bin/env bash
       docker build -t ${_DEPLOY_IMAGE_NAME}:latest --cache-from ${_DEPLOY_IMAGE_NAME}:latest -<<EOF
       FROM node:${_NODE_VERSION}
-      RUN npm install -g corepack@0.37.0
+      RUN npm install -g pnpm@12.30.1
       RUN curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
       RUN curl -LO "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl"
       RUN install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl
@@ -85,7 +85,7 @@ steps:
   - name: node:${_NODE_VERSION}
     args:
       - -c
-      - sleep 10 && npm install -g corepack@0.37.0 && pnpm install --frozen-lockfile && pnpm smoketest
+      - sleep 10 && npm install -g pnpm@12.30.1 && pnpm install --frozen-lockfile && pnpm smoketest
     id: Smoketest
     entrypoint: bash
     env:
