@@ -30,17 +30,28 @@ helper.secrets.mockSuite(suiteName(), ['pulse'], (mock, skipping) => {
   // exchange in the process
   const publishMessage = async () => {
     const conn = await amqplib.connect(connectionString);
-    const chan = await conn.createChannel();
+    const chan = await conn.createConfirmChannel();
     await chan.assertExchange(exchangeName, 'topic');
-    // declare and bind the queue, too, since the consumer has probably
-    // not started up yet
+    // declare and bind the queue, too, so that the message waits there for
+    // the consumer
     await chan.assertQueue(queueName);
     await chan.bindQueue(queueName, exchangeName, '#');
 
+    // the broker silently drops unroutable messages unless they are mandatory;
+    // it returns those before confirming them
+    let returned = false;
+    chan.on('return', () => {
+      returned = true;
+    });
+
     debug('publishing fake message to exchange %s', exchangeName);
-    await chan.publish(exchangeName, routingKey, message);
+    await chan.publish(exchangeName, routingKey, message, { mandatory: true });
+    await chan.waitForConfirms();
     await chan.close();
     await conn.close();
+    if (returned) {
+      throw new Error('message was not routed to the queue');
+    }
     debug('publish complete');
   };
 
@@ -296,6 +307,11 @@ helper.secrets.mockSuite(suiteName(), ['pulse'], (mock, skipping) => {
   });
 
   test('consumer (with failures)', async () => {
+    // Publish before the client starts. If both create the same binding at
+    // once, RabbitMQ can confirm the second bind before the route is live, and
+    // then drops the message.
+    await publishMessage();
+
     const client = new Client({
       credentials,
       retirementDelay: 50,
@@ -304,6 +320,7 @@ helper.secrets.mockSuite(suiteName(), ['pulse'], (mock, skipping) => {
       namespace: 'guest',
     });
 
+    const fakeFailure = new Error('uhoh');
     let failureCount = 0;
     let messageReceived = 0;
 
@@ -316,6 +333,7 @@ helper.secrets.mockSuite(suiteName(), ['pulse'], (mock, skipping) => {
           try {
             const amqp = conn.amqp;
             chan = await amqp.createChannel();
+            chan.on('error', reject);
             await chan.assertExchange(exchangeName, 'topic');
             await chan.assertQueue(queueName);
             await chan.bindQueue(queueName, exchangeName, '#');
@@ -323,10 +341,10 @@ helper.secrets.mockSuite(suiteName(), ['pulse'], (mock, skipping) => {
             // simulate a failure..
             if (++failureCount < 3) {
               debug('fake failure number %s', failureCount);
-              throw new Error('uhoh');
+              throw fakeFailure;
             }
 
-            consumer = chan.consume(queueName, msg => {
+            consumer = await chan.consume(queueName, msg => {
               try {
                 assume(msg.content).to.deeply.equal(message);
                 messageReceived++;
@@ -342,15 +360,16 @@ helper.secrets.mockSuite(suiteName(), ['pulse'], (mock, skipping) => {
             });
           } catch (err) {
             debug('error in connected listener: %s', err);
+            if (err !== fakeFailure) {
+              return reject(err);
+            }
             conn.failed();
           }
         });
-
-        // start publishing the message
-        publishMessage().catch(reject);
       });
 
       assume(messageReceived).to.equal(1);
+      assume(failureCount).to.equal(3);
     } finally {
       await client.stop();
     }
