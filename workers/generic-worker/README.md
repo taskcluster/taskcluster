@@ -503,6 +503,30 @@ Then cd into the source directory, and run:
 
 Note that this will require `sudo` access on Linux.
 
+### Multiuser tests in Docker
+
+The multiuser engine creates OS users, so its tests don't run directly on a
+developer machine. Without a `next-task-user.json`, `go test -tags multiuser .`
+re-runs the tests in a Linux container on your Docker daemon (macOS or Linux
+host; Docker must be running). From the repository root:
+
+```
+pnpm test:generic-worker:docker
+```
+
+This runs the whole suite with `-race`, as CI does, and always uses Docker
+(it sets `GW_TESTS_DOCKER=1`, so a leftover `next-task-user.json` is ignored).
+Extra `go test` flags are passed on, e.g.
+`pnpm test:generic-worker:docker -run 'TestA|TestB' -v`, and running
+`go test -tags multiuser [flags] .` in this directory works too. The `-tags`,
+`-race`, `-ldflags` and `-gcflags` build flags carry over into the container;
+others, such as `-cover` and `-trimpath`, don't.
+
+The image `gw-test-multiuser:<hash>` is built from `Dockerfile.test` on first
+use and rebuilt whenever that file changes; remove old tags with `docker rmi`.
+Tests that need Docker-in-Docker, loopback kernel modules or a non-root worker
+skip themselves in the container.
+
 Most tests run without needing credentials, but some will skip or fail in that circumstance.
 To run all tests, you will need to provide Taskcluster credentials.
 To run the tests against the Firefox-CI deployment of Taskcluster, you will need the [project:taskcluster:generic-worker-tester role](https://firefox-ci-tc.services.mozilla.com/auth/roles/project%3Ataskcluster%3Ageneric-worker-tester).
