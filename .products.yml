@@ -1,4 +1,5 @@
-# The products `pnpm all` and `pnpm build:go` support, by directory. Other
+# The products `pnpm all` and `pnpm build:go` support, by directory. CI runs
+# `pnpm all --host-only` for each of them (taskcluster/kinds/product). Other
 # products still have their own build scripts and CI commands.
 # - binary: the name of the binary built from the directory
 # - platforms: the key in .platforms.yml of the platforms it ships for

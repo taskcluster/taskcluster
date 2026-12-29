@@ -163,9 +163,12 @@ def check_trusted_graph(tasks, graph_name):
         "generic-worker-build/test-multiuser-macos-arm64",
         "generic-worker-build/test-multiuser-ubuntu-24.04-amd64",
         "generic-worker-build/test-multiuser-windows-server-2022-amd64",
+        "product-taskcluster-proxy-darwin-arm64",
+        "product-taskcluster-proxy-linux-amd64",
+        "product-taskcluster-proxy-windows-amd64",
     }
     if missing := sorted(expected_tasks - labels):
-        errors.append("missing generic-worker coverage: " + ", ".join(missing))
+        errors.append("missing CI tasks: " + ", ".join(missing))
     if not missing:
         regular_dependencies = set(tasks["pr-complete"].get("soft_dependencies", []))
         generic_worker_dependencies = set(
@@ -192,6 +195,21 @@ def check_trusted_graph(tasks, graph_name):
     if release_tasks:
         errors.append("pull-request graph schedules release tasks: " + ", ".join(release_tasks))
 
+    if errors:
+        raise RuntimeError(f"Invalid {graph_name} task graph:\n- " + "\n- ".join(errors))
+
+
+def check_product_tasks(tasks, graph_name):
+    """Each product task runs `pnpm all` once, in its own product's directory."""
+    errors = []
+    for label, task in sorted(tasks.items()):
+        if task.get("kind") != "product":
+            continue
+        command = json.dumps(task["task"]["payload"]["command"]).replace("\\\\", "/")
+        ran = re.findall(r'cd [\w./-]*?([\w.-]+)(?: && |", "call )pnpm all --host-only', command)
+        product = re.fullmatch(r"product-(.+)-[a-z]+-[a-z0-9]+", label)[1]
+        if ran != [product]:
+            errors.append(f"{label} runs {ran}, expected only {product}")
     if errors:
         raise RuntimeError(f"Invalid {graph_name} task graph:\n- " + "\n- ".join(errors))
 
@@ -537,6 +555,7 @@ def main():
         check_image_worker_pools(tasks, graph_name, level=1)
         check_package_manager_caches(tasks, graph_name, level=1, trusted=trusted)
         check_no_test_skip(tasks, graph_name)
+        check_product_tasks(tasks, graph_name)
         check_no_release_tasks(tasks, graph_name)
         if trusted:
             check_trusted_graph(tasks, graph_name)
