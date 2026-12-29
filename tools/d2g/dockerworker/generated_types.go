@@ -227,7 +227,30 @@ type (
 	}
 )
 
-func matchOneOfObject(raw map[string]json.RawMessage, required []string, allowed []string, enumStrings map[string][]string) bool {
+func jsonValueKind(raw json.RawMessage) string {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 {
+		return ""
+	}
+	switch trimmed[0] {
+	case '"':
+		return "string"
+	case 't', 'f':
+		return "boolean"
+	case '-', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':
+		return "number"
+	case '{':
+		return "object"
+	case '[':
+		return "array"
+	case 'n':
+		return "null"
+	default:
+		return ""
+	}
+}
+
+func matchOneOfObject(raw map[string]json.RawMessage, required []string, allowed []string, enumStrings map[string][]string, propKinds map[string]string) bool {
 	for _, k := range required {
 		if _, exists := raw[k]; !exists {
 			return false
@@ -240,6 +263,12 @@ func matchOneOfObject(raw map[string]json.RawMessage, required []string, allowed
 		}
 		var got string
 		if err := json.Unmarshal(v, &got); err != nil || !slices.Contains(wantVals, got) {
+			return false
+		}
+	}
+	for k, wantKind := range propKinds {
+		v, exists := raw[k]
+		if !exists || jsonValueKind(v) != wantKind {
 			return false
 		}
 	}
@@ -262,6 +291,7 @@ func (*IndexedDockerImage) isDockerImage() {}
 func (*DockerImageArtifact) isDockerImage() {}
 
 // UnmarshalDockerImage decodes JSON into the matching concrete DockerImage variant.
+// It assumes data has already been validated against the JSON Schema.
 func UnmarshalDockerImage(data []byte) (DockerImage, error) {
 	trimmed := bytes.TrimSpace(data)
 	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
@@ -283,15 +313,15 @@ func UnmarshalDockerImage(data []byte) (DockerImage, error) {
 	}
 	matched := ""
 	matchCount := 0
-	if matchOneOfObject(raw, []string{"name", "type"}, []string{"name", "type"}, map[string][]string{"type": []string{"docker-image"}}) {
+	if matchOneOfObject(raw, []string{"name", "type"}, []string{"name", "type"}, map[string][]string{"type": []string{"docker-image"}}, nil) {
 		matched = "NamedDockerImage"
 		matchCount++
 	}
-	if matchOneOfObject(raw, []string{"namespace", "path", "type"}, []string{"namespace", "path", "type"}, map[string][]string{"type": []string{"indexed-image"}}) {
+	if matchOneOfObject(raw, []string{"namespace", "path", "type"}, []string{"namespace", "path", "type"}, map[string][]string{"type": []string{"indexed-image"}}, nil) {
 		matched = "IndexedDockerImage"
 		matchCount++
 	}
-	if matchOneOfObject(raw, []string{"path", "taskId", "type"}, []string{"path", "taskId", "type"}, map[string][]string{"type": []string{"task-image"}}) {
+	if matchOneOfObject(raw, []string{"path", "taskId", "type"}, []string{"path", "taskId", "type"}, map[string][]string{"type": []string{"task-image"}}, nil) {
 		matched = "DockerImageArtifact"
 		matchCount++
 	}

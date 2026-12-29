@@ -21,48 +21,15 @@ func jsonValueKindForSchemaType(schemaType string) (string, bool) {
 	}
 }
 
-// isOneOfUnion reports whether s resolves to a oneOf schema whose variants can
-// be generated as a Go interface with deterministic JSON unmarshaling.
+// isOneOfUnion reports whether s resolves to a oneOf schema. When EnableOneOf
+// is enabled, validateOneOfUnions proves every oneOf schema is supported and
+// pairwise disjoint and fails code generation otherwise.
 func isOneOfUnion(s *JsonSubSchema) bool {
 	if s == nil {
 		return false
 	}
 	t := s.TargetSchema()
-	if t == nil || t.OneOf == nil || len(t.OneOf.Items) == 0 {
-		return false
-	}
-	seenKind := make(map[string]bool)
-	for _, item := range t.OneOf.Items {
-		b := item.TargetSchema()
-		if b == nil || b.Type == nil {
-			return false
-		}
-		if b.OneOf != nil || b.AnyOf != nil || b.AllOf != nil {
-			return false
-		}
-		if b.PatternProperties != nil && len(b.PatternProperties.Properties) > 0 {
-			return false
-		}
-		switch *b.Type {
-		case "object":
-			if b.Properties == nil {
-				return false
-			}
-		case "string", "boolean":
-			if seenKind[*b.Type] {
-				return false
-			}
-			seenKind[*b.Type] = true
-		case "integer", "number":
-			if seenKind["number"] {
-				return false
-			}
-			seenKind["number"] = true
-		default:
-			return false
-		}
-	}
-	return true
+	return t != nil && t.OneOf != nil && len(t.OneOf.Items) > 0
 }
 
 func isGeneratedStruct(s *JsonSubSchema) bool {
@@ -444,7 +411,6 @@ func oneOfImplementors(schemaSet *SchemaSet, extraPackages StringSet) string {
 
 	var b strings.Builder
 	needsObjectHelper := false
-	needsPropKindHelper := false
 	unionProfiles := make(map[*JsonSubSchema][]*oneOfBranchProfile, len(unions))
 	unionNeedsPropKind := make(map[*JsonSubSchema]bool, len(unions))
 
@@ -456,7 +422,6 @@ func oneOfImplementors(schemaSet *SchemaSet, extraPackages StringSet) string {
 		unionProfiles[u] = profiles
 		unionNeedsPropKind[u] = pk
 		if pk {
-			needsPropKindHelper = true
 		}
 		for _, p := range profiles {
 			if p.Kind == "object" {
@@ -467,8 +432,7 @@ func oneOfImplementors(schemaSet *SchemaSet, extraPackages StringSet) string {
 
 	if needsObjectHelper {
 		extraPackages["\"slices\""] = true
-		if needsPropKindHelper {
-			b.WriteString(`
+		b.WriteString(`
 func jsonValueKind(raw json.RawMessage) string {
 	trimmed := bytes.TrimSpace(raw)
 	if len(trimmed) == 0 {
@@ -524,35 +488,6 @@ func matchOneOfObject(raw map[string]json.RawMessage, required []string, allowed
 	return true
 }
 `)
-		} else {
-			b.WriteString(`
-func matchOneOfObject(raw map[string]json.RawMessage, required []string, allowed []string, enumStrings map[string][]string) bool {
-	for _, k := range required {
-		if _, exists := raw[k]; !exists {
-			return false
-		}
-	}
-	for k, wantVals := range enumStrings {
-		v, exists := raw[k]
-		if !exists {
-			return false
-		}
-		var got string
-		if err := json.Unmarshal(v, &got); err != nil || !slices.Contains(wantVals, got) {
-			return false
-		}
-	}
-	if allowed != nil {
-		for k := range raw {
-			if !slices.Contains(allowed, k) {
-				return false
-			}
-		}
-	}
-	return true
-}
-`)
-		}
 	}
 
 	for _, u := range unions {
@@ -583,7 +518,7 @@ func matchOneOfObject(raw map[string]json.RawMessage, required []string, allowed
 			}
 		}
 
-		fmt.Fprintf(&b, "\n// Unmarshal%s decodes JSON into the matching concrete %s variant.\n", unionName, unionName)
+		fmt.Fprintf(&b, "\n// Unmarshal%s decodes JSON into the matching concrete %s variant.\n// It assumes data has already been validated against the JSON Schema.\n", unionName, unionName)
 		fmt.Fprintf(&b, "func Unmarshal%s(data []byte) (%s, error) {\n", unionName, unionName)
 		b.WriteString("\ttrimmed := bytes.TrimSpace(data)\n")
 		b.WriteString("\tif len(trimmed) == 0 || bytes.Equal(trimmed, []byte(\"null\")) {\n")
@@ -639,17 +574,12 @@ func matchOneOfObject(raw map[string]json.RawMessage, required []string, allowed
 					}
 				}
 				enumLit := formatStringSliceMapLiteral(op.EnumStrings)
-				if needsPropKindHelper {
-					var pkMap map[string]string
-					if unionNeedsPropKind[u] {
-						pkMap = op.PropKinds
-					}
-					fmt.Fprintf(&b, "\tif matchOneOfObject(raw, %s, %s, %s, %s) {\n",
-						formatStringSliceLiteral(op.Required), allowedLit, enumLit, formatStringMapLiteral(pkMap))
-				} else {
-					fmt.Fprintf(&b, "\tif matchOneOfObject(raw, %s, %s, %s) {\n",
-						formatStringSliceLiteral(op.Required), allowedLit, enumLit)
+				var pkMap map[string]string
+				if unionNeedsPropKind[u] {
+					pkMap = op.PropKinds
 				}
+				fmt.Fprintf(&b, "\tif matchOneOfObject(raw, %s, %s, %s, %s) {\n",
+					formatStringSliceLiteral(op.Required), allowedLit, enumLit, formatStringMapLiteral(pkMap))
 				fmt.Fprintf(&b, "\t\tmatched = %q\n", op.Schema.TypeName)
 				b.WriteString("\t\tmatchCount++\n")
 				b.WriteString("\t}\n")

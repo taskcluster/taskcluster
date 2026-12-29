@@ -813,7 +813,30 @@ type (
 	}
 )
 
-func matchOneOfObject(raw map[string]json.RawMessage, required []string, allowed []string, enumStrings map[string][]string) bool {
+func jsonValueKind(raw json.RawMessage) string {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 {
+		return ""
+	}
+	switch trimmed[0] {
+	case '"':
+		return "string"
+	case 't', 'f':
+		return "boolean"
+	case '-', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':
+		return "number"
+	case '{':
+		return "object"
+	case '[':
+		return "array"
+	case 'n':
+		return "null"
+	default:
+		return ""
+	}
+}
+
+func matchOneOfObject(raw map[string]json.RawMessage, required []string, allowed []string, enumStrings map[string][]string, propKinds map[string]string) bool {
 	for _, k := range required {
 		if _, exists := raw[k]; !exists {
 			return false
@@ -826,6 +849,12 @@ func matchOneOfObject(raw map[string]json.RawMessage, required []string, allowed
 		}
 		var got string
 		if err := json.Unmarshal(v, &got); err != nil || !slices.Contains(wantVals, got) {
+			return false
+		}
+	}
+	for k, wantKind := range propKinds {
+		v, exists := raw[k]
+		if !exists || jsonValueKind(v) != wantKind {
 			return false
 		}
 	}
@@ -850,6 +879,7 @@ func (*RawContent) isContent() {}
 func (*Base64Content) isContent() {}
 
 // UnmarshalContent decodes JSON into the matching concrete Content variant.
+// It assumes data has already been validated against the JSON Schema.
 func UnmarshalContent(data []byte) (Content, error) {
 	trimmed := bytes.TrimSpace(data)
 	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
@@ -864,23 +894,23 @@ func UnmarshalContent(data []byte) (Content, error) {
 	}
 	matched := ""
 	matchCount := 0
-	if matchOneOfObject(raw, []string{"artifact", "taskId"}, []string{"artifact", "sha256", "taskId"}, nil) {
+	if matchOneOfObject(raw, []string{"artifact", "taskId"}, []string{"artifact", "sha256", "taskId"}, nil, nil) {
 		matched = "ArtifactContent"
 		matchCount++
 	}
-	if matchOneOfObject(raw, []string{"artifact", "namespace"}, []string{"artifact", "namespace"}, nil) {
+	if matchOneOfObject(raw, []string{"artifact", "namespace"}, []string{"artifact", "namespace"}, nil, nil) {
 		matched = "IndexedContent"
 		matchCount++
 	}
-	if matchOneOfObject(raw, []string{"url"}, []string{"sha256", "url"}, nil) {
+	if matchOneOfObject(raw, []string{"url"}, []string{"sha256", "url"}, nil, nil) {
 		matched = "URLContent"
 		matchCount++
 	}
-	if matchOneOfObject(raw, []string{"raw"}, []string{"raw"}, nil) {
+	if matchOneOfObject(raw, []string{"raw"}, []string{"raw"}, nil, nil) {
 		matched = "RawContent"
 		matchCount++
 	}
-	if matchOneOfObject(raw, []string{"base64"}, []string{"base64"}, nil) {
+	if matchOneOfObject(raw, []string{"base64"}, []string{"base64"}, nil, nil) {
 		matched = "Base64Content"
 		matchCount++
 	}
@@ -935,6 +965,7 @@ func (*IndexedDockerImage) isDockerImage() {}
 func (*DockerImageArtifact) isDockerImage() {}
 
 // UnmarshalDockerImage decodes JSON into the matching concrete DockerImage variant.
+// It assumes data has already been validated against the JSON Schema.
 func UnmarshalDockerImage(data []byte) (DockerImage, error) {
 	trimmed := bytes.TrimSpace(data)
 	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
@@ -956,15 +987,15 @@ func UnmarshalDockerImage(data []byte) (DockerImage, error) {
 	}
 	matched := ""
 	matchCount := 0
-	if matchOneOfObject(raw, []string{"name", "type"}, []string{"name", "type"}, map[string][]string{"type": []string{"docker-image"}}) {
+	if matchOneOfObject(raw, []string{"name", "type"}, []string{"name", "type"}, map[string][]string{"type": []string{"docker-image"}}, nil) {
 		matched = "NamedDockerImage"
 		matchCount++
 	}
-	if matchOneOfObject(raw, []string{"namespace", "path", "type"}, []string{"namespace", "path", "type"}, map[string][]string{"type": []string{"indexed-image"}}) {
+	if matchOneOfObject(raw, []string{"namespace", "path", "type"}, []string{"namespace", "path", "type"}, map[string][]string{"type": []string{"indexed-image"}}, nil) {
 		matched = "IndexedDockerImage"
 		matchCount++
 	}
-	if matchOneOfObject(raw, []string{"path", "taskId", "type"}, []string{"path", "taskId", "type"}, map[string][]string{"type": []string{"task-image"}}) {
+	if matchOneOfObject(raw, []string{"path", "taskId", "type"}, []string{"path", "taskId", "type"}, map[string][]string{"type": []string{"task-image"}}, nil) {
 		matched = "DockerImageArtifact"
 		matchCount++
 	}
@@ -1005,6 +1036,7 @@ func (*WritableDirectoryCache) isMount() {}
 func (*ReadOnlyDirectory) isMount() {}
 
 // UnmarshalMount decodes JSON into the matching concrete Mount variant.
+// It assumes data has already been validated against the JSON Schema.
 func UnmarshalMount(data []byte) (Mount, error) {
 	trimmed := bytes.TrimSpace(data)
 	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
@@ -1019,15 +1051,15 @@ func UnmarshalMount(data []byte) (Mount, error) {
 	}
 	matched := ""
 	matchCount := 0
-	if matchOneOfObject(raw, []string{"content", "file"}, []string{"content", "file", "format"}, nil) {
+	if matchOneOfObject(raw, []string{"content", "file"}, []string{"content", "file", "format"}, nil, nil) {
 		matched = "FileMount"
 		matchCount++
 	}
-	if matchOneOfObject(raw, []string{"cacheName", "directory"}, []string{"cacheName", "content", "directory", "format"}, nil) {
+	if matchOneOfObject(raw, []string{"cacheName", "directory"}, []string{"cacheName", "content", "directory", "format"}, nil, nil) {
 		matched = "WritableDirectoryCache"
 		matchCount++
 	}
-	if matchOneOfObject(raw, []string{"content", "directory", "format"}, []string{"content", "directory", "format"}, map[string][]string{"format": []string{"7z", "rar", "tar", "tar.br", "tar.bz2", "tar.gz", "tar.lz", "tar.lz4", "tar.mz", "tar.sz", "tar.xz", "tar.zst", "tar.zz", "zip"}}) {
+	if matchOneOfObject(raw, []string{"content", "directory", "format"}, []string{"content", "directory", "format"}, map[string][]string{"format": []string{"7z", "rar", "tar", "tar.br", "tar.bz2", "tar.gz", "tar.lz", "tar.lz4", "tar.mz", "tar.sz", "tar.xz", "tar.zst", "tar.zz", "zip"}}, nil) {
 		matched = "ReadOnlyDirectory"
 		matchCount++
 	}
@@ -1066,6 +1098,7 @@ func (*GenericWorkerPayload) isPayload() {}
 func (*DockerWorkerPayload) isPayload() {}
 
 // UnmarshalPayload decodes JSON into the matching concrete Payload variant.
+// It assumes data has already been validated against the JSON Schema.
 func UnmarshalPayload(data []byte) (Payload, error) {
 	trimmed := bytes.TrimSpace(data)
 	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
@@ -1080,11 +1113,11 @@ func UnmarshalPayload(data []byte) (Payload, error) {
 	}
 	matched := ""
 	matchCount := 0
-	if matchOneOfObject(raw, []string{"command", "maxRunTime"}, []string{"artifacts", "command", "env", "features", "logs", "maxRunTime", "mounts", "onExitStatus", "osGroups", "supersederUrl", "taskclusterProxyInterface"}, nil) {
+	if matchOneOfObject(raw, []string{"command", "maxRunTime"}, []string{"artifacts", "command", "env", "features", "logs", "maxRunTime", "mounts", "onExitStatus", "osGroups", "supersederUrl", "taskclusterProxyInterface"}, nil, nil) {
 		matched = "GenericWorkerPayload"
 		matchCount++
 	}
-	if matchOneOfObject(raw, []string{"image", "maxRunTime"}, []string{"artifacts", "cache", "capabilities", "command", "env", "features", "image", "log", "maxRunTime", "onExitStatus", "supersederUrl"}, nil) {
+	if matchOneOfObject(raw, []string{"image", "maxRunTime"}, []string{"artifacts", "cache", "capabilities", "command", "env", "features", "image", "log", "maxRunTime", "onExitStatus", "supersederUrl"}, nil, nil) {
 		matched = "DockerWorkerPayload"
 		matchCount++
 	}
