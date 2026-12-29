@@ -1,0 +1,91 @@
+---
+# Runs `pnpm all --host-only` for each product in .products.yml, on each
+# platform it ships for that `platforms` below has an environment for.
+loader: src.loader:products_loader
+
+transforms:
+  - src.transforms:add_task_env
+  - src.transforms:parameterize_mounts
+  - taskgraph.transforms.run
+  - taskgraph.transforms.task
+
+task-defaults:
+  attributes:
+    code-review: true
+  worker:
+    max-run-time: 1800
+    env:
+      # `pnpm all` only runs Go tools, so skip pnpm's workspace install
+      PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN: 'false'
+
+platforms:
+  linux/amd64:
+    worker-type: ubuntu-24-04
+    run:
+      using: bare
+    worker:
+      docker-image: {in-tree: ci}
+      chain-of-trust: true
+      caches:
+        - name: taskcluster
+          mount-point: /builds/worker/checkouts
+  darwin/arm64:
+    worker-type: gw-ci-macos
+    # this pool is not available to untrusted pull requests
+    run-on-tasks-for: [github-pull-request, github-issue-comment, github-push]
+    mount-platform: darwin-arm64
+    worker:
+      mounts:
+        - cache-name: checkouts
+          directory: taskcluster
+        - content:
+            url: 'https://go.dev/dl/{go_version}.{platform}.{archive_format}'
+          directory: '{go_version}'
+          format: '{archive_format}'
+        - content:
+            url: 'https://nodejs.org/dist/v{node_version}/node-v{node_version}-darwin-arm64.tar.gz'
+          directory: node
+          format: tar.gz
+        - content:
+            url: 'https://github.com/golangci/golangci-lint/releases/download/v{golangci_lint_version}/golangci-lint-{golangci_lint_version}-{platform}.{archive_format}'
+          directory: golangci-lint
+          format: '{archive_format}'
+    run:
+      using: go
+      install: |
+        export PATH="$(pwd)/../node/node-v${{NODE_VERSION}}-darwin-arm64/bin:${{PATH}}"
+        export PATH="$(pwd)/../golangci-lint/golangci-lint-${{GOLANGCI_LINT_VERSION}}-darwin-arm64:${{PATH}}"
+        npm install -g "pnpm@$(cat .pnpm-version)"
+  windows/amd64:
+    worker-type: gw-windows-2022
+    # this pool is not available to untrusted pull requests
+    run-on-tasks-for: [github-pull-request, github-issue-comment, github-push]
+    mount-platform: windows-amd64
+    worker:
+      mounts:
+        - cache-name: checkouts
+          directory: taskcluster
+        - content:
+            url: 'https://go.dev/dl/{go_version}.{platform}.{archive_format}'
+          directory: '{go_version}'
+          format: '{archive_format}'
+        - content:
+            url: 'https://github.com/git-for-windows/git/releases/download/v2.55.0.windows.5/MinGit-2.55.0.5-64-bit.zip'
+          directory: git
+          format: zip
+        - content:
+            url: 'https://nodejs.org/dist/v{node_version}/node-v{node_version}-win-x64.zip'
+          directory: node
+          format: zip
+        - content:
+            url: 'https://github.com/golangci/golangci-lint/releases/download/v{golangci_lint_version}/golangci-lint-{golangci_lint_version}-{platform}.{archive_format}'
+          directory: golangci-lint
+          format: '{archive_format}'
+    run:
+      using: go
+      # npm and pnpm are batch files, so without `call` nothing after them runs
+      install:
+        - set NPM_CONFIG_PREFIX=%CD%\..\npm
+        - set PATH=%CD%\..\npm;%CD%\..\node\node-v%NODE_VERSION%-win-x64;%CD%\..\golangci-lint\golangci-lint-%GOLANGCI_LINT_VERSION%-windows-amd64;%PATH%
+        - set /p PNPM_VERSION=<.pnpm-version
+        - call npm install -g pnpm@%PNPM_VERSION%

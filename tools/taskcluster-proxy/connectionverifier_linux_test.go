@@ -280,8 +280,7 @@ const (
 // exit code back into a probeResult.
 func probeAsUID(t *testing.T, addr string, uid uint32) probeResult {
 	t.Helper()
-	helperBin, err := os.Executable()
-	require.NoError(t, err)
+	helperBin := testBinaryForAnyUser(t)
 
 	cmd := exec.Command(helperBin, "-test.run=^TestHelperHTTPProbeChild$", "-test.timeout=15s")
 	cmd.Env = append(os.Environ(), "HELPER_HTTP_PROBE_TARGET=http://"+addr+"/")
@@ -296,7 +295,7 @@ func probeAsUID(t *testing.T, addr string, uid uint32) probeResult {
 	cmd.Stdout = os.Stderr
 	cmd.Stderr = os.Stderr
 
-	err = cmd.Run()
+	err := cmd.Run()
 	if err == nil {
 		return probeAdmitted
 	}
@@ -309,7 +308,26 @@ func probeAsUID(t *testing.T, addr string, uid uint32) probeResult {
 			return probeRejected
 		}
 	}
+	t.Logf("probe as UID %d: %v", uid, err)
 	return probeUnknown
+}
+
+// testBinaryForAnyUser returns a copy of the test binary that every user can
+// run: `go test` builds it in a directory only the current user can access.
+func testBinaryForAnyUser(t *testing.T) string {
+	t.Helper()
+	self, err := os.Executable()
+	require.NoError(t, err)
+	content, err := os.ReadFile(self)
+	require.NoError(t, err)
+	// not t.TempDir(), as its parent is only accessible to the current user
+	dir, err := os.MkdirTemp("", "taskcluster-proxy-test")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	require.NoError(t, os.Chmod(dir, 0o755))
+	path := filepath.Join(dir, "probe")
+	require.NoError(t, os.WriteFile(path, content, 0o755))
+	return path
 }
 
 // errorsAs is a tiny shim so we don't need to pull in the full errors

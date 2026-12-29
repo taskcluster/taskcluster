@@ -66,13 +66,14 @@ tasks:
         - set GORACE=history_size=7
         - go test -race -vet=off -v ./...
   tools:
-    description: test golang tools
+    description: test golang tools, except those in .products.yml (see the product kind)
     run:
       command:
         - |
           cd tools
-          go vet ./...
-          D2G_UPDATE_TEST_EXPECTATIONS=true go test -v ./...
+          packages="$(go list ./... | grep -v /tools/taskcluster-proxy)"
+          go vet ${{packages}}
+          D2G_UPDATE_TEST_EXPECTATIONS=true go test -v ${{packages}}
           git diff --exit-code || (echo "D2G test expectations are not formatted properly. Run tests with `D2G_UPDATE_TEST_EXPECTATIONS` and commit the difference" && exit 1)
           cd d2g
           go install ./...
