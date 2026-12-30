@@ -1769,6 +1769,17 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
     });
   });
 
+  test('get worker pool error stats - empty multi-year range returns no time buckets', async () => {
+    const { totals } = await helper.workerManager.workerPoolErrorStats({
+      from: '2017-08-31T22:00:00.000Z',
+      to: '2026-12-29T22:59:59.999Z',
+    });
+
+    assert.equal(totals.total, 0);
+    assert.deepEqual(totals.daily, {});
+    assert.deepEqual(totals.hourly, {});
+  });
+
   test('get worker pool error stats - explicit from/to range', async () => {
     const workerPoolId = 'foobar/range1';
     const input = {
@@ -1800,8 +1811,8 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
     assert.equal(data.totals.total, 1);
     assert.deepEqual(data.totals.title, { 'Range Error': 1 });
     assert.deepEqual(data.totals.code, { 'range-code': 1 });
-    // hourly should have buckets (range < 31 days)
-    assert(Object.keys(data.totals.hourly).length > 0);
+    assert.deepEqual(Object.values(data.totals.hourly), [1]);
+    assert.deepEqual(Object.values(data.totals.daily), [1]);
   });
 
   test('get worker pool error stats - range excludes errors outside window', async () => {
@@ -1833,6 +1844,8 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
     const data = await helper.workerManager.workerPoolErrorStats({ workerPoolId, from: pastFrom, to: pastTo });
     assert.equal(data.totals.total, 0);
     assert.deepEqual(data.totals.title, {});
+    assert.deepEqual(data.totals.daily, {});
+    assert.deepEqual(data.totals.hourly, {});
   });
 
   test('get worker pool error stats - invalid from/to returns error', async () => {
@@ -1912,11 +1925,21 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
   });
 
   test('get worker pool error stats - timezone-less bounds are interpreted as UTC', async () => {
+    await helper.db.fns.create_worker_pool_error_launch_config(
+      slug.v4(),
+      'foobar/utc',
+      new Date('2026-01-01T00:30:00Z'),
+      'test',
+      'Error',
+      'UTC test',
+      {},
+      null
+    );
     const data = await helper.workerManager.workerPoolErrorStats({
       from: '2026-01-01T00:00:00',
       to: '2026-01-01T01:00:00',
     });
-    assert.deepEqual(Object.keys(data.totals.hourly).sort(), ['2026-01-01T00:00:00.000Z', '2026-01-01T01:00:00.000Z']);
+    assert.deepEqual(data.totals.hourly, { '2026-01-01T00:00:00.000Z': 1 });
   });
 
   test('get worker pool error stats - exactly 31 days retains hourly series', async () => {
@@ -1984,7 +2007,7 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
     });
     assert.equal(data.totals.total, 1);
     assert.deepEqual(data.totals.hourly, {});
-    assert(Object.keys(data.totals.daily).length > 0, 'daily series should remain present');
+    assert.deepEqual(Object.values(data.totals.daily), [1]);
   });
 
   test('get worker pool error stats - from-only range over 31 days omits hourly series', async () => {
@@ -2004,7 +2027,7 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
       from,
     });
     assert.deepEqual(data.totals.hourly, {});
-    assert(Object.keys(data.totals.daily).length > 0, 'daily series should remain present');
+    assert.deepEqual(data.totals.daily, {});
   });
 
   test('get worker pool error stats - to-only range is consistent across totals and breakdowns', async () => {

@@ -780,6 +780,9 @@ builder.declare(
 
     const rowsToDict = (dict, rows, column) => {
       for (const row of rows) {
+        if (rangeProvided && row.count === 0) {
+          continue;
+        }
         if (row[column] instanceof Date) {
           dict[row[column].toISOString()] = row.count;
         } else {
