@@ -38,7 +38,6 @@ suite(testing.suiteName(), () => {
     if (haveConfig) {
       object = new taskcluster.Object({
         ...taskcluster.fromEnvVars(),
-        retries: 0,
         authorizedScopes: [
           'object:upload:taskcluster:taskcluster/test/client/*',
           'object:download:taskcluster/test/client/*',
@@ -378,7 +377,6 @@ suite(testing.suiteName(), () => {
           stream = new WritableStream();
           return stream;
         },
-        retries: 0,
       });
       return {
         contentType,
