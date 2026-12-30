@@ -225,6 +225,7 @@ export default ({ tasks, cmdOptions }) => {
         'clients/client-shell/**',
         'internal/**',
         'taskcluster/kinds/generic-worker/**',
+        'test/go-lint.sh',
         'tools/**',
         'ui/docs/reference/workers/websocktunnel.mdx',
         // Provide explicit list of allowed file extensions so that

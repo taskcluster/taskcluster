@@ -18,12 +18,13 @@ if ! go mod tidy -diff; then
 fi
 
 # golangci-lint checks one GOOS at a time, so lint each OS and engine that
-# generic-worker supports (see workers/generic-worker/build.sh); the other Go
-# code is covered along the way. No package uses cgo, so linting another OS
-# from this host checks the same code as linting on it.
-for target in linux:multiuser linux:insecure darwin:multiuser darwin:insecure windows:multiuser; do
-  goos="${target%%:*}"
-  engine="${target#*:}"
+# generic-worker supports (from .platforms.yml); the other Go code is covered
+# along the way. No package uses cgo, so linting another OS from this host
+# checks the same code as linting on it.
+platforms="$(GOOS="" GOARCH="" go run github.com/taskcluster/taskcluster/v120/internal/platforms generic-worker)"
+for target in $(cut -d/ -f1,2 <<< "${platforms}" | sort -u); do
+  engine="${target%/*}"
+  goos="${target#*/}"
   echo "Running golangci-lint for ${goos} (${engine} engine).."
   GOOS="${goos}" golangci-lint run --build-tags "${engine}" --timeout=5m
 done
