@@ -67,6 +67,42 @@ type (
 	}
 )
 
+// ParseFDs returns the file descriptors in oob, the control data received with
+// an FDHandshake. There are none if the client didn't send any.
+func ParseFDs(oob []byte) ([]int, error) {
+	msgs, err := unix.ParseSocketControlMessage(oob)
+	if err != nil {
+		return nil, err
+	}
+	fds := []int{}
+	for _, msg := range msgs {
+		f, err := unix.ParseUnixRights(&msg)
+		if err != nil {
+			return fds, err
+		}
+		fds = append(fds, f...)
+	}
+	return fds, nil
+}
+
+// Validate checks that the request has a command to run, and that numFDs, the
+// number of file descriptors received, matches the streams it asks for.
+func (r *CommandRequest) Validate(numFDs int) error {
+	if len(r.Args) == 0 {
+		return errors.New("command request has no arguments")
+	}
+	streams := 0
+	for _, wanted := range []bool{r.Stdin, r.Stdout, r.Stderr} {
+		if wanted {
+			streams++
+		}
+	}
+	if streams != numFDs {
+		return fmt.Errorf("command request needs %d file descriptors, but received %d", streams, numFDs)
+	}
+	return nil
+}
+
 func connectWithRetry(socketPath string, timeout time.Duration) (net.Conn, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()

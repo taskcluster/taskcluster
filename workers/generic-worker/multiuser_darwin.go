@@ -168,7 +168,6 @@ func handleConnection(conn net.Conn) {
 
 	var oobn int
 	var err error
-	var msgs []unix.SocketControlMessage
 	var fds []int
 	var n int
 	var flags int
@@ -222,11 +221,16 @@ func handleConnection(conn net.Conn) {
 
 	log.Printf("Handshake: expecting %d FDs and %d byte payload", handshake.NumFDs, handshake.PayloadSize)
 
-	msgs, err = unix.ParseSocketControlMessage(oob[:oobn])
-	if err != nil {
-		return
-	}
-	fds, err = unix.ParseUnixRights(&msgs[0])
+	fds, err = process.ParseFDs(oob[:oobn])
+	// close the received file descriptors if we return before using them
+	fdsUsed := false
+	defer func() {
+		if !fdsUsed {
+			for _, fd := range fds {
+				_ = unix.Close(fd)
+			}
+		}
+	}()
 	if err != nil {
 		return
 	}
@@ -270,6 +274,11 @@ func handleConnection(conn net.Conn) {
 
 	log.Print("Post-unmarshal")
 
+	err = request.Validate(len(fds))
+	if err != nil {
+		return
+	}
+
 	cmd := exec.Command(request.Path, request.Args[1:]...)
 	cmd.Dir = request.Dir
 	cmd.Env = request.Env
@@ -279,6 +288,7 @@ func handleConnection(conn net.Conn) {
 		Setsid:  request.Setsid,
 	}
 
+	fdsUsed = true
 	fdIndex := 0
 	if request.Stdin {
 		stdin := os.NewFile(uintptr(fds[fdIndex]), "stdin")
