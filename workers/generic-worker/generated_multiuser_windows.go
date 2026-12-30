@@ -7,7 +7,7 @@ package main
 import (
 	"encoding/json"
 
-	tcclient "github.com/taskcluster/taskcluster/v120/clients/client-go"
+	tcclient "github.com/taskcluster/taskcluster/v121/clients/client-go"
 )
 
 type (

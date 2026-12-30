@@ -5,8 +5,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/taskcluster/taskcluster/v120/internal/safefs"
-	"github.com/taskcluster/taskcluster/v120/internal/scopes"
+	"github.com/taskcluster/taskcluster/v121/internal/safefs"
+	"github.com/taskcluster/taskcluster/v121/internal/scopes"
 )
 
 type (

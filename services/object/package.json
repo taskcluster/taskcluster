@@ -1,6 +1,6 @@
 {
   "name": "@taskcluster/object",
-  "version": "120.0.1",
+  "version": "121.0.0",
   "private": true,
   "exports": "./src/main.js",
   "type": "module",

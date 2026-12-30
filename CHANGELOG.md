@@ -3,6 +3,52 @@
 <!-- `yarn release` will insert the existing changelog snippets here: -->
 <!-- NEXT RELEASE HERE -->
 
+## v121.0.0
+
+### DEPLOYERS
+
+▶ [minor] [#9714](https://github.com/taskcluster/taskcluster/issues/9714)
+The GitHub service now forgets an installation when the GitHub App is uninstalled or suspended. The daily `sync` cron also removes installations that no longer exist on GitHub, and no longer stops after the first 30.
+
+### WORKER-DEPLOYERS
+
+▶ [MAJOR] [bug 2103898](http://bugzil.la/2103898)
+Worker-runner now writes each of the `files` in its worker configuration (including ZIP entries) as a new file readable only by the user it runs as (on Windows, also by Local System and the Administrators group), and moves it into place, replacing anything at its path rather than writing through it. Modes stored in ZIP archives are ignored, directories it creates are private, and neither a ZIP's destination nor the directories its entries pass through may be existing symlinks. With `cacheOverRestarts`, the state is now cached only once the files are in place. Files that tasks or a non-root worker need to read should be put in the worker image instead.
+
+Worker-runner also writes the `files` from the `worker-pool:<workerPoolId>` secret, which it previously refused. Files containing secrets belong there, not in the worker pool definition, which anyone who can read the worker pool can see.
+
+▶ [patch]
+Generic Worker, Worker Runner, taskcluster-proxy and the Go client now retry requests that get an HTTP 429 (too many requests) response, with exponential backoff, as they already did for 5xx responses. For example, a task that mounts content from a URL no longer fails at the first 429.
+
+▶ [patch] [#9713](https://github.com/taskcluster/taskcluster/issues/9713)
+Generic-worker no longer panics when a task reclaim races taskcluster-proxy shutdown. Stopping the proxy feature now waits for any credential refresh in progress, as it did before v97.1.0, and a failed refresh is logged to the task log instead of crashing the worker.
+
+▶ [patch] [bug 2103317](http://bugzil.la/2103317)
+On macOS, generic-worker's checks of Chain of Trust keys and their directories now also refuse a path with an ACL allow entry (e.g. set with `chmod +a`), even one granting only read or list access, since it can grant access the mode bits don't show. Deny entries, such as the one macOS puts on home directories, are allowed. So are inherit-only entries, since they don't apply to paths that already exist, except on the key's directory: there any inheritable allow entry is refused, since files or subdirectories created there would get it.
+
+### USERS
+
+▶ [minor] [#8695](https://github.com/taskcluster/taskcluster/issues/8695)
+The worker-manager `workerPoolErrorStats` API now accepts optional `from` and `to`
+query parameters to compute error statistics over an arbitrary time range, and the
+worker-manager errors UI page lets you select that range. Defaults preserve the
+previous last-24-hours/last-7-days behavior. If only `to` is given, `from` defaults
+to seven days before `to`; if only `from` is given, `to` defaults to now. Ranges
+outside 1970-9999 or longer than 3660 days are rejected.
+
+▶ [patch] [#9483](https://github.com/taskcluster/taskcluster/issues/9483)
+The GitHub service's `repository`, `latest` and `badge` endpoints no longer return a 500 when GitHub refuses to create an installation token (for example after the app was uninstalled); they respond as if the app is not installed.
+
+### Automated Package Updates
+
+<details>
+<summary>2 Dependabot updates</summary>
+
+* build(deps): bump axios from 1.20.0 to 1.23.0 (76e19d276c)
+* build(deps): bump node-forge from 1.4.4 to 1.5.0 (5c467ef5e6)
+
+</details>
+
 ## v120.0.1
 
 ### WORKER-DEPLOYERS

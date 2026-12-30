@@ -3,7 +3,7 @@
 package main
 
 import (
-	"github.com/taskcluster/taskcluster/v120/workers/generic-worker/win32"
+	"github.com/taskcluster/taskcluster/v121/workers/generic-worker/win32"
 )
 
 func addUserToGroup(user, group string) error {

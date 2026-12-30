@@ -1,6 +1,6 @@
 {
   "name": "@taskcluster/client",
-  "version": "120.0.1",
+  "version": "121.0.0",
   "author": "Jonas Finnemann Jensen <jopsen@gmail.com>",
   "description": "Client for interfacing taskcluster components",
   "license": "MPL-2.0",

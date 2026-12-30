@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/taskcluster/taskcluster/v120/workers/generic-worker/host"
+	"github.com/taskcluster/taskcluster/v121/workers/generic-worker/host"
 )
 
 var (

@@ -3,7 +3,7 @@ package logging
 import (
 	"sync"
 
-	"github.com/taskcluster/taskcluster/v120/tools/worker-runner/logging/logging"
+	"github.com/taskcluster/taskcluster/v121/tools/worker-runner/logging/logging"
 )
 
 type TestLogDestination struct {

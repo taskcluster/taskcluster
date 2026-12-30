@@ -10,7 +10,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/taskcluster/taskcluster/v120/tools/worker-runner/perms"
+	"github.com/taskcluster/taskcluster/v121/tools/worker-runner/perms"
 )
 
 // ExtractAll writes the given files to disk. Every file is created new,

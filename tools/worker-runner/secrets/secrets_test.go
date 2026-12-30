@@ -4,12 +4,12 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	tcclient "github.com/taskcluster/taskcluster/v120/clients/client-go"
-	"github.com/taskcluster/taskcluster/v120/clients/client-go/tcsecrets"
-	"github.com/taskcluster/taskcluster/v120/tools/worker-runner/cfg"
-	"github.com/taskcluster/taskcluster/v120/tools/worker-runner/files"
-	"github.com/taskcluster/taskcluster/v120/tools/worker-runner/run"
-	"github.com/taskcluster/taskcluster/v120/tools/worker-runner/tc"
+	tcclient "github.com/taskcluster/taskcluster/v121/clients/client-go"
+	"github.com/taskcluster/taskcluster/v121/clients/client-go/tcsecrets"
+	"github.com/taskcluster/taskcluster/v121/tools/worker-runner/cfg"
+	"github.com/taskcluster/taskcluster/v121/tools/worker-runner/files"
+	"github.com/taskcluster/taskcluster/v121/tools/worker-runner/run"
+	"github.com/taskcluster/taskcluster/v121/tools/worker-runner/tc"
 )
 
 func setup(t *testing.T) (*cfg.RunnerConfig, *run.State) {
