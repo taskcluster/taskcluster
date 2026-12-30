@@ -1,4 +1,4 @@
-use anyhow::Result;
+use anyhow::{Context, Result};
 use reqwest::StatusCode;
 use serde_json::{json, Value};
 use std::env;
@@ -19,6 +19,29 @@ fn get_root_url() -> Option<String> {
     }
 }
 
+/// GET the given URL, retrying (like the client does) if the connection fails or
+/// the deployment returns a 5xx, so that a brief outage doesn't fail the tests.
+async fn get(url: &str) -> Result<reqwest::Response> {
+    let mut delay = Duration::from_millis(200);
+    for _ in 0..4 {
+        match reqwest::get(url).await {
+            Ok(res) if !res.status().is_server_error() => return Ok(res),
+            _ => tokio::time::sleep(delay).await,
+        }
+        delay *= 2;
+    }
+    Ok(reqwest::get(url).await?)
+}
+
+/// GET the given URL (see `get`) and parse the response as JSON
+async fn get_json(url: &str) -> Result<Value> {
+    let res = get(url).await?;
+    let status = res.status();
+    let body = res.text().await?;
+    serde_json::from_str(&body)
+        .with_context(|| format!("response with status {} is not JSON: {:?}", status, body))
+}
+
 /// Call the ping endpoint directly
 #[tokio::test]
 async fn test_auth_ping() -> Result<()> {
@@ -36,7 +59,7 @@ async fn test_auth_unsigned_ping_url() -> Result<()> {
         let auth = Auth::new(ClientBuilder::new(&root_url))?;
         let url = auth.ping_url()?;
 
-        let body: Value = reqwest::get(&url).await?.json().await?;
+        let body = get_json(&url).await?;
         assert_eq!(body.get("alive"), Some(&json!(true)));
     }
     Ok(())
@@ -112,7 +135,7 @@ async fn test_auth_list_role_ids_unsigned_url() -> Result<()> {
         let auth = Auth::new(ClientBuilder::new(&root_url))?;
 
         let url = auth.listRoleIds_url(None, Some("2"))?;
-        let body: Value = reqwest::get(&url).await?.json().await?;
+        let body = get_json(&url).await?;
 
         // just check it returns an object with a `roleIds` property; the
         // rest is not relevant to url generation
@@ -134,12 +157,12 @@ async fn test_auth_signed_url() -> Result<()> {
 
     // check that an unsigned call fails..
     let url = auth.testAuthenticateGet_url()?;
-    let res = reqwest::get(&url).await?;
+    let res = get(&url).await?;
     assert_eq!(res.status(), reqwest::StatusCode::FORBIDDEN);
 
     // ..but a signed call succeeds
-    let url = auth.testAuthenticateGet_signed_url(Duration::from_secs(10))?;
-    let res = reqwest::get(&url).await?;
+    let url = auth.testAuthenticateGet_signed_url(Duration::from_secs(60))?;
+    let res = get(&url).await?;
     assert_eq!(res.status(), reqwest::StatusCode::OK);
 
     Ok(())
@@ -200,8 +223,8 @@ async fn test_signed_url_unnamed_temp_creds() -> Result<()> {
         return Ok(());
     };
 
-    let url = auth.testAuthenticateGet_signed_url(Duration::from_secs(10))?;
-    let res = reqwest::get(&url).await?;
+    let url = auth.testAuthenticateGet_signed_url(Duration::from_secs(60))?;
+    let res = get(&url).await?;
     assert_eq!(res.status(), reqwest::StatusCode::OK);
 
     Ok(())
@@ -236,8 +259,8 @@ async fn test_signed_url_authorized_scopes() -> Result<()> {
         return Ok(());
     };
 
-    let url = auth.testAuthenticateGet_signed_url(Duration::from_secs(10))?;
-    let body: Value = reqwest::get(&url).await?.json().await?;
+    let url = auth.testAuthenticateGet_signed_url(Duration::from_secs(60))?;
+    let body = get_json(&url).await?;
     assert_eq!(body.get("clientId"), Some(&json!("tester")));
     assert_scopes_are_authorized_scopes(&body, &["test:authenticate-get"]);
 
@@ -262,8 +285,8 @@ async fn test_signed_url_unnamed_temp_creds_authorized_scopes() -> Result<()> {
         return Ok(());
     };
 
-    let url = auth.testAuthenticateGet_signed_url(Duration::from_secs(10))?;
-    let body: Value = reqwest::get(&url).await?.json().await?;
+    let url = auth.testAuthenticateGet_signed_url(Duration::from_secs(60))?;
+    let body = get_json(&url).await?;
     assert_eq!(body.get("clientId"), Some(&json!("tester")));
     assert_scopes_are_authorized_scopes(&body, &["test:authenticate-get"]);
 
@@ -289,8 +312,8 @@ async fn test_signed_url_named_temp_creds_authorized_scopes() -> Result<()> {
         return Ok(());
     };
 
-    let url = auth.testAuthenticateGet_signed_url(Duration::from_secs(10))?;
-    let body: Value = reqwest::get(&url).await?.json().await?;
+    let url = auth.testAuthenticateGet_signed_url(Duration::from_secs(60))?;
+    let body = get_json(&url).await?;
     assert_eq!(body.get("clientId"), Some(&json!("test:creds")));
     assert_scopes_are_authorized_scopes(&body, &["test:authenticate-get"]);
 
@@ -411,8 +434,8 @@ async fn test_signed_url_named_temp_creds() -> Result<()> {
         return Ok(());
     };
 
-    let url = auth.testAuthenticateGet_signed_url(Duration::from_secs(10))?;
-    let res = reqwest::get(&url).await?;
+    let url = auth.testAuthenticateGet_signed_url(Duration::from_secs(60))?;
+    let res = get(&url).await?;
     assert_eq!(res.status(), reqwest::StatusCode::OK);
 
     Ok(())
