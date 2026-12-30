@@ -682,13 +682,13 @@
             },
             "daily": {
               "additionalProperties": true,
-              "description": "Breakdown by day for the request range (defaults to the last\n7 days when `from`/`to` are omitted)\n",
+              "description": "With `from` or `to`, only days with errors are returned.\nBy default, includes all of the last 7 days.\n",
               "title": "Daily breakdown",
               "type": "object"
             },
             "hourly": {
               "additionalProperties": true,
-              "description": "Breakdown by hour for the request range (defaults to the last\n24 hours when `from`/`to` are omitted). May be empty when the\nselected span exceeds 31 days.\n",
+              "description": "With `from` or `to`, only hours with errors are returned.\nBy default, includes all of the last 24 hours.\nEmpty for ranges longer than 31 days.\n",
               "title": "Hourly breakdown",
               "type": "object"
             },

@@ -18,7 +18,10 @@ export default (
   }
 
   const hourlyOmitted =
-    customRange && !!stats?.hourly && Object.keys(stats.hourly).length === 0;
+    customRange &&
+    stats?.total > 0 &&
+    !!stats?.hourly &&
+    Object.keys(stats.hourly).length === 0;
 
   const dailyLabel = customRange ? 'Selected range (daily)' : 'Last 7 days';
   const hourlyLabel = hourlyOmitted
@@ -29,11 +32,27 @@ export default (
   const totalHint =
     'Only retained errors are included. Older errors may have expired.';
 
-  const trend = buckets => {
-    const values = loading ? [] : Object.values(buckets || {});
+  const trend = (buckets = {}, interval) => {
+    if (loading || !customRange) {
+      return { type: 'graph', value: loading ? [] : Object.values(buckets) };
+    }
 
-    if (customRange && !loading && values.length < 2) {
-      return { value: values.length ? format(values[0]) : 'n/a' };
+    const dates = Object.keys(buckets).sort();
+
+    if (!dates.length) {
+      return { value: stats?.total ? 'n/a' : '0' };
+    }
+    if (dates.length === 1) {
+      return { value: format(buckets[dates[0]]) };
+    }
+
+    // The API skips empty buckets. Preserve gaps between points on the graph.
+    const start = Date.parse(dates[0]);
+    const end = Date.parse(dates.at(-1));
+    const values = Array((end - start) / interval + 1).fill(0);
+
+    for (const date of dates) {
+      values[(Date.parse(date) - start) / interval] = buckets[date];
     }
 
     return { type: 'graph', value: values };
@@ -50,7 +69,7 @@ export default (
     },
     {
       title: dailyLabel,
-      ...trend(stats?.daily),
+      ...trend(stats?.daily, 24 * 60 * 60 * 1000),
       link,
       error: error?.message,
       loading,
@@ -64,7 +83,7 @@ export default (
     },
     {
       title: hourlyLabel,
-      ...trend(stats?.hourly),
+      ...trend(stats?.hourly, 60 * 60 * 1000),
       link,
       error: error?.message,
       loading,

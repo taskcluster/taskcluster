@@ -71,4 +71,22 @@ describe('summarizeWorkerPoolStats ', () => {
     expect(out[3].type).toBeUndefined();
     expect(out[3].value).toBe('0');
   });
+  it('keeps gaps between dates and hours with errors', () => {
+    const totals = {
+      total: 3,
+      daily: { '2026-01-03': 2, '2026-01-01': 1 },
+      hourly: { '2026-01-01T00:00:00Z': 1, '2026-01-01T03:00:00Z': 2 },
+    };
+    const out = summarizeWorkerPoolStats({ data: { totals } }, undefined, true);
+
+    expect(out[1].value).toEqual([1, 0, 2]);
+    expect(out[3].value).toEqual([1, 0, 0, 2]);
+  });
+
+  it('shows zero counts for an empty range', () => {
+    const totals = { total: 0, daily: {}, hourly: {} };
+    const out = summarizeWorkerPoolStats({ data: { totals } }, undefined, true);
+
+    expect(out.map(item => item.value)).toEqual(['0', '0', '0', '0']);
+  });
 });

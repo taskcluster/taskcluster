@@ -366,15 +366,15 @@ type (
 		// Additional properties allowed
 		Code json.RawMessage `json:"code"`
 
-		// Breakdown by day for the request range (defaults to the last
-		// 7 days when `from`/`to` are omitted)
+		// With `from` or `to`, only days with errors are returned.
+		// By default, includes all of the last 7 days.
 		//
 		// Additional properties allowed
 		Daily json.RawMessage `json:"daily"`
 
-		// Breakdown by hour for the request range (defaults to the last
-		// 24 hours when `from`/`to` are omitted). May be empty when the
-		// selected span exceeds 31 days.
+		// With `from` or `to`, only hours with errors are returned.
+		// By default, includes all of the last 24 hours.
+		// Empty for ranges longer than 31 days.
 		//
 		// Additional properties allowed
 		Hourly json.RawMessage `json:"hourly"`
