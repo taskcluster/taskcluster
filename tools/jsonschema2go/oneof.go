@@ -421,8 +421,6 @@ func oneOfImplementors(schemaSet *SchemaSet, extraPackages StringSet) string {
 		}
 		unionProfiles[u] = profiles
 		unionNeedsPropKind[u] = pk
-		if pk {
-		}
 		for _, p := range profiles {
 			if p.Kind == "object" {
 				needsObjectHelper = true

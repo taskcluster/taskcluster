@@ -9,11 +9,10 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"sync"
 	"time"
-
-	"slices"
 
 	"github.com/mholt/archives"
 	"github.com/taskcluster/httpbackoff/v3"
