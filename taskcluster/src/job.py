@@ -26,9 +26,15 @@ def bare_docker_worker(config, job, taskdesc):
     params = config.params
     command = []
     if run.get("clone"):
+        # A clone normally takes under a minute, but can stall until the task
+        # times out, so limit each attempt and retry.
         clone_cmd = "git config --global --add safe.directory /builds/worker/checkouts/taskcluster; " \
-                   "[ ! -d /builds/worker/checkouts/taskcluster/.git ] && git clone --quiet --depth=20 " \
-                   "--no-single-branch {} /builds/worker/checkouts/taskcluster; ".format(params["head_repository"])
+                   "[ ! -d /builds/worker/checkouts/taskcluster/.git ] && for attempt in 1 2 3; do " \
+                   "timeout 180 git clone --quiet --depth=20 --no-single-branch " \
+                   "{} /builds/worker/checkouts/taskcluster && break; " \
+                   "echo \"git clone attempt $attempt failed or timed out\"; " \
+                   "rm -rf /builds/worker/checkouts/taskcluster; " \
+                   "done; ".format(params["head_repository"])
         command.extend([
             clone_cmd,
             "cd /builds/worker/checkouts/taskcluster && ",
