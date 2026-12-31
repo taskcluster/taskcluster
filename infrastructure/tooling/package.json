@@ -29,7 +29,7 @@
     "ejs": "catalog:",
     "fast-json-stable-stringify": "catalog:",
     "github-slugger": "^2.0.0",
-    "glob": "^14.0.6",
+    "glob": "^15.0.14",
     "got": "catalog:",
     "inquirer": "^14.3.1",
     "js-yaml": "catalog:",
