@@ -49,6 +49,10 @@ func (v *windowsVerifier) Verify(conn net.Conn) (bool, error) {
 		return false, fmt.Errorf("failed to get SID for PID %d: %w", pid, err)
 	}
 
+	return v.authorize(sid, conn.RemoteAddr().String())
+}
+
+func (v *windowsVerifier) authorize(sid *windows.SID, remoteAddr string) (bool, error) {
 	if v.allowedSID.Equals(sid) {
 		return false, nil
 	}
@@ -70,7 +74,7 @@ func (v *windowsVerifier) Verify(conn net.Conn) (bool, error) {
 	return false, &ErrUnauthorizedConnection{
 		ExpectedUser: v.username,
 		ActualUID:    sid.String(),
-		RemoteAddr:   conn.RemoteAddr().String(),
+		RemoteAddr:   remoteAddr,
 	}
 }
 
