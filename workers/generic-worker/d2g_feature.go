@@ -334,13 +334,9 @@ func (dtf *D2GTaskFeature) Start() *CommandExecutionError {
 	mergedCache := ImageCache{}
 	mergedCache.loadFromFile("d2g-image-cache.json")
 	maps.Copy(mergedCache, dtf.imageCache)
-	if writeErr := fileutil.WriteToFileAsJSON(&mergedCache, "d2g-image-cache.json"); writeErr != nil {
+	if writeErr := fileutil.WriteToPrivateFileAsJSON(&mergedCache, "d2g-image-cache.json"); writeErr != nil {
 		d2gCacheMutex.Unlock()
 		return executionError(internalError, errored, writeErr)
-	}
-	if secErr := fileutil.SecureFiles("d2g-image-cache.json"); secErr != nil {
-		d2gCacheMutex.Unlock()
-		return executionError(internalError, errored, secErr)
 	}
 	d2gCacheMutex.Unlock()
 

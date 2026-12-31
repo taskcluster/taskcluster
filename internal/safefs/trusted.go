@@ -17,6 +17,8 @@ import (
 	"fmt"
 	"io/fs"
 	"path/filepath"
+	"runtime"
+	"strings"
 	"testing"
 )
 
@@ -54,9 +56,19 @@ func untrusted(path, format string, args ...any) error {
 
 type trustKind int
 
+func (k trustKind) isDir() bool {
+	return k == trustedDir || k == privateDir || k == ancestorDir
+}
+
 const (
 	// trustedDir is a directory nobody else can change, or create entries in.
 	trustedDir trustKind = iota
+	// privateDir is a trustedDir whose files nobody else is given access to
+	// by the directory's permissions.
+	privateDir
+	// ancestorDir is a directory above a trusted one: others may create
+	// entries in it, where the platform lets the check allow that.
+	ancestorDir
 	// trustedFile is a regular file nobody else can change (others may read it).
 	trustedFile
 	// privateFile is a regular file nobody else can access at all.
@@ -68,6 +80,25 @@ const (
 // above it, except that those may let others create entries.
 func CheckDir(path string) error {
 	return checkTrusted(path, trustedDir)
+}
+
+// CheckPrivateDir is like CheckDir, but for a directory whose contents should
+// be private. On Windows, where new files and directories inherit access from
+// the directory they are created in, it also checks that nobody except
+// privileged accounts can read the directory, or is given any access to what
+// is created in it. On posix it is the same as CheckDir: a new file's mode
+// doesn't come from its directory, and CheckDir refuses default ACLs.
+func CheckPrivateDir(path string) error {
+	return checkTrusted(path, privateDir)
+}
+
+// CheckAncestorDir checks that path is a directory that CheckDir would accept
+// above the directory it checks. Use it before creating a directory in path
+// that is then checked with CheckDir or CheckPrivateDir. Unlike CheckDir, on
+// Windows it lets others create entries in path, as C:\ does. On posix it is
+// the same as CheckDir.
+func CheckAncestorDir(path string) error {
+	return checkTrusted(path, ancestorDir)
 }
 
 // CheckFile checks that path is a regular file, not a symlink, that only
@@ -86,9 +117,35 @@ func CheckPrivateFile(path string) error {
 	return checkTrusted(path, privateFile)
 }
 
+// CheckNoDotDot checks that path has no ".." after the name of a directory. On
+// posix, if that directory is a symlink, the kernel goes to the directory above
+// its target, not to the one above the symlink, so cleaning the path could give
+// a different file from the one that is opened. Windows cleans paths itself.
+func CheckNoDotDot(path string) error {
+	if runtime.GOOS == "windows" {
+		return nil
+	}
+	named := false
+	for name := range strings.SplitSeq(path, "/") {
+		switch name {
+		case "", ".":
+		case "..":
+			if named {
+				return fmt.Errorf("%v: has \"..\" after a directory name", path)
+			}
+		default:
+			named = true
+		}
+	}
+	return nil
+}
+
 func checkTrusted(path string, k trustKind) error {
 	if !filepath.IsAbs(path) {
 		return fmt.Errorf("%v: not an absolute path", path)
+	}
+	if err := CheckNoDotDot(path); err != nil {
+		return err
 	}
 	return checkTrustedAbs(filepath.Clean(path), k)
 }

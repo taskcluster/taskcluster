@@ -131,3 +131,36 @@ func TestTrustedHardLinkAllowed(t *testing.T) {
 		t.Fatalf("a second name was refused: %v", err)
 	}
 }
+
+// The kernel resolves ".." after a symlink from the symlink's target, so
+// checking the cleaned path would check a different file.
+func TestDotDotRefused(t *testing.T) {
+	d := trustedTempDir(t)
+	for _, dir := range []string{"good", "other", "other/sub"} {
+		if err := os.Mkdir(filepath.Join(d, dir), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeSecret(t, filepath.Join(d, "good", "key"))
+	writeSecret(t, filepath.Join(d, "other", "key"))
+	chmodT(t, filepath.Join(d, "other", "key"), 0o666)
+	if err := os.Symlink(filepath.Join(d, "other", "sub"), filepath.Join(d, "good", "link")); err != nil {
+		t.Fatal(err)
+	}
+	if err := CheckFile(d + "/good/link/../key"); err == nil {
+		t.Error("Expected a path with .. after a symlink to be refused")
+	}
+	// The same goes for the target of a symlink, which may start with "..".
+	for target, ok := range map[string]bool{"../good": true, "link/..": false} {
+		link := filepath.Join(d, "good", "dirlink")
+		if err := os.Symlink(target, link); err != nil {
+			t.Fatal(err)
+		}
+		if err := CheckDir(link); (err == nil) != ok {
+			t.Errorf("Checking a symlink to %v: expected ok=%v, but got: %v", target, ok, err)
+		}
+		if err := os.Remove(link); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

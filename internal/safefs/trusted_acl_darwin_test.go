@@ -192,3 +192,28 @@ func TestACLReplyParsing(t *testing.T) {
 		t.Error("directory_inherit entry accepted on the leaf directory")
 	}
 }
+
+// CheckPrivateDir and CheckAncestorDir judge the checked directory itself, not
+// the one above it, by what it passes on, as CheckDir does.
+func TestTrustedInheritableACLOtherDirChecks(t *testing.T) {
+	for name, check := range map[string]func(string) error{
+		"CheckDir":         CheckDir,
+		"CheckPrivateDir":  CheckPrivateDir,
+		"CheckAncestorDir": CheckAncestorDir,
+	} {
+		t.Run(name, func(t *testing.T) {
+			d := trustedTempDir(t)
+			sub := filepath.Join(d, "caches")
+			if err := os.Mkdir(sub, 0o700); err != nil {
+				t.Fatal(err)
+			}
+			// Set after sub exists, so sub doesn't inherit it.
+			chmodACL(t, d, "everyone allow read,file_inherit,only_inherit")
+			if err := check(sub); err != nil {
+				t.Fatalf("an inheritable entry on the directory above was refused: %v", err)
+			}
+			chmodACL(t, sub, "everyone allow read,file_inherit,only_inherit")
+			wantInsecure(t, check(sub), sub)
+		})
+	}
+}

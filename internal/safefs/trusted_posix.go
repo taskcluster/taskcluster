@@ -39,7 +39,7 @@ func checkTrustedWalk(path string, k trustKind, links int) error {
 	// The directory that must not pass anything on to files created in it:
 	// the checked directory, or the one holding the checked file.
 	leafDir := len(components)
-	if k != trustedDir {
+	if !k.isDir() {
 		leafDir--
 	}
 	current := "/"
@@ -61,7 +61,7 @@ func checkTrustedWalk(path string, k trustKind, links int) error {
 		}
 
 		if st.Mode&unix.S_IFMT == unix.S_IFLNK {
-			if last && k != trustedDir {
+			if last && !k.isDir() {
 				return untrusted(next, "is a symlink")
 			}
 			if !trustedUID(st.Uid) {
@@ -71,13 +71,16 @@ func checkTrustedWalk(path string, k trustKind, links int) error {
 			if err != nil {
 				return fmt.Errorf("%v: %v", next, err)
 			}
+			if err := CheckNoDotDot(target); err != nil {
+				return fmt.Errorf("%v: target %w", next, err)
+			}
 			if !filepath.IsAbs(target) {
 				target = filepath.Join(current, target)
 			}
 			return checkTrustedWalk(filepath.Join(append([]string{target}, components[i+1:]...)...), k, links+1)
 		}
 
-		if last && k != trustedDir {
+		if last && !k.isDir() {
 			// The directory holding the file has been checked, so the
 			// file can't be replaced between this check and its use.
 			return checkTrustedFile(next, &st, k)

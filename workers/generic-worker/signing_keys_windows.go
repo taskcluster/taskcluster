@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -33,6 +34,25 @@ func privateSecurityAttributes(dir bool) (*windows.SecurityAttributes, error) {
 
 var sizeOfSecurityAttributes = unsafe.Sizeof(windows.SecurityAttributes{})
 
+// longPath returns path in the extended-length form (\\?\...) if it is too long
+// for Win32 calls given a plain path, as the os package does for its own calls.
+// That form isn't normalised by Windows, so the path is made absolute and
+// cleaned first.
+func longPath(path string) string {
+	if strings.HasPrefix(path, `\\?\`) || strings.HasPrefix(path, `\\.\`) {
+		return path
+	}
+	abs, err := filepath.Abs(path)
+	// 248 is the limit for directories (MAX_PATH less room for an 8.3 name).
+	if err != nil || len(abs) < 248 {
+		return path
+	}
+	if strings.HasPrefix(abs, `\\`) {
+		return `\\?\UNC\` + abs[2:]
+	}
+	return `\\?\` + abs
+}
+
 // writePrivateFile writes data to a new file at path that only SYSTEM and
 // Administrators can access. If replace is true, an
 // existing file is deleted first rather than reused, so no handle opened on
@@ -47,7 +67,7 @@ func writePrivateFile(path string, data []byte, replace bool) error {
 	if err != nil {
 		return err
 	}
-	p, err := windows.UTF16PtrFromString(path)
+	p, err := windows.UTF16PtrFromString(longPath(path))
 	if err != nil {
 		return err
 	}
@@ -83,7 +103,7 @@ func mkdirPrivate(dir string) error {
 	if err != nil {
 		return err
 	}
-	p, err := windows.UTF16PtrFromString(dir)
+	p, err := windows.UTF16PtrFromString(longPath(dir))
 	if err != nil {
 		return err
 	}

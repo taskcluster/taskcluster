@@ -25,6 +25,14 @@ func makeReadableByOthers(t *testing.T, path string) {
 	}
 }
 
+// makeWritableByOthers lets every user change path.
+func makeWritableByOthers(t *testing.T, path string) {
+	t.Helper()
+	if err := os.Chmod(path, 0777); err != nil {
+		t.Fatalf("Failed to chmod %s: %v", path, err)
+	}
+}
+
 // newCommandAsTaskUser creates a command that runs as the task user.
 func newCommandAsTaskUser(commandLine []string, workingDirectory string, env []string, pd *process.PlatformData) (*process.Command, error) {
 	return process.NewCommand(commandLine, workingDirectory, env, pd)
