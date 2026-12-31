@@ -67,3 +67,26 @@ func TestGetURLNoResponse(t *testing.T) {
 	_, _, err = GetURL(quickClient(20*time.Millisecond), url, f)
 	require.ErrorAs(t, err, &HTTPRetryError{})
 }
+
+// Only the start of a large error body is kept, for the error message.
+func TestGetURLLargeErrorBody(t *testing.T) {
+	for _, status := range []int{http.StatusNotFound, http.StatusServiceUnavailable} {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.WriteHeader(status)
+				_, _ = w.Write([]byte("reason " + strings.Repeat("x", 5*1024*1024)))
+			}))
+			defer server.Close()
+
+			f, err := os.Create(filepath.Join(t.TempDir(), "out"))
+			require.NoError(t, err)
+			defer f.Close()
+			_, _, err = GetURL(quickClient(20*time.Millisecond), server.URL, f)
+			var badResponse httpbackoff.BadHttpResponseCode
+			require.ErrorAs(t, err.(HTTPRetryError).Err, &badResponse)
+			require.Equal(t, status, badResponse.HttpResponseCode)
+			require.Contains(t, badResponse.Message, "reason xxx")
+			require.Less(t, len(badResponse.Message), 10*1024)
+		})
+	}
+}

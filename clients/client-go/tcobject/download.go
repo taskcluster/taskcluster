@@ -101,8 +101,12 @@ func (object *Object) getUrlDownload(rawResponse *DownloadObjectResponse, name s
 		resp, tempError = http.Get(downloadResponse.URL)
 
 		// httpbackoff handles http status codes, so we can consider all errors worth retrying here
-		if tempError != nil || resp.StatusCode != http.StatusOK {
+		if tempError != nil {
 			// temporary error!
+			return
+		}
+		if resp.StatusCode != http.StatusOK {
+			internal.TruncateErrorBody(resp)
 			return
 		}
 		defer resp.Body.Close()

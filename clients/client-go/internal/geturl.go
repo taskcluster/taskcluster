@@ -42,9 +42,10 @@ func GetURL(httpBackoffClient *httpbackoff.Client, url string, writeSeeker io.Wr
 			return
 		}
 		if resp.StatusCode/100 != 2 {
-			// httpbackoff decides whether to retry, and reads the body for its
-			// error message. Don't write it to writeSeeker, since it could be
-			// longer than the content written there by a later attempt.
+			// httpbackoff decides whether to retry. Don't write the body to
+			// writeSeeker, since it could be longer than the content written
+			// there by a later attempt.
+			TruncateErrorBody(resp)
 			return
 		}
 		defer resp.Body.Close()
