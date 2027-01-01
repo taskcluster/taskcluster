@@ -126,6 +126,19 @@ export class Providers {
   }
 
   /**
+   * Get the providerIds of all providers with the given providerType,
+   * including those whose setup has failed
+   *
+   * @param {string} providerType
+   * @returns {string[]}
+   */
+  providerIdsOfType(providerType) {
+    return Object.values(this._providers)
+      .filter(p => p.providerType === providerType)
+      .map(p => p.providerId);
+  }
+
+  /**
    * Run the async callback for all providers that have been setup successfully
    *
    * @param {Function} cb
