@@ -15,8 +15,8 @@ importers:
         specifier: ^9.0.2
         version: 9.0.2
       query-string:
-        specifier: ^10.0.0
-        version: 10.0.0
+        specifier: ^10.0.1
+        version: 10.0.1
       taskcluster-lib-urls:
         specifier: ^13.1.0
         version: 13.1.0
@@ -775,8 +775,8 @@ packages:
     resolution: {integrity: sha512-5LK5BZ2XDHMvcUJaf0CQ5HL3aVgKbpklvByC7qLSxYkfE8COEEbJg5xCHWCTqzqi0Gs4Jn5Mv5v3R38W6edscA==}
     engines: {node: '>=0.6'}
 
-  query-string@10.0.0:
-    resolution: {integrity: sha512-QYodx/Ywk8lCcOmsyupXVN91yWPAdjq0xVqE2FE2BHFYnma71C8txR8JCBptjzoUpkfAK7Qjua9VjYRTru4LYg==}
+  query-string@10.0.1:
+    resolution: {integrity: sha512-DomU7H6OZqUL42OM7JgUAqeO6Mti6RkjukP0i2Q0Zq9n34QQoNiL+Whpzm/s3GXfCBkuXTFlvzczWMvhbeSdpw==}
     engines: {node: '>=22'}
 
   querystring-es3@0.2.1:
@@ -1801,7 +1801,7 @@ snapshots:
       es-define-property: 1.0.1
       side-channel: 1.1.1
 
-  query-string@10.0.0:
+  query-string@10.0.1:
     dependencies:
       filter-obj: 6.1.0
       split-on-first: 4.0.0
