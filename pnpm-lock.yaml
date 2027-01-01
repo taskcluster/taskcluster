@@ -538,8 +538,8 @@ importers:
         specifier: ^2.3.9
         version: 2.3.15
       ws:
-        specifier: ^7.5.14
-        version: 7.5.14
+        specifier: ^7.5.16
+        version: 7.5.16
     devDependencies:
       '@aws-sdk/client-sns':
         specifier: ^3.1188.0
@@ -3473,8 +3473,8 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
-  ws@7.5.14:
-    resolution: {integrity: sha512-u9Oi2nQ8SZnTUAf6spLLKF5TyqoG3Nbbrd4ai6Sjo4P24bycDewhQqtNMIg4bFpnpH/TD4qk4IuAVhT0HIIqug==}
+  ws@7.5.16:
+    resolution: {integrity: sha512-8CbXTtQSYrAg8TnuSFQ6ZDRN/hNd5hgzFIaB5M+qintUkMQdDJZ0tfKFUP7J4ZMpv4QKhSohzr+DJvxOJx75PQ==}
     engines: {node: '>=8.3.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -6570,7 +6570,7 @@ snapshots:
 
   wrappy@1.0.2: {}
 
-  ws@7.5.14: {}
+  ws@7.5.16: {}
 
   wsl-utils@1.0.0:
     dependencies:
