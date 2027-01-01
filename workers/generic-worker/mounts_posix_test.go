@@ -3,7 +3,6 @@
 package main
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -40,7 +39,7 @@ func TestMountThroughSymlinkInCache(t *testing.T) {
 		cache,
 		&FileMount{
 			File:    filepath.Join("cache", "evil", "x"),
-			Content: json.RawMessage(`{"raw": "data"}`),
+			Content: &RawContent{Raw: "data"},
 		},
 	}
 	payload = GenericWorkerPayload{

@@ -21,21 +21,13 @@ func TestD2GWithValidDockerWorkerPayload(t *testing.T) {
 	skipInDockerIfNoDocker(t)
 	setup(t)
 	testTime := tcclient.Time(time.Now().AddDate(0, 0, 1))
-	image := map[string]any{
-		"name": "ubuntu:latest",
-		"type": "docker-image",
-	}
-	imageBytes, err := json.Marshal(image)
-	if err != nil {
-		t.Fatalf("Error marshaling JSON: %v", err)
-	}
 	payload := dockerworker.DockerWorkerPayload{
 		Command: []string{
 			"/bin/bash",
 			"-c",
 			"echo hello world > testWithoutExpiresPath && echo bye > testWithExpiresPath",
 		},
-		Image:      json.RawMessage(imageBytes),
+		Image:      &dockerworker.NamedDockerImage{Name: "ubuntu:latest", Type: "docker-image"},
 		MaxRunTime: 30,
 		Artifacts: map[string]dockerworker.DockerWorkerArtifact{
 			"testWithoutExpires": {
@@ -78,21 +70,13 @@ func TestD2GVolumeArtifacts(t *testing.T) {
 	skipInDockerIfNoDocker(t)
 	setup(t)
 	testTime := tcclient.Time(time.Now().AddDate(0, 0, 1))
-	image := map[string]any{
-		"name": "ubuntu:latest",
-		"type": "docker-image",
-	}
-	imageBytes, err := json.Marshal(image)
-	if err != nil {
-		t.Fatalf("Error marshaling JSON: %v", err)
-	}
 	payload := dockerworker.DockerWorkerPayload{
 		Command: []string{
 			"/bin/bash",
 			"-c",
 			"mkdir -p /SampleArtifacts/_/ && echo hello world > /SampleArtifacts/_/X.txt",
 		},
-		Image:      json.RawMessage(imageBytes),
+		Image:      &dockerworker.NamedDockerImage{Name: "ubuntu:latest", Type: "docker-image"},
 		MaxRunTime: 30,
 		Artifacts: map[string]dockerworker.DockerWorkerArtifact{
 			"SampleArtifacts/_": {
@@ -150,21 +134,13 @@ func TestD2GArtifactDoesNotExist(t *testing.T) {
 	skipInDockerIfNoDocker(t)
 	setup(t)
 	testTime := tcclient.Time(time.Now().AddDate(0, 0, 1))
-	image := map[string]any{
-		"name": "ubuntu:latest",
-		"type": "docker-image",
-	}
-	imageBytes, err := json.Marshal(image)
-	if err != nil {
-		t.Fatalf("Error marshaling JSON: %v", err)
-	}
 	payload := dockerworker.DockerWorkerPayload{
 		Command: []string{
 			"/bin/bash",
 			"-c",
 			"mkdir -p SampleArtifacts/_/ && echo hello world > SampleArtifacts/_/X.txt",
 		},
-		Image:      json.RawMessage(imageBytes),
+		Image:      &dockerworker.NamedDockerImage{Name: "ubuntu:latest", Type: "docker-image"},
 		MaxRunTime: 30,
 		Artifacts: map[string]dockerworker.DockerWorkerArtifact{
 			"SampleArtifacts/_/X.txt": {
@@ -231,21 +207,13 @@ func TestD2GArtifactDoesNotExist(t *testing.T) {
 
 func TestD2GWithInvalidDockerWorkerPayload(t *testing.T) {
 	setup(t)
-	image := map[string]any{
-		"name": "ubuntu:latest",
-		"type": "docker-image",
-	}
-	imageBytes, err := json.Marshal(image)
-	if err != nil {
-		t.Fatalf("Error marshaling JSON: %v", err)
-	}
 	payload := dockerworker.DockerWorkerPayload{
 		Command: []string{
 			"/bin/bash",
 			"-c",
 			"echo hello world",
 		},
-		Image: json.RawMessage(imageBytes),
+		Image: &dockerworker.NamedDockerImage{Name: "ubuntu:latest", Type: "docker-image"},
 	}
 	defaults.SetDefaults(&payload)
 	td := testTask(t)
@@ -262,7 +230,7 @@ func TestD2GIssue6789(t *testing.T) {
 			"-c",
 			"URL=\"${TASKCLUSTER_PROXY_URL}/api/queue/v1/task/${TASK_ID}\"\ncurl -v \"${URL}\"\ncurl -sf \"${URL}\"",
 		},
-		Image: json.RawMessage(`"denolehov/curl"`),
+		Image: dockerworker.DockerImageName("denolehov/curl"),
 		Features: dockerworker.DockerWorkerFeatureFlags{
 			TaskclusterProxy: true,
 		},
@@ -293,21 +261,13 @@ func TestD2GIssue6789(t *testing.T) {
 func TestD2GWithValidScopes(t *testing.T) {
 	skipInDockerIfNoDocker(t)
 	setup(t)
-	image := map[string]any{
-		"name": "ubuntu:latest",
-		"type": "docker-image",
-	}
-	imageBytes, err := json.Marshal(image)
-	if err != nil {
-		t.Fatalf("Error marshaling JSON: %v", err)
-	}
 	payload := dockerworker.DockerWorkerPayload{
 		Command: []string{
 			"/bin/bash",
 			"-c",
 			"echo hello world",
 		},
-		Image:      json.RawMessage(imageBytes),
+		Image:      &dockerworker.NamedDockerImage{Name: "ubuntu:latest", Type: "docker-image"},
 		MaxRunTime: 10,
 		Capabilities: dockerworker.Capabilities{
 			Privileged: true,
@@ -346,21 +306,13 @@ func TestD2GWithValidScopes(t *testing.T) {
 
 func TestD2GWithInvalidScopes(t *testing.T) {
 	setup(t)
-	image := map[string]any{
-		"name": "ubuntu:latest",
-		"type": "docker-image",
-	}
-	imageBytes, err := json.Marshal(image)
-	if err != nil {
-		t.Fatalf("Error marshaling JSON: %v", err)
-	}
 	payload := dockerworker.DockerWorkerPayload{
 		Command: []string{
 			"/bin/bash",
 			"-c",
 			"echo hello world",
 		},
-		Image:      json.RawMessage(imageBytes),
+		Image:      &dockerworker.NamedDockerImage{Name: "ubuntu:latest", Type: "docker-image"},
 		MaxRunTime: 10,
 		Capabilities: dockerworker.Capabilities{
 			Privileged: true,
@@ -387,21 +339,13 @@ func TestD2GWithInvalidScopes(t *testing.T) {
 func TestD2GLoopbackVideoDevice(t *testing.T) {
 	skipInDockerIfNoDocker(t)
 	setup(t)
-	image := map[string]any{
-		"name": "ubuntu:latest",
-		"type": "docker-image",
-	}
-	imageBytes, err := json.Marshal(image)
-	if err != nil {
-		t.Fatalf("Error marshaling JSON: %v", err)
-	}
 	payload := dockerworker.DockerWorkerPayload{
 		Command: []string{
 			"/bin/bash",
 			"-c",
 			"ls /dev && test -c ${TASKCLUSTER_VIDEO_DEVICE} || { echo 'Device not found' ; exit 1; }",
 		},
-		Image:      json.RawMessage(imageBytes),
+		Image:      &dockerworker.NamedDockerImage{Name: "ubuntu:latest", Type: "docker-image"},
 		MaxRunTime: 30,
 		Capabilities: dockerworker.Capabilities{
 			Devices: dockerworker.Devices{
@@ -433,21 +377,13 @@ func TestD2GLoopbackVideoDevice(t *testing.T) {
 func TestD2GLoopbackVideoDeviceWithWorkerPoolScopes(t *testing.T) {
 	skipInDockerIfNoDocker(t)
 	setup(t)
-	image := map[string]any{
-		"name": "ubuntu:latest",
-		"type": "docker-image",
-	}
-	imageBytes, err := json.Marshal(image)
-	if err != nil {
-		t.Fatalf("Error marshaling JSON: %v", err)
-	}
 	payload := dockerworker.DockerWorkerPayload{
 		Command: []string{
 			"/bin/bash",
 			"-c",
 			"ls /dev && test -c ${TASKCLUSTER_VIDEO_DEVICE} || { echo 'Device not found' ; exit 1; }",
 		},
-		Image:      json.RawMessage(imageBytes),
+		Image:      &dockerworker.NamedDockerImage{Name: "ubuntu:latest", Type: "docker-image"},
 		MaxRunTime: 30,
 		Capabilities: dockerworker.Capabilities{
 			Devices: dockerworker.Devices{
@@ -479,14 +415,6 @@ func TestD2GLoopbackVideoDeviceWithWorkerPoolScopes(t *testing.T) {
 func TestD2GLoopbackVideoDeviceNonRootUserInVideoGroup(t *testing.T) {
 	skipInDockerIfNoDocker(t)
 	setup(t)
-	image := map[string]any{
-		"name": "ubuntu:latest",
-		"type": "docker-image",
-	}
-	imageBytes, err := json.Marshal(image)
-	if err != nil {
-		t.Fatalf("Error marshaling JSON: %v", err)
-	}
 	payload := dockerworker.DockerWorkerPayload{
 		Command: []string{
 			"/bin/bash",
@@ -499,7 +427,7 @@ func TestD2GLoopbackVideoDeviceNonRootUserInVideoGroup(t *testing.T) {
 			test -r "${TASKCLUSTER_VIDEO_DEVICE}" && \
 			echo \"Access succeeded\" || { echo \"Access failed\"; exit 1; }'`,
 		},
-		Image:      json.RawMessage(imageBytes),
+		Image:      &dockerworker.NamedDockerImage{Name: "ubuntu:latest", Type: "docker-image"},
 		MaxRunTime: 30,
 		Capabilities: dockerworker.Capabilities{
 			Devices: dockerworker.Devices{
@@ -531,14 +459,6 @@ func TestD2GLoopbackVideoDeviceNonRootUserInVideoGroup(t *testing.T) {
 func TestD2GLoopbackVideoDeviceNonRootUserNotInVideoGroup(t *testing.T) {
 	skipInDockerIfNoDocker(t)
 	setup(t)
-	image := map[string]any{
-		"name": "ubuntu:latest",
-		"type": "docker-image",
-	}
-	imageBytes, err := json.Marshal(image)
-	if err != nil {
-		t.Fatalf("Error marshaling JSON: %v", err)
-	}
 	payload := dockerworker.DockerWorkerPayload{
 		Command: []string{
 			"/bin/bash",
@@ -550,7 +470,7 @@ func TestD2GLoopbackVideoDeviceNonRootUserNotInVideoGroup(t *testing.T) {
 			test -r "${TASKCLUSTER_VIDEO_DEVICE}" && \
 			echo \"Access succeeded\" || { echo \"Access failed\"; exit 1; }'`,
 		},
-		Image:      json.RawMessage(imageBytes),
+		Image:      &dockerworker.NamedDockerImage{Name: "ubuntu:latest", Type: "docker-image"},
 		MaxRunTime: 30,
 		Capabilities: dockerworker.Capabilities{
 			Devices: dockerworker.Devices{
@@ -583,14 +503,6 @@ func TestD2GLoopbackVideoDeviceNonRootUserNotInVideoGroup(t *testing.T) {
 func TestD2GLoopbackAudioDevice(t *testing.T) {
 	skipInDockerIfNoDocker(t)
 	setup(t)
-	image := map[string]any{
-		"name": "ubuntu:latest",
-		"type": "docker-image",
-	}
-	imageBytes, err := json.Marshal(image)
-	if err != nil {
-		t.Fatalf("Error marshaling JSON: %v", err)
-	}
 	payload := dockerworker.DockerWorkerPayload{
 		Command: []string{
 			"/bin/bash",
@@ -600,7 +512,7 @@ func TestD2GLoopbackAudioDevice(t *testing.T) {
 			-a -c /dev/snd/pcmC16D1c -a -c /dev/snd/pcmC16D1p \
 			|| { echo 'Device not found' ; exit 1; }`,
 		},
-		Image:      json.RawMessage(imageBytes),
+		Image:      &dockerworker.NamedDockerImage{Name: "ubuntu:latest", Type: "docker-image"},
 		MaxRunTime: 30,
 		Capabilities: dockerworker.Capabilities{
 			Devices: dockerworker.Devices{
@@ -632,14 +544,6 @@ func TestD2GLoopbackAudioDevice(t *testing.T) {
 func TestD2GLoopbackAudioDeviceWithWorkerPoolScopes(t *testing.T) {
 	skipInDockerIfNoDocker(t)
 	setup(t)
-	image := map[string]any{
-		"name": "ubuntu:latest",
-		"type": "docker-image",
-	}
-	imageBytes, err := json.Marshal(image)
-	if err != nil {
-		t.Fatalf("Error marshaling JSON: %v", err)
-	}
 	payload := dockerworker.DockerWorkerPayload{
 		Command: []string{
 			"/bin/bash",
@@ -649,7 +553,7 @@ func TestD2GLoopbackAudioDeviceWithWorkerPoolScopes(t *testing.T) {
 			-a -c /dev/snd/pcmC16D1c -a -c /dev/snd/pcmC16D1p \
 			|| { echo 'Device not found' ; exit 1; }`,
 		},
-		Image:      json.RawMessage(imageBytes),
+		Image:      &dockerworker.NamedDockerImage{Name: "ubuntu:latest", Type: "docker-image"},
 		MaxRunTime: 30,
 		Capabilities: dockerworker.Capabilities{
 			Devices: dockerworker.Devices{
@@ -681,14 +585,6 @@ func TestD2GLoopbackAudioDeviceWithWorkerPoolScopes(t *testing.T) {
 func TestD2GLoopbackAudioDeviceNonRootUserInAudioGroup(t *testing.T) {
 	skipInDockerIfNoDocker(t)
 	setup(t)
-	image := map[string]any{
-		"name": "ubuntu:latest",
-		"type": "docker-image",
-	}
-	imageBytes, err := json.Marshal(image)
-	if err != nil {
-		t.Fatalf("Error marshaling JSON: %v", err)
-	}
 	payload := dockerworker.DockerWorkerPayload{
 		Command: []string{
 			"/bin/bash",
@@ -703,7 +599,7 @@ func TestD2GLoopbackAudioDeviceNonRootUserInAudioGroup(t *testing.T) {
 			-a -r /dev/snd/pcmC16D1c -a -r /dev/snd/pcmC16D1p && \
 			echo \"Access succeeded\" || { echo \"Access failed\"; exit 1; }'`,
 		},
-		Image:      json.RawMessage(imageBytes),
+		Image:      &dockerworker.NamedDockerImage{Name: "ubuntu:latest", Type: "docker-image"},
 		MaxRunTime: 30,
 		Capabilities: dockerworker.Capabilities{
 			Devices: dockerworker.Devices{
@@ -735,14 +631,6 @@ func TestD2GLoopbackAudioDeviceNonRootUserInAudioGroup(t *testing.T) {
 func TestD2GLoopbackAudioDeviceNonRootUserNotInAudioGroup(t *testing.T) {
 	skipInDockerIfNoDocker(t)
 	setup(t)
-	image := map[string]any{
-		"name": "ubuntu:latest",
-		"type": "docker-image",
-	}
-	imageBytes, err := json.Marshal(image)
-	if err != nil {
-		t.Fatalf("Error marshaling JSON: %v", err)
-	}
 	payload := dockerworker.DockerWorkerPayload{
 		Command: []string{
 			"/bin/bash",
@@ -756,7 +644,7 @@ func TestD2GLoopbackAudioDeviceNonRootUserNotInAudioGroup(t *testing.T) {
 			-a -r /dev/snd/pcmC16D1c -a -r /dev/snd/pcmC16D1p && \
 			echo \"Access succeeded\" || { echo \"Access failed\"; exit 1; }'`,
 		},
-		Image:      json.RawMessage(imageBytes),
+		Image:      &dockerworker.NamedDockerImage{Name: "ubuntu:latest", Type: "docker-image"},
 		MaxRunTime: 30,
 		Capabilities: dockerworker.Capabilities{
 			Devices: dockerworker.Devices{
@@ -788,21 +676,13 @@ func TestD2GLoopbackAudioDeviceNonRootUserNotInAudioGroup(t *testing.T) {
 
 func TestD2GDevicesWithoutAllScopes(t *testing.T) {
 	setup(t)
-	image := map[string]any{
-		"name": "ubuntu:latest",
-		"type": "docker-image",
-	}
-	imageBytes, err := json.Marshal(image)
-	if err != nil {
-		t.Fatalf("Error marshaling JSON: %v", err)
-	}
 	payload := dockerworker.DockerWorkerPayload{
 		Command: []string{
 			"/bin/bash",
 			"-c",
 			"ls /dev && test -c ${TASKCLUSTER_VIDEO_DEVICE} || { echo 'Device not found' ; exit 1; }",
 		},
-		Image:      json.RawMessage(imageBytes),
+		Image:      &dockerworker.NamedDockerImage{Name: "ubuntu:latest", Type: "docker-image"},
 		MaxRunTime: 30,
 		Capabilities: dockerworker.Capabilities{
 			Devices: dockerworker.Devices{
@@ -823,21 +703,13 @@ func TestD2GDevicesWithoutAllScopes(t *testing.T) {
 func TestD2GHostSharedMemory(t *testing.T) {
 	skipInDockerIfNoDocker(t)
 	setup(t)
-	image := map[string]any{
-		"name": "ubuntu:latest",
-		"type": "docker-image",
-	}
-	imageBytes, err := json.Marshal(image)
-	if err != nil {
-		t.Fatalf("Error marshaling JSON: %v", err)
-	}
 	payload := dockerworker.DockerWorkerPayload{
 		Command: []string{
 			"/bin/bash",
 			"-c",
 			"mount | grep dev/shm && mount | grep dev/shm | grep -vq size= || { echo '/dev/shm should not contain size'; exit 1; }",
 		},
-		Image:      json.RawMessage(imageBytes),
+		Image:      &dockerworker.NamedDockerImage{Name: "ubuntu:latest", Type: "docker-image"},
 		MaxRunTime: 30,
 		Capabilities: dockerworker.Capabilities{
 			Devices: dockerworker.Devices{
@@ -880,7 +752,7 @@ func TestD2GTaskclusterProxy(t *testing.T) {
 			// sleep long enough to reclaim and get new credentials
 			fmt.Sprintf("sleep 12 && curl -v %s", artifactURL),
 		},
-		Image:      json.RawMessage(`"denolehov/curl"`),
+		Image:      dockerworker.DockerImageName("denolehov/curl"),
 		MaxRunTime: 60,
 		Features: dockerworker.DockerWorkerFeatureFlags{
 			TaskclusterProxy: true,
@@ -1072,17 +944,9 @@ func TestD2GNamedDockerImageAlwaysRepulls(t *testing.T) {
 	skipInDockerIfNoDocker(t)
 	setup(t)
 	const imageName = "taskcluster/taskcluster-proxy:v81.0.2"
-	image := map[string]any{
-		"name": imageName,
-		"type": "docker-image",
-	}
-	imageBytes, err := json.Marshal(image)
-	if err != nil {
-		t.Fatalf("Error marshaling JSON: %v", err)
-	}
 	payload := dockerworker.DockerWorkerPayload{
 		Command:    []string{"taskcluster-proxy", "--version"},
-		Image:      json.RawMessage(imageBytes),
+		Image:      &dockerworker.NamedDockerImage{Name: imageName, Type: "docker-image"},
 		MaxRunTime: 30,
 	}
 	defaults.SetDefaults(&payload)
@@ -1119,14 +983,10 @@ func TestD2GDockerImageArtifactCaching(t *testing.T) {
 	setup(t)
 	taskID := CreateArtifactFromFile(t, "docker-images/taskcluster-proxy-v81.0.2.tar.gz", "public/taskcluster-proxy.tar.gz")
 
-	image := d2g.DockerImageArtifact{
+	dwImage := &dockerworker.DockerImageArtifact{
 		Path:   "public/taskcluster-proxy.tar.gz",
 		TaskID: taskID,
 		Type:   "task-image",
-	}
-	imageBytes, err := json.Marshal(image)
-	if err != nil {
-		t.Fatalf("Error marshaling JSON: %v", err)
 	}
 
 	switch fmt.Sprintf("%s:%s", engine, runtime.GOOS) {
@@ -1134,7 +994,7 @@ func TestD2GDockerImageArtifactCaching(t *testing.T) {
 		// Run 1: cold caches — should download artifact + docker load via stdin
 		payload1 := dockerworker.DockerWorkerPayload{
 			Command:    []string{"taskcluster-proxy", "--version"},
-			Image:      json.RawMessage(imageBytes),
+			Image:      dwImage,
 			MaxRunTime: 30,
 		}
 		defaults.SetDefaults(&payload1)
@@ -1168,7 +1028,7 @@ func TestD2GDockerImageArtifactCaching(t *testing.T) {
 		// Run 2: warm caches — should skip download and skip docker load
 		payload2 := dockerworker.DockerWorkerPayload{
 			Command:    []string{"taskcluster-proxy", "--version"},
-			Image:      json.RawMessage(imageBytes),
+			Image:      dwImage,
 			MaxRunTime: 30,
 		}
 		defaults.SetDefaults(&payload2)
@@ -1199,7 +1059,7 @@ func TestD2GDockerImageArtifactCaching(t *testing.T) {
 	default:
 		payload := dockerworker.DockerWorkerPayload{
 			Command:    []string{"taskcluster-proxy", "--version"},
-			Image:      json.RawMessage(imageBytes),
+			Image:      dwImage,
 			MaxRunTime: 30,
 		}
 		defaults.SetDefaults(&payload)
@@ -1218,6 +1078,10 @@ func D2GChainOfTrustHelper(t *testing.T, image d2g.Image, taskDependencies []str
 	if err != nil {
 		t.Fatalf("Error marshaling JSON: %v", err)
 	}
+	dwImage, err := dockerworker.UnmarshalDockerImage(imageBytes)
+	if err != nil {
+		t.Fatalf("Error unmarshaling docker image: %v", err)
+	}
 	payload := dockerworker.DockerWorkerPayload{
 		Command: []string{
 			"taskcluster-proxy",
@@ -1226,7 +1090,7 @@ func D2GChainOfTrustHelper(t *testing.T, image d2g.Image, taskDependencies []str
 		Features: dockerworker.DockerWorkerFeatureFlags{
 			ChainOfTrust: true,
 		},
-		Image:      json.RawMessage(imageBytes),
+		Image:      dwImage,
 		MaxRunTime: 30,
 	}
 

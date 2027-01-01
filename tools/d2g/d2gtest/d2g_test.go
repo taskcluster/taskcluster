@@ -443,7 +443,7 @@ func (tc *TaskDefinitionTestCase) Validate(t *testing.T) {
 func TestConvertPayloadRejectsInvalidImageName(t *testing.T) {
 	dwPayload := dockerworker.DockerWorkerPayload{}
 	defaults.SetDefaults(&dwPayload)
-	dwPayload.Image = json.RawMessage(`"--privileged"`)
+	dwPayload.Image = dockerworker.DockerImageName("--privileged")
 	dwPayload.Command = []string{"busybox", "id"}
 
 	_, _, err := d2g.ConvertPayload(&dwPayload, d2g.Config{}, FakeReadDir)

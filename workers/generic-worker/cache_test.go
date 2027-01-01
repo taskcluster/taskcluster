@@ -908,7 +908,7 @@ func TestDownloadContentInParallel(t *testing.T) {
 		}})
 	}
 	// writable directory caches are not downloaded in advance
-	tm.mounts = append(tm.mounts, &WritableDirectoryCache{CacheName: "banana-cache", Content: []byte(`{"raw": "banana"}`)})
+	tm.mounts = append(tm.mounts, &WritableDirectoryCache{CacheName: "banana-cache", Content: &RawContent{Raw: "banana"}})
 	defer func() {
 		cacheMutex.Lock()
 		tm.releaseFileCaches()

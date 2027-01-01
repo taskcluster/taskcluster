@@ -209,7 +209,7 @@ func ConvertPayload(
 	conversionInfo.EnvVars, nonEnvListArgs = envMappings(dwPayload, config)
 
 	gwWritableDirectoryCaches := writableDirectoryCaches(dwPayload.Cache)
-	dwImage, err := imageObject(&dwPayload.Image)
+	dwImage, err := imageObject(dwPayload.Image)
 	if err != nil {
 		return
 	}
@@ -233,10 +233,7 @@ func ConvertPayload(
 	if err != nil {
 		return
 	}
-	err = setMounts(gwPayload, gwWritableDirectoryCaches, gwFileMounts)
-	if err != nil {
-		return
-	}
+	setMounts(gwPayload, gwWritableDirectoryCaches, gwFileMounts)
 
 	setFeatures(dwPayload, gwPayload, config)
 	setLogs(dwPayload, gwPayload)
@@ -344,24 +341,15 @@ func validateDockerWorkerScopes(
 func mounts(
 	gwWritableDirectoryCaches []genericworker.WritableDirectoryCache,
 	gwFileMounts []genericworker.FileMount,
-) (result []json.RawMessage, err error) {
-	result = make([]json.RawMessage, 0, len(gwWritableDirectoryCaches)+len(gwFileMounts))
-	marshalAndAddToSlice := func(i any) {
-		var bytes []byte
-		bytes, err = json.Marshal(i)
-		if err != nil {
-			err = fmt.Errorf("cannot convert a genericworker.WritableDirectoryCache to json: %w", err)
-			return
-		}
-		result = append(result, json.RawMessage(bytes))
+) []genericworker.Mount {
+	result := make([]genericworker.Mount, 0, len(gwWritableDirectoryCaches)+len(gwFileMounts))
+	for i := range gwWritableDirectoryCaches {
+		result = append(result, &gwWritableDirectoryCaches[i])
 	}
-	for _, wdc := range gwWritableDirectoryCaches {
-		marshalAndAddToSlice(wdc)
+	for i := range gwFileMounts {
+		result = append(result, &gwFileMounts[i])
 	}
-	for _, fm := range gwFileMounts {
-		marshalAndAddToSlice(fm)
-	}
-	return
+	return result
 }
 
 func artifacts(dwPayload *dockerworker.DockerWorkerPayload) []genericworker.Artifact {
@@ -547,9 +535,8 @@ func setMounts(
 	gwPayload *genericworker.GenericWorkerPayload,
 	gwWritableDirectoryCaches []genericworker.WritableDirectoryCache,
 	gwFileMounts []genericworker.FileMount,
-) (err error) {
-	gwPayload.Mounts, err = mounts(gwWritableDirectoryCaches, gwFileMounts)
-	return
+) {
+	gwPayload.Mounts = mounts(gwWritableDirectoryCaches, gwFileMounts)
 }
 
 func setMaxRunTime(dwPayload *dockerworker.DockerWorkerPayload, gwPayload *genericworker.GenericWorkerPayload) {
@@ -632,46 +619,28 @@ func createVolumeMountArgs(
 	return args
 }
 
-func imageObject(payloadImage *json.RawMessage) (Image, error) {
-	var parsed any
-	err := json.Unmarshal(*payloadImage, &parsed)
-	if err != nil {
-		return nil, fmt.Errorf("cannot parse docker image: %w", err)
-	}
-	switch val := parsed.(type) {
-	case string:
-		if _, err := reference.ParseNormalizedNamed(val); err != nil {
-			return nil, fmt.Errorf("invalid image name %q: %w", val, err)
+func imageObject(payloadImage dockerworker.DockerImage) (Image, error) {
+	switch val := payloadImage.(type) {
+	case dockerworker.DockerImageName:
+		if _, err := reference.ParseNormalizedNamed(string(val)); err != nil {
+			return nil, fmt.Errorf("invalid image name %q: %w", string(val), err)
 		}
 		din := DockerImageName(val)
 		return &din, nil
-	case map[string]any: // NamedDockerImage|IndexedDockerImage|DockerImageArtifact
-		switch val["type"] {
-		case "docker-image": // NamedDockerImage
-			namedDockerImage := NamedDockerImage{}
-			err = json.Unmarshal(*payloadImage, &namedDockerImage)
-			if err != nil {
-				return nil, err
-			}
-
-			if _, err := reference.ParseNormalizedNamed(namedDockerImage.Name); err != nil {
-				return nil, fmt.Errorf("invalid image name %q: %w", namedDockerImage.Name, err)
-			}
-
-			return &namedDockerImage, nil
-		case "indexed-image": // IndexedDockerImage
-			indexDockerImage := IndexedDockerImage{}
-			err = json.Unmarshal(*payloadImage, &indexDockerImage)
-			return &indexDockerImage, err
-		case "task-image": // DockerImageArtifact
-			dockerImageArtifact := DockerImageArtifact{}
-			err = json.Unmarshal(*payloadImage, &dockerImageArtifact)
-			return &dockerImageArtifact, err
-		default:
-			return nil, fmt.Errorf("parsed docker image %#v is not of a supported type: %w", val, err)
+	case *dockerworker.NamedDockerImage:
+		if _, err := reference.ParseNormalizedNamed(val.Name); err != nil {
+			return nil, fmt.Errorf("invalid image name %q: %w", val.Name, err)
 		}
+		ndi := NamedDockerImage(*val)
+		return &ndi, nil
+	case *dockerworker.IndexedDockerImage:
+		idi := IndexedDockerImage(*val)
+		return &idi, nil
+	case *dockerworker.DockerImageArtifact:
+		dia := DockerImageArtifact(*val)
+		return &dia, nil
 	default:
-		return nil, fmt.Errorf("parsed docker image is not of a supported type: %w", err)
+		return nil, fmt.Errorf("parsed docker image %#v is not of a supported type", payloadImage)
 	}
 }
 

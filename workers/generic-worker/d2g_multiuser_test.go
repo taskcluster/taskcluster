@@ -17,7 +17,7 @@ func TestD2GWithChainOfTrust(t *testing.T) {
 	setup(t)
 	payload := dockerworker.DockerWorkerPayload{
 		Command: []string{"/bin/bash", "-c", "echo hello"},
-		Image:   json.RawMessage(`"denolehov/curl"`),
+		Image:   dockerworker.DockerImageName("denolehov/curl"),
 		Features: dockerworker.DockerWorkerFeatureFlags{
 			ChainOfTrust: true,
 		},
@@ -58,7 +58,7 @@ func TestD2GAbortedTaskContainerRemoved(t *testing.T) {
 	setup(t)
 	payload := dockerworker.DockerWorkerPayload{
 		Command:    []string{"/bin/bash", "-c", "sleep 300"},
-		Image:      json.RawMessage(`"ubuntu:latest"`),
+		Image:      dockerworker.DockerImageName("ubuntu:latest"),
 		MaxRunTime: 5,
 	}
 	defaults.SetDefaults(&payload)
