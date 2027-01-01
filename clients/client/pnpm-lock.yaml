@@ -17,7 +17,7 @@ importers:
         version: 4.4.3(supports-color@8.1.1)
       got:
         specifier: ^16.0.0
-        version: 16.3.0
+        version: 16.3.2
       hawk:
         specifier: ^9.0.1
         version: 9.0.2
@@ -234,8 +234,8 @@ packages:
     resolution: {integrity: sha512-ZUKRh6/kUFoAiTAtTYPZJ3hw9wNxx+BIBOijnlG9PnrJsCcSjs1wyyD6vJpaYtgnzDrKYRSqf3OO6Rfa93xsRg==}
     engines: {node: '>= 0.4'}
 
-  got@16.3.0:
-    resolution: {integrity: sha512-Of/SbWYLYfyplJhvPONjmtmBSbI0Xf8cqiQZvb+UQh3S1IFj9T+8UBAKWPIy52Q8lM9xNqB2HrPy97Q9/BFHsw==}
+  got@16.3.2:
+    resolution: {integrity: sha512-EdhBdIVjgAKgNuzwlztWXtyPyqaRfN8SUioBJiODIZfBLzJRhFXEvP35Jl9Zk6R3iUxq9N+Y6mWEpRW0Jpd8RA==}
     engines: {node: '>=22'}
 
   has-flag@4.0.0:
@@ -638,7 +638,7 @@ snapshots:
 
   gopd@1.2.0: {}
 
-  got@16.3.0:
+  got@16.3.2:
     dependencies:
       '@sindresorhus/is': 8.1.0
       byte-counter: 0.1.0
