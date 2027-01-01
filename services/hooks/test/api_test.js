@@ -292,6 +292,24 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
       assert(new Date(r1.nextScheduledDate) > new Date());
     });
 
+    test('rejects an unknown triggerSchema keyword before creating the hook', async () => {
+      const triggerSchema = { type: 'object', tags: {} };
+      await assert.rejects(helper.hooks.createHook('foo', 'bar', { ...hookDef, triggerSchema }), {
+        statusCode: 400,
+        code: 'InputError',
+        message: /unknown keyword: "tags"/,
+      });
+      await assert.rejects(helper.hooks.hook('foo', 'bar'), { statusCode: 404 });
+    });
+
+    test('reports the invalid property in a malformed triggerSchema', async () => {
+      const triggerSchema = { properties: { item: { required: true } } };
+      await assert.rejects(helper.hooks.createHook('foo', 'bar', { ...hookDef, triggerSchema }), {
+        statusCode: 400,
+        message: /Property \/properties\/item\/required must be array/,
+      });
+    });
+
     test('fails with invalid schedule', async () => {
       await helper.hooks.createHook('foo', 'bar', invalidHookDef).then(
         () => {
@@ -321,6 +339,17 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
 
   suite('updateHook', () => {
     subSkip();
+    test('keeps the previous hook when the new triggerSchema cannot compile', async () => {
+      const original = await helper.hooks.createHook('foo', 'bar', hookWithTriggerSchema);
+      const triggerSchema = { type: 'object', trigger_schema: {} };
+      await assert.rejects(helper.hooks.updateHook('foo', 'bar', { ...hookDef, triggerSchema }), {
+        statusCode: 400,
+        code: 'InputError',
+        message: /unknown keyword: "trigger_schema"/,
+      });
+      assert.deepStrictEqual(await helper.hooks.hook('foo', 'bar'), original);
+    });
+
     test('updates a hook', async () => {
       const inputWithTriggerSchema = _.defaults(
         {
