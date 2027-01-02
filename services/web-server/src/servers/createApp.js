@@ -193,6 +193,10 @@ export default async ({ cfg, strategies, auth, monitor, db, api }) => {
     if (err.name === 'InputError') {
       Object.assign(error, { message: err.message });
     }
+    if (err.type === 'entity.parse.failed' && err.status === 400) {
+      Object.assign(error, { code: 400, message: 'Invalid JSON' });
+      statusCode = 400;
+    }
     if (err.name === 'PayloadTooLargeError') {
       Object.assign(error, { code: 413, message: 'Payload too large' });
       statusCode = 413;
