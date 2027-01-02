@@ -7,9 +7,11 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -57,6 +59,31 @@ func TestUploadReturnsHashes(t *testing.T) {
 
 	hashes, err := object.UploadFromReadSeekerWithHashes("proj", "some/object", "text/plain", int64(len(content)), time.Now().Add(time.Hour), "upload-id", bytes.NewReader(content))
 	require.NoError(t, err)
+	assert.Equal(t, hex.EncodeToString(sum[:]), hashes["sha256"])
+}
+
+func TestPutURLUploadRetriesWithContentLength(t *testing.T) {
+	srv, r, object, _ := mockObjectServer(t)
+	defer srv.Close()
+
+	content := bytes.Repeat([]byte("x"), tcobject.DataInlineMaxSize)
+	var attempts atomic.Int32
+	r.HandleFunc("/s3/obj/some/object", func(w http.ResponseWriter, req *http.Request) {
+		body, err := io.ReadAll(req.Body)
+		assert.NoError(t, err)
+		assert.Equal(t, content, body)
+		assert.Equal(t, int64(len(content)), req.ContentLength)
+		assert.Empty(t, req.TransferEncoding)
+		assert.Equal(t, "value1", req.Header.Get("header1"))
+		if attempts.Add(1) == 1 {
+			w.WriteHeader(http.StatusServiceUnavailable)
+		}
+	}).Methods(http.MethodPut)
+
+	hashes, err := object.UploadFromReadSeekerWithHashes("proj", "some/object", "text/plain", int64(len(content)), time.Now().Add(time.Hour), "upload-id", bytes.NewReader(content))
+	require.NoError(t, err)
+	assert.Equal(t, int32(2), attempts.Load())
+	sum := sha256.Sum256(content)
 	assert.Equal(t, hex.EncodeToString(sum[:]), hashes["sha256"])
 }
 

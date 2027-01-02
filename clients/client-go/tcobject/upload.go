@@ -121,12 +121,12 @@ func (object *Object) UploadFromReadSeekerWithHashes(projectID string, name stri
 		// data is already uploaded -- nothing to do
 		return nil, nil
 	case uploadResp.UploadMethod.PutURL.URL != "":
-		return nil, putURLUpload(object.HTTPBackoffClient, uploadResp.UploadMethod, hashingReadSeeker)
+		return nil, putURLUpload(object.HTTPBackoffClient, uploadResp.UploadMethod, contentLength, hashingReadSeeker)
 	}
 	return nil, errors.New("could not negotiate an upload method")
 }
 
-func putURLUpload(httpBackoffClient *httpbackoff.Client, uploadMethod SelectedUploadMethodOrNone, readSeeker io.ReadSeeker) error {
+func putURLUpload(httpBackoffClient *httpbackoff.Client, uploadMethod SelectedUploadMethodOrNone, contentLength int64, readSeeker io.ReadSeeker) error {
 	// perform http PUT to upload to the given URL
 	httpClient := &http.Client{}
 	httpCall := func() (putResp *http.Response, tempError error, permError error) {
@@ -144,6 +144,12 @@ func putURLUpload(httpBackoffClient *httpbackoff.Client, uploadMethod SelectedUp
 		httpRequest, permError = http.NewRequest("PUT", uploadMethod.PutURL.URL, readSeeker)
 		if permError != nil {
 			return
+		}
+		// net/http derives Content-Length from the request, not the header map.
+		// A non-nil body with length zero would mean an unknown length.
+		httpRequest.ContentLength = contentLength
+		if contentLength == 0 {
+			httpRequest.Body = http.NoBody
 		}
 		for headerName, headerValue := range uploadMethod.PutURL.Headers {
 			httpRequest.Header.Set(headerName, headerValue)
