@@ -2142,7 +2142,7 @@ builder.declare(
     };
 
     if (continuationToken) {
-      result.continuationToken = provisioners.continuationToken;
+      result.continuationToken = continuationToken;
     }
     return res.reply(result);
   }
