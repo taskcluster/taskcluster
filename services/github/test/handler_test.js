@@ -746,6 +746,7 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
       baseUser,
       head,
       base,
+      body = {},
       branch = 'tc-gh-tests',
       eventType = 'push',
       pullNumber = 36,
@@ -758,7 +759,6 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
       });
       const [eventBase, eventAction] = eventType.split('.');
 
-      const body = {};
       const details = {
         'event.type': eventType,
         'event.base.repo.branch': branch,
@@ -868,6 +868,25 @@ helper.secrets.mockSuite(testing.suiteName(), [], (mock, skipping) => {
 
       assert(github.inst(INST_ID).repos.createCommitComment.notCalled);
     });
+
+    for (const eventType of ['push', 'tag']) {
+      test(`${eventType} with [ci skip] does not create a task group`, async () => {
+        github.inst(INST_ID).setTaskclusterYml({
+          owner: 'TaskclusterRobot',
+          repo: 'hooks-testing',
+          ref: COMMIT_SHA,
+          content: validYamlJson,
+        });
+        await simulateJobMessage({
+          user: 'TaskclusterRobot',
+          eventType,
+          body: { head_commit: { message: 'Update .taskcluster.yml [ci skip]' } },
+        });
+
+        assert(handlers.createTasks.notCalled);
+        helper.assertNoPulseMessage('task-group-creation-requested');
+      });
+    }
 
     test('valid push (owner is collaborator) creates a taskGroup', async () => {
       github.inst(INST_ID).setTaskclusterYml({

@@ -6,6 +6,7 @@ import { UNIQUE_VIOLATION } from '@taskcluster/lib-postgres';
 import { makeDebug, isCollaborator } from './utils.js';
 import { POLICIES, ALLOW_COMMENT_POLICIES } from './policies.js';
 import { GITHUB_TASKS_FOR } from '../constants.js';
+import { shouldSkipCommit } from '../utils.js';
 
 /**
  * Helper function to create a github_build_pr record for a given taskGroupId
@@ -80,6 +81,12 @@ async function createGithubBuildRecord({
 export async function jobHandler(message) {
   const { eventId, installationId } = message.payload;
   let debug = makeDebug(this.monitor, { eventId, installationId });
+
+  // Other push consumers still need to see changes to .taskcluster.yml.
+  if (message.payload.tasks_for === GITHUB_TASKS_FOR.PUSH && shouldSkipCommit(message.payload.body)) {
+    debug('Skipping task creation for push with a CI skip directive');
+    return;
+  }
 
   const context = this.context;
 
