@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/taskcluster/taskcluster/v120/clients/client-go/tcqueue"
-	"github.com/taskcluster/taskcluster/v120/internal/safefs"
-	"github.com/taskcluster/taskcluster/v120/workers/generic-worker/gwconfig"
-	gwruntime "github.com/taskcluster/taskcluster/v120/workers/generic-worker/runtime"
+	"github.com/taskcluster/taskcluster/v121/clients/client-go/tcqueue"
+	"github.com/taskcluster/taskcluster/v121/internal/safefs"
+	"github.com/taskcluster/taskcluster/v121/workers/generic-worker/gwconfig"
+	gwruntime "github.com/taskcluster/taskcluster/v121/workers/generic-worker/runtime"
 )
 
 func expectChainOfTrustKeyNotSecureMessage(t *testing.T, td *tcqueue.TaskDefinitionRequest, payload GenericWorkerPayload) {

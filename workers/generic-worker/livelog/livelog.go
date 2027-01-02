@@ -17,8 +17,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/taskcluster/taskcluster/v120/internal/httputil"
-	"github.com/taskcluster/taskcluster/v120/internal/slugid"
+	"github.com/taskcluster/taskcluster/v121/internal/httputil"
+	"github.com/taskcluster/taskcluster/v121/internal/slugid"
 )
 
 // LiveLog provides access to a livelog process running on the OS. Use

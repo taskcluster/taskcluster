@@ -13,12 +13,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/taskcluster/taskcluster/v120/internal/safefs"
-	"github.com/taskcluster/taskcluster/v120/internal/slugid"
-	"github.com/taskcluster/taskcluster/v120/workers/generic-worker/fileutil"
-	"github.com/taskcluster/taskcluster/v120/workers/generic-worker/gwconfig"
-	"github.com/taskcluster/taskcluster/v120/workers/generic-worker/process"
-	gwruntime "github.com/taskcluster/taskcluster/v120/workers/generic-worker/runtime"
+	"github.com/taskcluster/taskcluster/v121/internal/safefs"
+	"github.com/taskcluster/taskcluster/v121/internal/slugid"
+	"github.com/taskcluster/taskcluster/v121/workers/generic-worker/fileutil"
+	"github.com/taskcluster/taskcluster/v121/workers/generic-worker/gwconfig"
+	"github.com/taskcluster/taskcluster/v121/workers/generic-worker/process"
+	gwruntime "github.com/taskcluster/taskcluster/v121/workers/generic-worker/runtime"
 )
 
 const (

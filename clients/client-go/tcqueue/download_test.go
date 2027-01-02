@@ -14,10 +14,10 @@ import (
 	"github.com/gorilla/mux"
 	"github.com/stretchr/testify/require"
 	"github.com/taskcluster/httpbackoff/v3"
-	"github.com/taskcluster/taskcluster/v120/clients/client-go/tcqueue"
-	"github.com/taskcluster/taskcluster/v120/internal/mocktc"
-	"github.com/taskcluster/taskcluster/v120/internal/mocktc/mocks3"
-	"github.com/taskcluster/taskcluster/v120/internal/slugid"
+	"github.com/taskcluster/taskcluster/v121/clients/client-go/tcqueue"
+	"github.com/taskcluster/taskcluster/v121/internal/mocktc"
+	"github.com/taskcluster/taskcluster/v121/internal/mocktc/mocks3"
+	"github.com/taskcluster/taskcluster/v121/internal/slugid"
 )
 
 type mock struct {

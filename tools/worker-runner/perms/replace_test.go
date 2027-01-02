@@ -1,6 +1,7 @@
 package perms
 
 import (
+	"bytes"
 	"io"
 	"os"
 	"path/filepath"
@@ -13,6 +14,9 @@ import (
 var writers = map[string]func(string, []byte) error{
 	"WritePrivateFile":           WritePrivateFile,
 	"WritePrivateFileForService": WritePrivateFileForService,
+	"CopyToPrivateFileForService": func(filename string, content []byte) error {
+		return CopyToPrivateFileForService(filename, bytes.NewReader(content))
+	},
 }
 
 // A reader that opened the file before it was rewritten must not see the new
@@ -77,4 +81,12 @@ func TestCreatePrivateRefusesExistingFile(t *testing.T) {
 		}
 		require.Error(t, err)
 	}
+}
+
+func TestMkdirPrivateForServiceRefusesExisting(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "file"), []byte("x"), 0600))
+	require.ErrorIs(t, MkdirPrivateForService(filepath.Join(dir, "file")), os.ErrExist)
+	require.NoError(t, os.Mkdir(filepath.Join(dir, "dir"), 0755))
+	require.ErrorIs(t, MkdirPrivateForService(filepath.Join(dir, "dir")), os.ErrExist)
 }

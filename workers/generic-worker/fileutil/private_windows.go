@@ -5,7 +5,7 @@ import (
 	"os"
 	"unsafe"
 
-	"github.com/taskcluster/taskcluster/v120/internal/safefs"
+	"github.com/taskcluster/taskcluster/v121/internal/safefs"
 	"golang.org/x/sys/windows"
 )
 
