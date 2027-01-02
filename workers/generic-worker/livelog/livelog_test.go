@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	tchttputil "github.com/taskcluster/taskcluster/v120/internal/httputil"
+	tchttputil "github.com/taskcluster/taskcluster/v121/internal/httputil"
 )
 
 func TestLiveLog(t *testing.T) {

@@ -7,7 +7,7 @@ import (
 	"os"
 
 	"github.com/spf13/cobra"
-	"github.com/taskcluster/taskcluster/v120/clients/client-shell/config"
+	"github.com/taskcluster/taskcluster/v121/clients/client-shell/config"
 )
 
 func init() {

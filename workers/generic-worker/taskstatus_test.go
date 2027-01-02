@@ -85,3 +85,74 @@ func TestStatusListenerCanCallBackIntoManager(t *testing.T) {
 		t.Fatal("listener callback timed out; likely blocked on TaskStatusManager lock")
 	}
 }
+
+// https://github.com/taskcluster/taskcluster/issues/9713
+// DeregisterListener must not return while a callback for that listener is
+// still running, so that a feature can safely tear down whatever the callback
+// uses (e.g. taskcluster-proxy) once DeregisterListener returns.
+func TestDeregisterListenerWaitsForRunningCallback(t *testing.T) {
+	tsm := &TaskStatusManager{
+		task: &TaskRun{
+			TaskID: "task-id",
+			RunID:  0,
+			Status: claimed,
+		},
+		statusChangeListeners: map[*TaskStatusChangeListener]bool{},
+	}
+
+	entered := make(chan struct{})
+	release := make(chan struct{})
+	listener := &TaskStatusChangeListener{
+		Name: "blocker",
+		Callback: func(ts TaskStatus) {
+			close(entered)
+			<-release
+		},
+	}
+	tsm.RegisterListener(listener)
+
+	updateDone := make(chan error, 1)
+	go func() {
+		updateDone <- tsm.updateStatus(reclaimed, func(task *TaskRun) error { return nil }, claimed)
+	}()
+
+	select {
+	case <-entered:
+	case <-time.After(2 * time.Second):
+		t.Fatal("listener callback was not called")
+	}
+
+	deregistered := make(chan struct{})
+	go func() {
+		tsm.DeregisterListener(listener)
+		close(deregistered)
+	}()
+
+	select {
+	case <-deregistered:
+		close(release)
+		t.Fatal("DeregisterListener returned while the listener callback was still running")
+	case <-time.After(200 * time.Millisecond):
+	}
+
+	close(release)
+
+	select {
+	case <-deregistered:
+	case <-time.After(2 * time.Second):
+		t.Fatal("DeregisterListener did not return after the listener callback completed")
+	}
+	if err := <-updateDone; err != nil {
+		t.Fatalf("unexpected status update error: %v", err)
+	}
+}
+
+// A feature's Stop() runs even if its Start() failed before it registered a
+// listener, so DeregisterListener must accept a nil listener.
+func TestDeregisterNilListener(t *testing.T) {
+	tsm := &TaskStatusManager{
+		task:                  &TaskRun{TaskID: "task-id", Status: claimed},
+		statusChangeListeners: map[*TaskStatusChangeListener]bool{},
+	}
+	tsm.DeregisterListener(nil)
+}

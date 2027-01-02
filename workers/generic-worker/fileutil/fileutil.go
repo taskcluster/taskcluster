@@ -15,8 +15,8 @@ import (
 	"syscall"
 
 	"github.com/mholt/archives"
-	"github.com/taskcluster/taskcluster/v120/internal/safefs"
-	"github.com/taskcluster/taskcluster/v120/internal/slugid"
+	"github.com/taskcluster/taskcluster/v121/internal/safefs"
+	"github.com/taskcluster/taskcluster/v121/internal/slugid"
 )
 
 func WriteToFileAsJSON(obj any, filename string) error {

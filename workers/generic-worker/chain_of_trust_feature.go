@@ -16,10 +16,10 @@ import (
 	"path/filepath"
 
 	"github.com/peterbourgon/mergemap"
-	"github.com/taskcluster/taskcluster/v120/clients/client-go/tcqueue"
-	"github.com/taskcluster/taskcluster/v120/internal/safefs"
-	"github.com/taskcluster/taskcluster/v120/internal/scopes"
-	"github.com/taskcluster/taskcluster/v120/workers/generic-worker/artifacts"
+	"github.com/taskcluster/taskcluster/v121/clients/client-go/tcqueue"
+	"github.com/taskcluster/taskcluster/v121/internal/safefs"
+	"github.com/taskcluster/taskcluster/v121/internal/scopes"
+	"github.com/taskcluster/taskcluster/v121/workers/generic-worker/artifacts"
 )
 
 const (
