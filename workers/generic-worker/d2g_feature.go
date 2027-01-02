@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/distribution/reference"
 	"golang.org/x/sync/errgroup"
@@ -27,7 +28,7 @@ import (
 //
 //   - d2gImageLoads is a singleflight.Group keyed by image cache key.
 //     Concurrent tasks that resolve to the *same* image key share a
-//     single docker load / docker pull invocation. Tasks resolving to
+//     single docker load or pull (including retries). Tasks resolving to
 //     *different* keys don't wait for each other here, only on
 //     d2gTagMutex. Mirrors the fileCacheDownloads pattern in
 //     mounts_feature.go.
@@ -189,7 +190,7 @@ func (dtf *D2GTaskFeature) Start() *CommandExecutionError {
 			defer d2gTagMutex.RUnlock()
 		}
 
-		var cmd *process.Command
+		var out []byte
 		var err error
 		if isImageArtifact {
 			// Open the cached image file as the worker user (which owns
@@ -201,7 +202,7 @@ func (dtf *D2GTaskFeature) Start() *CommandExecutionError {
 			}
 			defer cachedImageFile.Close()
 
-			cmd, err = process.NewCommandNoOutputStreams([]string{
+			cmd, err := process.NewCommandNoOutputStreams([]string{
 				"docker",
 				"load",
 				"--quiet",
@@ -210,19 +211,15 @@ func (dtf *D2GTaskFeature) Start() *CommandExecutionError {
 				return nil, executionError(internalError, errored, fmt.Errorf("[d2g] could not create process to load docker image: %v", err))
 			}
 			cmd.Stdin = cachedImageFile
-		} else {
-			cmd, err = process.NewCommandNoOutputStreams([]string{
-				"docker",
-				"pull",
-				key,
-			}, taskDir, []string{}, dtf.task.pd)
+			out, err = cmd.Output()
 			if err != nil {
-				return nil, executionError(internalError, errored, fmt.Errorf("[d2g] could not create process to pull docker image: %v", err))
+				return nil, executionError(internalError, errored, formatCommandError("[d2g] could not load docker image", err, out))
 			}
-		}
-		out, err := cmd.Output()
-		if err != nil {
-			return nil, executionError(internalError, errored, formatCommandError("[d2g] could not load docker image", err, out))
+		} else {
+			out, err = dtf.pullImage(key)
+			if err != nil {
+				return nil, executionError(internalError, errored, err)
+			}
 		}
 
 		lines := strings.Split(strings.TrimSpace(string(out)), "\n")
@@ -248,7 +245,7 @@ func (dtf *D2GTaskFeature) Start() *CommandExecutionError {
 				return nil, executionError(internalError, errored, err)
 			}
 		}
-		cmd, err = process.NewCommandNoOutputStreams([]string{
+		cmd, err := process.NewCommandNoOutputStreams([]string{
 			"docker",
 			"image",
 			"inspect",
@@ -277,6 +274,11 @@ func (dtf *D2GTaskFeature) Start() *CommandExecutionError {
 	cacheable := isImageArtifact || hasDigest(key)
 	image, loadedImage, loadErr := dtf.loadImageLocked(key, loadImage, cacheable)
 	if loadErr != nil {
+		// Only the aborted task should report its abort reason, not other
+		// tasks sharing the failed pull through singleflight.
+		if abortErr := dtf.task.StatusManager.AbortException(); abortErr != nil {
+			return abortErr
+		}
 		return loadErr
 	}
 
@@ -347,6 +349,62 @@ func (dtf *D2GTaskFeature) Start() *CommandExecutionError {
 	return nil
 }
 
+func (dtf *D2GTaskFeature) pullImage(key string) ([]byte, error) {
+	const maxAttempts = 3
+	// D2G generates one docker run command. TaskRun.kill closes its abort
+	// channel even during setup, before the command has started.
+	stop := dtf.task.Commands[0].Aborted()
+	for attempt := 1; ; attempt++ {
+		select {
+		case <-stop:
+			return nil, fmt.Errorf("[d2g] docker pull aborted")
+		default:
+		}
+
+		cmd, err := process.NewCommandNoOutputStreams([]string{"docker", "pull", key}, dtf.task.TaskDir(), []string{}, dtf.task.pd)
+		if err != nil {
+			return nil, fmt.Errorf("[d2g] could not create process to pull docker image: %w", err)
+		}
+		out, err := cmd.Output()
+		if err == nil {
+			return out, nil
+		}
+		if attempt == maxAttempts || !transientPullError(err) {
+			return nil, formatCommandError("[d2g] could not load docker image", err, out)
+		}
+
+		delay := time.Second << (attempt - 1)
+		dtf.task.Warnf("[d2g] Docker pull for %q failed (attempt %d/%d), retrying in %s", key, attempt, maxAttempts, delay)
+		select {
+		case <-stop:
+			return nil, formatCommandError("[d2g] could not load docker image", err, out)
+		case <-time.After(delay):
+		}
+	}
+}
+
+// Docker CLI reports registry errors on stderr. Only retry known transient
+// failures; missing manifests, denied access and unrecognized errors fail fast.
+func transientPullError(err error) bool {
+	exitErr, ok := err.(*exec.ExitError)
+	if !ok {
+		return false
+	}
+	msg := strings.ToLower(string(exitErr.Stderr))
+	for _, marker := range []string{
+		"client.timeout exceeded", "context deadline exceeded", "i/o timeout",
+		"tls handshake timeout", "timeout awaiting response headers",
+		"connection reset by peer", "connection refused", "unexpected eof",
+		"429 too many requests", "500 internal server error", "502 bad gateway",
+		"503 service unavailable", "504 gateway timeout",
+	} {
+		if strings.Contains(msg, marker) {
+			return true
+		}
+	}
+	return false
+}
+
 type imageLoadResult struct {
 	image  *Image
 	loaded bool
@@ -354,7 +412,7 @@ type imageLoadResult struct {
 
 // loadImageLocked deduplicates concurrent docker image loads (both
 // artifact-based `docker load` and registry-based `docker pull`) per
-// image key. Tasks pulling the *same* key share one docker invocation.
+// image key. Tasks pulling the *same* key share one load including retries.
 // Tasks pulling *different* keys only wait for each other on
 // d2gTagMutex. Only cacheable keys (artifacts and digest-pinned names)
 // are read from or written to the on-disk cache.
