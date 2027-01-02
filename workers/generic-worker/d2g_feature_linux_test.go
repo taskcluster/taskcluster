@@ -10,9 +10,9 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/taskcluster/taskcluster/v120/tools/d2g"
-	"github.com/taskcluster/taskcluster/v120/tools/d2g/dockerworker"
-	"github.com/taskcluster/taskcluster/v120/workers/generic-worker/process"
+	"github.com/taskcluster/taskcluster/v121/tools/d2g"
+	"github.com/taskcluster/taskcluster/v121/tools/d2g/dockerworker"
+	"github.com/taskcluster/taskcluster/v121/workers/generic-worker/process"
 )
 
 func TestD2GImagePull(t *testing.T) {
